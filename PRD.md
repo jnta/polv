@@ -1,235 +1,345 @@
 # Pando — PRD do MVP
 
-**Versão 1.0 · Escopo do MVP · 17/12/2026**
+**Versão 2.0 · Pivô para workspace espacial · 17/12/2026**
 
-## Propósito
+## Posicionamento
 
-A Pando ajuda quem trabalha com agentes de IA a **gerenciar visualmente o
-contexto do trabalho**. A pessoa começa uma conversa. À medida que o assunto
-evolui, a IA organiza o que importa para decidir o que vale fazer, orientar a
-execução e verificar se a entrega resolveu o problema original.
+**Pando é um workspace espacial AI-native para organizar contexto, inteligência e resultados.**
 
-Hoje, uma restrição descoberta em um chat pode se perder no seguinte. Uma
-hipótese pode parecer uma decisão, e uma execução bem-sucedida pode entregar
-algo de pouca utilidade. A Pando deve permitir que a pessoa retome o trabalho
-e responda, sem reler as conversas:
+A unidade fundamental é o **node**: uma nota, um documento, uma sessão de agente,
+um contexto, uma tarefa, uma aprovação, um artefato ou, no futuro, um terminal,
+um navegador, um repositório ou uma execução da Factory.
 
-- Qual resultado queremos alcançar e por quê?
-- O que já decidimos, o que a IA sugeriu e o que ainda está em aberto?
-- Quais agentes estão trabalhando e onde precisam de mim?
-- Como vou verificar o resultado?
+A pessoa organiza esses elementos livremente em um canvas infinito. Os agentes
+também podem criar, conectar e atualizar nodes dentro de permissões explícitas.
+A posição no canvas não é um workflow: conexões representam relações de
+conhecimento e trabalho, não obrigatoriamente etapas executáveis.
 
-## Uma única entrada: Novo chat
+A **Factory** é um produto separado: um motor de execução autônoma de processos
+de software baseado na OFS da Warp. A Pando oferece o ambiente em que o humano
+pensa, especifica, delega, acompanha e decide; a Factory executa. As duas devem
+funcionar de forma independente — a Factory por CLI/API sem a Pando, e a Pando
+com agentes e outras integrações sem a Factory.
 
-Ao criar um projeto pessoal, informo nome, diretório local e um resumo com
-objetivo, público e restrições. A partir daí, começo qualquer trabalho com
-**Novo chat**. Posso escrever uma frase, investigar uma dúvida ou pedir uma
-entrega completa. Não preciso escolher um tipo de registro ou um fluxo.
+## Problema e oportunidade
 
-No projeto, o chat começa livre. Dentro de uma tarefa, a mesma ação abre uma
-conversa com o contexto daquela tarefa. Em ambos os casos, converso diretamente
-com o agente da ferramenta integrada e posso retomar a sessão depois.
+O trabalho com agentes de IA está fragmentado entre abas, terminais, chats e
+ferramentas. O contexto fica implícito no histórico das conversas, e o
+conhecimento produzido se perde entre sessões.
 
-**Exemplo:** escrevo “Acho que estamos perdendo clientes no checkout”.
-A IA investiga e distingue uma hipótese sobre o frete de uma falha confirmada
-no pagamento. Pode guardar a primeira como ideia e estruturar a segunda como
-tarefa. Abro outro chat na tarefa para discutir uma correção. Ele já conhece
-a falha e o resultado esperado. A conversa original continua disponível.
-Se a investigação apenas esclarecer uma dúvida, ela pode terminar sem criar
-nenhum registro adicional.
+A Pando deve tornar o contexto **explícito, visual e manipulável**, e permitir
+que uma pessoa trabalhe com diferentes formas de inteligência no mesmo espaço.
 
-## O que pertence a cada contexto
+**Pergunta do MVP:** trabalhar com agentes em um ambiente espacial, com contexto
+explícito, é significativamente melhor do que trabalhar com abas, terminais e
+chats separados?
 
-| Elemento | Papel no MVP |
+## Princípios
+
+- **Node como unidade.** Qualquer entidade com que uma pessoa ou agente precise
+  interagir pode ser um node, sem precisar virar uma etapa de workflow.
+- **Contexto explícito.** Um agente lê apenas o que foi selecionado ou vinculado
+  como contexto naquela sessão. Espaço no canvas não concede acesso.
+- **Relações semânticas.** Context, Reference, Depends on, Produces, Evaluates,
+  Derived from e Related to são relações diferentes de controle de fluxo.
+- **Humano no controle.** A IA pode propor, criar, conectar e atualizar dentro do
+  autorizado; aprovações e decisões sensíveis são humanas.
+- **Workspace antes do executor.** A Pando não assume um único runtime, modelo ou
+  ferramenta. Agentes, CLIs, APIs, eventos e a Factory entram por integração.
+- **Local-first.** O trabalho vive localmente, com persistência, busca e
+  permissões próprias. Colaboração multiagente complexa não faz parte do MVP.
+
+## Modelo de organização
+
+### Workspace e canvas global
+
+O canvas global é o espaço infinito de organização visual. Ele permite zoom, pan,
+seleção múltipla, agrupamentos, navegação, busca e conexões. Nele, nodes de
+diferentes boards podem ficar lado a lado. O canvas global é uma visão de
+organização, não uma fronteira de permissão.
+
+### Board
+
+**Board** é o contêiner genérico de primeiro nível, substituindo o conceito
+anterior de projeto. Cada board tem seu próprio canvas principal, contexto e
+permissões.
+
+- **Projeto** é um tipo/preset de board, com recursos adicionais como diretório
+  local e configuração de agentes.
+- Outros boards comuns podem organizar pesquisa, estudos, pessoal, roadmap ou
+  qualquer outro assunto.
+- Um node pertence a um board. Pode ser referenciado em outros boards por
+  relação, sem duplicação.
+- Alterar um node em um lugar altera a mesma entidade em todos os lugares.
+
+### Sub-canvas e containers
+
+Fases de roadmap, sprints e áreas internas são containers com sub-canvas próprio
+dentro de um board. Eles aparecem na navegação interna do board e não aumentam
+a lista global de boards. Um novo board de primeiro nível é criado quando o
+assunto merece contexto e espaço próprios.
+
+## Nodes do primeiro protótipo
+
+O núcleo inicial de nodes é:
+
+| Node | Comportamento no MVP |
 | --- | --- |
-| Projeto | Delimita o trabalho e reúne contexto geral, chats, ideias e tarefas. |
-| Chat | Mantém o histórico de uma sessão independente. Pode tratar de nenhuma, uma ou várias tarefas do projeto. |
-| Ideia | Guarda uma possibilidade e, quando conhecido, o resultado esperado. A pessoa compara e ordena ideias manualmente, sem precisar detalhar todas. |
-| Tarefa | Reúne a intenção, a especificação compartilhada, os chats associados e a verificação de uma entrega. Pode surgir diretamente da conversa ou de uma ideia priorizada. |
-| Rodada | Registra uma execução autorizada, a sessão responsável, o escopo combinado naquela ocasião e o resultado informado pelo agente. Uma sessão pode ter várias rodadas. |
+| **Note** | Texto e Markdown com edição leve no canvas e edição completa em foco. |
+| **Document** | PRD, especificação, relatório ou documento externo com prévia e leitura. |
+| **Agent session** | Sessão interativa com agente, histórico próprio, composer, estado ao vivo e expansão em foco. Várias sessões podem estar ligadas a uma Task ou espalhadas pelo board. |
+| **Context** | Conjunto reutilizável e vivo de referências a nodes, com tamanho estimado. Pode ser arrastado para uma sessão. |
+| **Task** | Unidade de trabalho com ciclo de vida, entregáveis, critérios, atenção e impedimento. |
+| **Approval** | Decisão humana específica, com contexto, solicitante e resultado registrados. Pode bloquear uma Task ou ser independente. |
+| **Artifact / File** | Arquivo ou resultado produzido por uma pessoa ou agente, com prévia quando possível. |
 
-Uma tarefa pode reunir chats de investigação, execução ou revisão em paralelo.
-Esses usos são exemplos, sem categorias obrigatórias. Ao alternar entre chats
-da mesma tarefa, a pessoa mantém os requisitos e a verificação à vista.
-Se o chat tratar de várias tarefas, a Pando indica qual contexto está em uso
-antes de aplicar uma mudança.
+**Depois do primeiro protótipo:** Terminal, Browser, Repository, Image/Video
+dedicados, Factory e Integration nodes, além de um Integration SDK para registrar
+novos tipos. A arquitetura deve prever esses tipos desde o início, sem incluí-los
+no primeiro recorte visual.
 
-## Como a IA organiza o trabalho
+## Aparência e interação
 
-1. **Interpretar a intenção.** A IA decide quando basta responder, quando
-   registrar uma ideia e quando criar ou atualizar uma ou mais tarefas.
-   Se houver dúvida relevante sobre o destino de uma mudança, pergunta.
-2. **Estruturar ao vivo.** A IA atualiza o rascunho enquanto conversa.
-   A pessoa vê o que mudou, identifica a conversa de origem e pode editar
-   ou rejeitar sugestões. Uma hipótese permanece distinta de uma decisão.
-3. **Compartilhar pela tarefa.** Uma descoberta incorporada à tarefa fica
-   disponível aos chats associados. Cada chat mantém seu histórico. A Pando
-   fornece o contexto relevante para o trabalho atual, sem copiar todas as
-   conversas nem compartilhar automaticamente cada mensagem.
-4. **Preservar o combinado.** A IA pode enriquecer o rascunho sem exigir
-   aprovação de cada campo. Mudanças que contradizem uma decisão confirmada
-   ficam visíveis para resolução humana. Só a pessoa autoriza a execução e
-   aceita a entrega.
+### Mesa de trabalho editorial
 
-### O que a pessoa vê na tarefa
+A identidade aprovada da Pando permanece: ameixa `#2A1B38`, creme `#F5EDE3`,
+malva `#C8A7BB`, laranja `#E07A3F` e lavanda `#B8A3E6`; tipografia editorial
+para títulos, Inter para interface e monospace para dados; sem verde.
 
-O conteúdo aparece conforme a necessidade. Para orientar uma entrega, o núcleo
-da especificação é **resultado esperado, entregáveis e critérios de aceite**.
-A pessoa pode consultar esses itens junto aos chats e copiar a especificação
-em Markdown.
+O canvas tem fundo creme pontilhado. Cada tipo de node tem forma e superfície
+reconhecíveis:
 
-| Informação | Como usar |
-| --- | --- |
-| Resultado esperado | Manter a intenção visível do planejamento ao aceite. |
-| Contexto, requisitos e decisões | Consultar restrições, distinguir propostas de decisões e voltar à conversa de origem. |
-| Entregáveis | Identificar o que será produzido e quais requisitos se aplicam a cada parte. |
-| Critérios de aceite | Mostrar o que observar e como testar cada condição, inclusive as que valem para a entrega inteira. |
-| Referências | Abrir links na ferramenta de origem, onde o artefato é revisado e aprovado. Se o acesso falhar, a IA explica o impacto e pergunta quando faltar informação essencial. |
-| Pendências | Identificar a pergunta, permissão ou falha e abrir a sessão responsável. |
+- Nota: papel quente, levemente inclinado/orgânico, com dobra ou marca de papel.
+- Documento: superfície branca, com cabeçalho e prévia de conteúdo.
+- Context: bloco malva/lavanda que representa um conjunto, não um texto solto.
+- Sessão de agente: lavanda, com indicador vivo e última atividade.
+- Task: superfície clara com estado e progresso.
+- Approval: superfície com selo de decisão e vínculo ao que será decidido.
+- Artefato: cartão com prévia da mídia/resultado.
 
-Uma tarefa pode envolver páginas, uma automação ou uma mudança de banco de
-dados. Nenhuma ferramenta, tela ou referência externa é obrigatória.
+### Live nodes: híbrido canvas + foco
 
-## Execução, acompanhamento e aceite
+O canvas mostra conteúdo vivo. Ao aproximar ou selecionar, uma nota permite edição
+leve; uma sessão atualiza em tempo real e aceita mensagem curta pelo composer
+compacto; documento e artefato mostram prévia. Um botão de expandir ou duplo
+clique abre o node em foco para edição completa, chat longo ou mídia pesada. O
+canvas continua fluido com muitos nodes.
 
-Durante a investigação e o planejamento, o agente pode consultar o projeto
-em modo de leitura e estruturar o contexto na Pando. Para alterar os arquivos
-do projeto, a pessoa autoriza a execução com o escopo visível. A integração
-preserva os controles de permissão da ferramenta.
+### Relações e contexto
 
-| Situação | Comportamento esperado |
-| --- | --- |
-| Uma rodada começa | O agente recebe o combinado da rodada. A Pando acompanha a sessão automaticamente, inclusive em segundo plano. |
-| A pessoa altera um requisito durante a execução | A Pando mantém o combinado original acessível e prepara o ajuste para envio posterior. |
-| Um agente faz uma pergunta | A pessoa responde pela Pando. A resposta volta à sessão que perguntou, mesmo com outro chat aberto. |
-| Uma rodada falha ou termina | A Pando identifica a sessão e mostra o motivo da falha ou o resumo do resultado. As outras sessões mantêm seus próprios estados. |
-| A entrega entra em revisão | A pessoa consulta o resultado esperado, verifica cada critério e indica o que precisa mudar. |
-| A pessoa solicita ajustes | A Pando reúne os critérios selecionados e as observações, identifica a sessão de destino e inicia outra rodada após confirmação. |
-| A pessoa aceita a entrega | A tarefa passa a concluída. O resultado esperado permanece disponível para avaliar a utilidade após o uso. |
+- Relações são criadas por conexão visual, menu ou agente. A frase completa deve
+  ser legível: “Pesquisa de checkout fornece contexto para Sessão de ideação”.
+- Cada relação tem estilo visual próprio e legenda filtrável. O mapa não é um
+  grafo de execução: “Triggers” só existe quando uma integração realmente
+  dispara execução.
+- Selecionar nodes e escolher **Nova sessão** ou **Criar Context** monta o
+  contexto explicitamente.
+- A bandeja de contexto da sessão lista tipo, origem, estimativa aproximada de
+  tokens e remover. A estimativa é informativa; não há limite rígido no MVP.
+- Ao enviar, a sessão fixa um snapshot das versões recebidas. Mudanças
+  posteriores aparecem como diferença e podem ser enviadas ao agente.
+- Contexto inclui referências, não cópias. Conteúdo só entra por seleção ou
+  vínculo explícito.
 
-**O estado da tarefa é independente do estado de cada chat.** Se a execução
-do frontend terminou e o agente do backend espera uma resposta, a tarefa
-continua em andamento com uma pendência. Encerrar um chat de pesquisa também
-não coloca a tarefa em revisão.
+### Estados, atenção, impedimento e tags
 
-**Hipótese para testar:** quando todas as rodadas da entrega terminarem sem
-falhas ou bloqueios pendentes, a Pando sugere a revisão do conjunto. Chats
-exploratórios abertos não impedem a revisão. O resumo da IA serve de apoio;
-a verificação dos critérios e o aceite cabem à pessoa.
+**Estado** é o ciclo de vida do tipo:
 
-## Home e retomada
+- Task: Em planejamento, Em execução, Em revisão, Concluída.
+- Sessão de agente: estados próprios (ativa, aguardando resposta, falha,
+  encerrada), conforme o adaptador.
 
-A Home reúne os projetos em ordem manual. Cada projeto aparece uma vez, com
-suas pendências, execuções e acesso a **Novo chat**. Projetos inativos ocupam
-uma linha compacta. A barra lateral é recolhível.
+**Atenção** é um sinal sobreposto: Aguardando sua resposta ou Falha na rodada.
+**Impedimento** é outro sinal sobreposto: manual, com motivo e responsável
+opcional, ou automático por dependência não aceita. Uma Task com impedimento
+ativo não pode ser concluída. Dependência resolvida remove o impedimento
+automático; impedimento manual só sai por ação humana autorizada.
 
-Ao selecionar um card na Home, a pessoa abre diretamente a tarefa. Quando há
-uma pergunta, a Pando seleciona o chat responsável e exibe a especificação
-ao lado. Em janelas estreitas, abre primeiro o contexto e oferece acesso
-direto à conversa. A resposta acontece dentro da tarefa. Uma pendência de
-chat livre abre a conversa no contexto do projeto.
+**Tags** são livres, universais para qualquer node, com autocomplete e reuso de
+grafias existentes. São chips neutros, sem cor própria. A IA pode sugerir tags;
+a pessoa confirma, edita ou remove.
 
-A pessoa pode ampliar o contexto ou o chat, ajustar a divisão e alternar entre
-sessões sem perder rascunhos. Ao reabrir o aplicativo, a Pando recupera os
-vínculos e consulta o estado das sessões antes de indicar que o trabalho acabou.
+Feedback visual:
 
-## Personalização, skills e integrações
+- **Concluída:** selo/check forte em ameixa/índigo, cartão levemente assentado;
+  claro sem parecer alerta e sem verde.
+- **Impedimento:** faixa ou selo vinho/laranja-escuro com ícone, motivo visível
+  sem hover.
+- **Precisa de você:** ponto laranja e contorno no node.
+- **Em revisão / Aguardando resposta:** destaque com texto e ícone, não só cor.
+- Sempre usar ícone + texto + cor semântica. Movimento de atividade é discreto e
+  respeita `prefers-reduced-motion`.
 
-O contexto aceita seções personalizadas e aninhadas. A pessoa e a IA podem
-combinar texto, listas de verificação, tabelas, referências, anexos, decisões
-e pedidos de aprovação. A Pando apresenta esses blocos com os mesmos
-componentes visuais, independentemente do agente que os criou.
+### Navegação e filtros
 
-Por exemplo, uma skill de release pode consultar os ambientes do projeto e
-criar uma seção de validação com subseções para teste, homologação e produção.
-Cada ambiente pode ter verificações, observações e arquivos de qualquer tipo.
-Os ambientes são dados do projeto. A pessoa pode mudar a estrutura, conferir
-a origem das evidências e registrar a aprovação separadamente.
+- Visão global mostra boards e nodes; barra lateral lista boards, sub-canvas e
+  projetos; um board focado mostra seu canvas principal.
+- Filtros rápidos: **Precisa de você**, **Impedidos**, **Em andamento**,
+  **Concluídos**; combináveis com tipo, tag e fase/sub-canvas, e board no canvas
+  global. Interseção entre filtros ativos.
+- Clicar em tag ou estado no node aplica o filtro correspondente.
+- Cada canvas tem seu próprio filtro, visível em barra fixa com chips, contagem
+  e “Limpar”; entrar em outro canvas começa limpo, mantendo filtros recentes a
+  um clique.
+- O filtro oculta nodes e conexões que não combinam, preservando posições e o
+  arranjo espacial. Limpar restaura exatamente o que estava oculto.
 
-A primeira interface programática será uma **CLI local**. Skills existentes
-podem orientar o agente a usá-la. A CLI deve:
+## Tasks, sessões e aprovação humana
 
-- Identificar o projeto, a tarefa e a sessão de origem. Se o destino for
-  ambíguo, pedir uma escolha antes de gravar.
-- Expor ajuda sob demanda e consultas seletivas em JSON, evitando transmitir
-  históricos completos ou binários para o modelo.
-- Permitir criar e atualizar blocos em lote, vincular referências, anexar
-  evidências e solicitar aprovação. Repetir o mesmo lote não deve duplicá-lo.
-- Aplicar as mesmas permissões e regras da interface. Registrar a origem das
-  mudanças, permitir restauração e sinalizar conflitos. Uma skill não pode
-  conceder a si mesma uma aprovação humana.
+- Uma Task pode reunir várias sessões de agente, documentos, notas e artefatos.
+  O estado da Task é independente do estado de cada sessão.
+- A IA pode planejar, propor entregáveis e critérios, criar nodes, relações,
+  tags e atualizar artefatos no board autorizado. O registro guarda origem e
+  permite desfazer.
+- Durante uma execução, mudanças na especificação ou em notas de contexto não
+  alteram silenciosamente o combinado: a versão usada fica acessível e a
+  atualização pode ser enviada ao agente.
+- **Approval** registra uma decisão humana: publicar, liberar, autorizar acesso
+  ou aceitar um artefato. O agente pode solicitar e apresentar evidências, mas
+  não pode aprovar em nome da pessoa.
+- A pessoa verifica critérios, pede ajustes e aceita a entrega. Um agente pode
+  recomendar; a conclusão é humana.
 
-O objetivo é que alterações autorizadas apareçam na tarefa sem copiar dados
-entre ferramentas. O transporte pode evoluir sem mudar o modelo da tarefa.
+## Templates
 
-## Cortes propostos para o MVP
+### Biblioteca e instâncias
 
-- Múltiplos espaços de trabalho, colaboração e papéis de acesso.
-- Base de conhecimento versionada e modelos específicos por área.
-- Editor de processos, motor de execução próprio e integração simultânea com
-  vários provedores. O MVP deve suportar vários chats com a primeira integração.
-- Servidor MCP próprio, catálogo e editor de skills. O MVP usa as skills do agente.
-- Importação de especificações e gestão de versões de artefatos.
-- Avaliação automática por critério e relatórios detalhados de evidências.
-- Gestão avançada de orçamento e métricas de aprendizado organizacional.
+- Templates vivem numa biblioteca do usuário, reutilizável entre boards. Os
+  templates oficiais são somente leitura; editar um oficial cria uma cópia sua.
+- Um template é um ponto de partida composto por nodes, relações, posições e
+  containers/sub-canvas. Depois de aplicado, a **instância** no board é
+  independente do schema do template.
+- A CLI expõe: listar/ler templates, preparar uma instância preenchida, salvar
+  alteração de schema (nova versão) e atualizar a instância (adicionar/editar
+  nodes).
+- Aplicar um template via agente/CLI gera uma proposta revisável antes de criar
+  a instância. Adicionar uma task a uma instância existente é uma operação
+  direta, com origem e desfazer.
+- Mudança de schema exige prévia e confirmação para virar nova versão; um
+  comando explícito da pessoa na CLI pode salvar direto com origem e desfazer. O
+  agente nunca publica schema sem confirmação.
+- Migração de schema para instância existente é somente aditiva: novas fases,
+  entregáveis-esqueleto, critérios ou tags. Nunca sobrescreve, renomeia ou
+  restaura algo alterado/removido localmente; conflitos aparecem na prévia.
 
-Reconsiderar cada item quando uma entrega real mostrar por que ele faz falta.
+### Schema do template
 
-## Como validar o primeiro uso
+- Fases ordenadas com nome e objetivo, cada uma com sub-canvas próprio.
+- Entregáveis-esqueleto com resultado esperado, critérios e tags sugeridas.
+- Organização inicial dos canvases de fase.
+- Não define estados personalizados nem automações no MVP.
 
-Usar um problema real e observar se a pessoa consegue:
+### Template de roadmap
 
-1. Começar um chat livre e esclarecer uma dúvida sem criar uma tarefa.
-2. Explorar duas possibilidades em uma conversa, comparar os resultados
-   esperados e escolher uma para detalhar.
-3. Incorporar uma restrição à tarefa, abrir outro chat e confirmar que o
-   agente conhece a restrição sem precisar copiar mensagens.
-4. Abrir uma pendência na Home, conferir os requisitos e responder no chat
-   da tarefa enquanto outra sessão continua trabalhando.
-5. Preparar um ajuste sem alterar a rodada em curso. Conferir que o término
-   de uma sessão isolada não encerra a tarefa.
-6. Reabrir a Pando, retomar os chats, verificar os critérios, pedir um ajuste
-   e aceitar a entrega após conferir o resultado.
-7. Usar uma skill para adicionar verificações por ambiente e anexar uma
-   evidência. Conferir a origem, repetir o lote e verificar que não houve
-   duplicação nem aprovação automática.
+O template inicial **Roadmap de integrações** organiza fases em sequência:
 
-Registrar onde foi necessário reexplicar contexto, corrigir uma associação
-indevida ou procurar uma decisão no histórico. Depois de usar a entrega,
-comparar a utilidade percebida com o resultado esperado.
+- Desktop: colunas/faixas horizontais; telas estreitas: empilhadas verticalmente.
+- Cada fase mostra nome, objetivo, progresso (`aceitas/total`), contagem de
+  impedimentos e lista compacta de entregáveis.
+- “Abrir canvas da fase” e “Adicionar entregável” ficam na própria fase.
+- Arrastar um entregável entre fases muda o vínculo na instância, sem duplicar.
+- Cada entregável pertence a uma única fase no roadmap, podendo aparecer em
+  outras vistas por referência, sem contar duas vezes. Pode existir sem fase até
+  ser comprometido.
+- A IA pode preencher os esqueletos com base no contexto do board e no que você
+  fornecer. A proposta é revisável; você pode aplicar o template sem IA e
+  preencher depois.
 
-## Próximas decisões
+## Permissões e agentes
 
-- Como indicar o contexto ativo quando um chat trata de várias tarefas?
-- Como atualizar chats já abertos quando uma decisão muda e resolver propostas
-  conflitantes sem interromper a conversa a cada edição?
-- Como identificar as rodadas que compõem uma entrega e coordenar agentes
-  que precisam alterar os mesmos arquivos?
-- Como limitar os comandos de cada agente ao contexto autorizado e avisar a
-  interface sobre alterações concorrentes?
-- Como retomar o acompanhamento se a conexão cair durante uma rodada?
-- Como observar se uma funcionalidade entregue foi útil sem exigir mais registros manuais?
+- **Board** é a fronteira de contexto e permissão. O agente lê apenas nodes
+  selecionados no Context da sessão.
+- Pode criar/editar nodes e relações no board autorizado como operação normal,
+  com origem registrada e reversão. Alterar permissões, acessar conteúdo privado
+  ou cruzar boards exige aprovação humana explícita.
+- O adaptador de agente deve suportar ACP e/ou CLI, com OpenCode como primeira
+  integração. Sessões são persistidas e retomáveis; reconexão e perguntas
+  continuam sendo validadas.
+- Agentes e skills externas usam a mesma superfície de operações do app: uma
+  **CLI local** primeiramente, com API/eventos internos e MCP sobre a mesma API
+  depois, sem lógica duplicada.
 
-## Stack inicial do MVP
+### Operações iniciais da CLI/API
 
-A [prova de conceito](poc/README.md) confirmou a integração básica no Linux.
-Vamos começar com um aplicativo desktop local:
+- Listar e consultar templates.
+- Criar board e node; atualizar conteúdo, posição, tags e relações.
+- Consultar contexto de uma sessão e preparar snapshot.
+- Criar task/approval e registrar decisão humana.
+- Anexar artefatos e referências.
+- Ler/escrever proposta de schema de template.
+- Consultar estado de sessões e receber eventos.
+
+## Cortes do MVP
+
+- Executor próprio e runtime universal.
+- Terminal, Browser, Repository, Factory e Integration SDK no primeiro recorte
+  (ficam para a fatia seguinte; a stack deve prever xterm/PTY).
+- Editor de código próprio, CRM, gerenciador completo de projetos, workflow
+  builder, marketplace de integrações.
+- Colaboração multiplayer complexa e papéis avançados.
+- Embeddings, banco de grafos, Kubernetes, infraestrutura multiagente própria.
+- Avaliação automática por critério e relatórios sofisticados de evidências.
+
+## Stack e arquitetura
+
+Adotar a direção da nova stack, mantendo um spike comparativo antes de fechar a
+biblioteca de canvas:
 
 | Camada | Escolha |
 | --- | --- |
-| Janela e interface | Electrobun 2 com WebView do sistema e React 19 |
-| Linguagem e execução | TypeScript e Bun |
-| Comunicação interna | RPC do Electrobun entre React e o processo Bun |
-| Persistência | SQLite via `bun:sqlite` |
-| Integração | `@opencode/client` no processo Bun, com o serviço local do OpenCode |
+| Desktop | Tauri 2 |
+| Frontend | React + TypeScript |
+| Canvas | React Flow vs tldraw — decidir em spike |
+| Estado | Zustand |
+| Persistência | SQLite |
+| Busca | SQLite FTS5 / BM25 |
+| Editor | Tiptap |
+| Terminal (fatia seguinte) | xterm.js + PTY nativo |
+| Backend local | Rust |
+| Agentes | ACP + adaptadores CLI (OpenCode primeiro) |
+| Ferramentas | CLI local primeiro; API/eventos; MCP depois |
+| Eventos | WebSocket / IPC |
+| Versionamento | Git quando aplicável |
+| Design System | Identidade Pando |
 
-O OpenCode é a primeira integração. A linguagem do produto e a estrutura da
-tarefa independem do provedor. O processo Bun mantém as credenciais fora da
-interface. A Pando precisa guardar os vínculos entre projetos, chats,
-sessões, tarefas e rodadas.
+O spike deve comparar tldraw e React Flow com um node customizado interativo,
+canvas infinito, zoom/pan, seleção múltipla, acessibilidade, persistência,
+licença e empacotamento Linux. Hipótese inicial: tldraw para canvas livre com
+shapes ricos; React Flow se nodes estruturados e controle de grafo pesarem mais.
 
-A prova de conceito validou a criação de uma sessão, a recepção do evento e a
-consulta pelo identificador recuperado do SQLite. Ainda precisamos validar
-conversas reais, sessões simultâneas, atualização do contexto pela IA,
-permissões, respostas e reconexão. Bibliotecas de interface, ORM e metas de
-desempenho seguem em aberto.
+## Primeiro protótipo visual
+
+O protótipo no OpenDesign deve mostrar, no canvas global, dois boards:
+
+1. **Checkout** — board de trabalho com nota de pesquisa, documento, node
+   Context, sessão de agente simulada, Task com estado/atenção, Approval,
+   impedimento visível e artefato. Contexto explícito com bandeja e estimativa de
+   tokens; sessão com snapshot e atualização.
+2. **Roadmap de integrações** — template com fases em sequência, sub-canvas de
+   fase, entregáveis vinculados, progresso por aceite, filtros e tags neutras.
+
+A visão global deve mostrar os dois boards lado a lado e o histórico de contexto.
+O comportamento é uma simulação local: nenhum agente, terminal ou Factory real é
+executado.
+
+## Critérios de validação
+
+1. Organizar nodes heterogêneos no canvas, criar relações e boards sem tutorial.
+2. Selecionar contexto explicitamente, entender a estimativa e iniciar uma sessão
+   que não receba conteúdo fora da seleção.
+3. Alternar entre board, sub-canvas de fase e foco sem perder posição ou
+   rascunho.
+4. Distinguir concluído, impedido, atenção e tags em menos de um segundo, sem
+   depender só da cor.
+5. Aplicar o template de roadmap, ajustar fases/entregáveis, filtrar por
+   status/tag/fase e limpar o filtro sem perder o arranjo.
+6. Entender que o projeto/board e a Factory são independentes e que agentes não
+   concedem aprovações humanas.
+
+## Próximos passos
+
+1. Registrar esta direção no PRD v2.0 e preservar o histórico v1.0 no Git.
+2. Criar o novo protótipo visual no OpenDesign, preservando os arquivos atuais.
+3. Rodar o spike tldraw vs React Flow e o esqueleto Tauri/Rust.
+4. Validar sessões reais, permissões, snapshots de contexto e integração com a
+   Factory/OFS em etapas posteriores.
