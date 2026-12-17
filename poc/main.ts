@@ -5,6 +5,7 @@ import { Service } from "@opencode/client/service";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { bind, run } from "./context";
 
 async function probe() {
   const endpoint = await Service.discover();
@@ -26,16 +27,17 @@ async function probe() {
       await events.return?.();
       const path = join(directory, "probe.sqlite");
       const db = new Database(path);
-      db.run("CREATE TABLE sessions (id TEXT PRIMARY KEY)");
-      db.run("INSERT INTO sessions VALUES (?)", [session.id]);
+      bind(db,session.id,{id:"probe",project:"Pando",title:"Diagnóstico",goal:"Consultar a tarefa da sessão."});
       db.close();
       const reopened = new Database(path, { readonly: true });
-      const row = reopened.query<{id:string}, []>("SELECT id FROM sessions").get();
+      const row = reopened.query<{id:string}, []>("SELECT session AS id FROM bindings").get();
+      const context = row && run(reopened, row.id, ["context"]);
       reopened.close();
+      if (!context || !("id" in context) || context.id !== "probe") throw Error("Contexto incorreto");
       if (!row || row.id !== session.id) throw Error("Falha ao recuperar a sessão");
       const restored = await client.session.get({ sessionID: row.id });
       if (restored.location.directory !== directory) throw Error("Diretório incorreto");
-      return `OpenCode ${version} · Bun ${Bun.version} · SQLite`;
+      return `OpenCode ${version} · Bun ${Bun.version} · SQLite · contexto vinculado`;
     } finally {
       await client.session.remove({ sessionID: session.id });
     }
@@ -44,10 +46,25 @@ async function probe() {
   }
 }
 
+const inspectContext = process.env.PANDO_INSPECT === "1";
+
+function snapshot() {
+  const { PANDO_DB: path, PANDO_SESSION: session } = process.env;
+  if (!inspectContext || !path || !session) throw Error("Defina PANDO_DB e PANDO_SESSION.");
+  const db = new Database(path, { readonly: true });
+  try {
+    return db.transaction(() => {
+      const data = run(db, session, ["export"]);
+      if (!("sections" in data)) throw Error("Contexto inválido.");
+      return { ...data, evidence: run(db, session, ["evidence"]) };
+    })();
+  } finally { db.close(); }
+}
+
 const rpc = BrowserView.defineRPC({
   maxRequestTime: 20000,
   handlers: {
-    requests: { probe },
+    requests: { probe, inspectContext: () => inspectContext, snapshot },
     messages: {
       rendered(result: string) {
         console.log("PANDO", result);
@@ -60,6 +77,6 @@ const rpc = BrowserView.defineRPC({
 new BrowserWindow({
   title: "Pando · Integração",
   url: "views://app/index.html",
-  frame: { x: 180, y: 180, width: 540, height: 240 },
+  frame: { x: 180, y: 180, width: 540, height: inspectContext ? 640 : 240 },
   rpc,
 });

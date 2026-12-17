@@ -1,6 +1,6 @@
 # Pando — PRD do MVP
 
-**Versão 0.5 · Revisão conceitual para discussão · 17/12/2026**
+**Versão 1.0 · Escopo do MVP · 17/12/2026**
 
 ## Propósito
 
@@ -123,10 +123,44 @@ A Home reúne os projetos em ordem manual. Cada projeto aparece uma vez, com
 suas pendências, execuções e acesso a **Novo chat**. Projetos inativos ocupam
 uma linha compacta. A barra lateral é recolhível.
 
-A pessoa pode responder a perguntas na própria Home. Permissões, falhas e
-revisões levam ao contexto correspondente. Uma pergunta de chat livre também
-aparece, mesmo sem tarefa. Ao reabrir o aplicativo, a Pando recupera os
+Ao selecionar um card na Home, a pessoa abre diretamente a tarefa. Quando há
+uma pergunta, a Pando seleciona o chat responsável e exibe a especificação
+ao lado. Em janelas estreitas, abre primeiro o contexto e oferece acesso
+direto à conversa. A resposta acontece dentro da tarefa. Uma pendência de
+chat livre abre a conversa no contexto do projeto.
+
+A pessoa pode ampliar o contexto ou o chat, ajustar a divisão e alternar entre
+sessões sem perder rascunhos. Ao reabrir o aplicativo, a Pando recupera os
 vínculos e consulta o estado das sessões antes de indicar que o trabalho acabou.
+
+## Personalização, skills e integrações
+
+O contexto aceita seções personalizadas e aninhadas. A pessoa e a IA podem
+combinar texto, listas de verificação, tabelas, referências, anexos, decisões
+e pedidos de aprovação. A Pando apresenta esses blocos com os mesmos
+componentes visuais, independentemente do agente que os criou.
+
+Por exemplo, uma skill de release pode consultar os ambientes do projeto e
+criar uma seção de validação com subseções para teste, homologação e produção.
+Cada ambiente pode ter verificações, observações e arquivos de qualquer tipo.
+Os ambientes são dados do projeto. A pessoa pode mudar a estrutura, conferir
+a origem das evidências e registrar a aprovação separadamente.
+
+A primeira interface programática será uma **CLI local**. Skills existentes
+podem orientar o agente a usá-la. A CLI deve:
+
+- Identificar o projeto, a tarefa e a sessão de origem. Se o destino for
+  ambíguo, pedir uma escolha antes de gravar.
+- Expor ajuda sob demanda e consultas seletivas em JSON, evitando transmitir
+  históricos completos ou binários para o modelo.
+- Permitir criar e atualizar blocos em lote, vincular referências, anexar
+  evidências e solicitar aprovação. Repetir o mesmo lote não deve duplicá-lo.
+- Aplicar as mesmas permissões e regras da interface. Registrar a origem das
+  mudanças, permitir restauração e sinalizar conflitos. Uma skill não pode
+  conceder a si mesma uma aprovação humana.
+
+O objetivo é que alterações autorizadas apareçam na tarefa sem copiar dados
+entre ferramentas. O transporte pode evoluir sem mudar o modelo da tarefa.
 
 ## Cortes propostos para o MVP
 
@@ -134,6 +168,7 @@ vínculos e consulta o estado das sessões antes de indicar que o trabalho acabo
 - Base de conhecimento versionada e modelos específicos por área.
 - Editor de processos, motor de execução próprio e integração simultânea com
   vários provedores. O MVP deve suportar vários chats com a primeira integração.
+- Servidor MCP próprio, catálogo e editor de skills. O MVP usa as skills do agente.
 - Importação de especificações e gestão de versões de artefatos.
 - Avaliação automática por critério e relatórios detalhados de evidências.
 - Gestão avançada de orçamento e métricas de aprendizado organizacional.
@@ -149,12 +184,15 @@ Usar um problema real e observar se a pessoa consegue:
    esperados e escolher uma para detalhar.
 3. Incorporar uma restrição à tarefa, abrir outro chat e confirmar que o
    agente conhece a restrição sem precisar copiar mensagens.
-4. Identificar qual sessão precisa de resposta e responder pela Home enquanto
-   outra sessão continua trabalhando.
+4. Abrir uma pendência na Home, conferir os requisitos e responder no chat
+   da tarefa enquanto outra sessão continua trabalhando.
 5. Preparar um ajuste sem alterar a rodada em curso. Conferir que o término
    de uma sessão isolada não encerra a tarefa.
 6. Reabrir a Pando, retomar os chats, verificar os critérios, pedir um ajuste
    e aceitar a entrega após conferir o resultado.
+7. Usar uma skill para adicionar verificações por ambiente e anexar uma
+   evidência. Conferir a origem, repetir o lote e verificar que não houve
+   duplicação nem aprovação automática.
 
 Registrar onde foi necessário reexplicar contexto, corrigir uma associação
 indevida ou procurar uma decisão no histórico. Depois de usar a entrega,
@@ -167,8 +205,8 @@ comparar a utilidade percebida com o resultado esperado.
   conflitantes sem interromper a conversa a cada edição?
 - Como identificar as rodadas que compõem uma entrega e coordenar agentes
   que precisam alterar os mesmos arquivos?
-- Quais operações de contexto a IA precisa conseguir realizar na Pando?
-  Avaliar ferramentas via MCP ou integração direta com o primeiro provedor.
+- Como limitar os comandos de cada agente ao contexto autorizado e avisar a
+  interface sobre alterações concorrentes?
 - Como retomar o acompanhamento se a conexão cair durante uma rodada?
 - Como observar se uma funcionalidade entregue foi útil sem exigir mais registros manuais?
 
