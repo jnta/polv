@@ -11,12 +11,12 @@ async function probe() {
   if (!endpoint) throw new Error("Inicie o serviço do OpenCode.");
   const client = OpenCode.make({ baseUrl: endpoint.url, headers: Service.headers(endpoint) });
   const { version } = await client.server.info();
-  const directory = await mkdtemp(join(tmpdir(), "liquen-"));
+  const directory = await mkdtemp(join(tmpdir(), "pando-"));
   const signal = AbortSignal.timeout(10000);
   try {
     const events = client.event.subscribe({ types: ["session.created"] }, { signal })[Symbol.asyncIterator]();
     if ((await events.next()).value?.type !== "server.connected") throw Error("Sem conexão de eventos");
-    const session = await client.session.create({ location: { directory }, title: "Liquen · teste" });
+    const session = await client.session.create({ location: { directory }, title: "Pando · teste" });
     try {
       for (;;) {
         const { value, done } = await events.next();
@@ -50,15 +50,15 @@ const rpc = BrowserView.defineRPC({
     requests: { probe },
     messages: {
       rendered(result: string) {
-        console.log("LIQUEN", result);
-        if (process.env.LIQUEN_AUTOCLOSE === "1") setTimeout(() => Utils.quit(), 600);
+        console.log("PANDO", result);
+        if (process.env.PANDO_AUTOCLOSE === "1") setTimeout(() => Utils.quit(), 600);
       },
     },
   },
 });
 
 new BrowserWindow({
-  title: "Liquen · Integração",
+  title: "Pando · Integração",
   url: "views://app/index.html",
   frame: { x: 180, y: 180, width: 540, height: 240 },
   rpc,

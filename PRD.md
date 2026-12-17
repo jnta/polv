@@ -1,17 +1,17 @@
-# Liquen — PRD do MVP
+# Pando — PRD do MVP
 
 **Versão 0.5 · Revisão conceitual para discussão · 17/12/2026**
 
 ## Propósito
 
-A Liquen ajuda quem trabalha com agentes de IA a **gerenciar visualmente o
+A Pando ajuda quem trabalha com agentes de IA a **gerenciar visualmente o
 contexto do trabalho**. A pessoa começa uma conversa. À medida que o assunto
 evolui, a IA organiza o que importa para decidir o que vale fazer, orientar a
 execução e verificar se a entrega resolveu o problema original.
 
 Hoje, uma restrição descoberta em um chat pode se perder no seguinte. Uma
 hipótese pode parecer uma decisão, e uma execução bem-sucedida pode entregar
-algo de pouca utilidade. A Liquen deve permitir que a pessoa retome o trabalho
+algo de pouca utilidade. A Pando deve permitir que a pessoa retome o trabalho
 e responda, sem reler as conversas:
 
 - Qual resultado queremos alcançar e por quê?
@@ -51,7 +51,7 @@ nenhum registro adicional.
 Uma tarefa pode reunir chats de investigação, execução ou revisão em paralelo.
 Esses usos são exemplos, sem categorias obrigatórias. Ao alternar entre chats
 da mesma tarefa, a pessoa mantém os requisitos e a verificação à vista.
-Se o chat tratar de várias tarefas, a Liquen indica qual contexto está em uso
+Se o chat tratar de várias tarefas, a Pando indica qual contexto está em uso
 antes de aplicar uma mudança.
 
 ## Como a IA organiza o trabalho
@@ -63,7 +63,7 @@ antes de aplicar uma mudança.
    A pessoa vê o que mudou, identifica a conversa de origem e pode editar
    ou rejeitar sugestões. Uma hipótese permanece distinta de uma decisão.
 3. **Compartilhar pela tarefa.** Uma descoberta incorporada à tarefa fica
-   disponível aos chats associados. Cada chat mantém seu histórico. A Liquen
+   disponível aos chats associados. Cada chat mantém seu histórico. A Pando
    fornece o contexto relevante para o trabalho atual, sem copiar todas as
    conversas nem compartilhar automaticamente cada mensagem.
 4. **Preservar o combinado.** A IA pode enriquecer o rascunho sem exigir
@@ -93,18 +93,18 @@ dados. Nenhuma ferramenta, tela ou referência externa é obrigatória.
 ## Execução, acompanhamento e aceite
 
 Durante a investigação e o planejamento, o agente pode consultar o projeto
-em modo de leitura e estruturar o contexto na Liquen. Para alterar os arquivos
+em modo de leitura e estruturar o contexto na Pando. Para alterar os arquivos
 do projeto, a pessoa autoriza a execução com o escopo visível. A integração
 preserva os controles de permissão da ferramenta.
 
 | Situação | Comportamento esperado |
 | --- | --- |
-| Uma rodada começa | O agente recebe o combinado da rodada. A Liquen acompanha a sessão automaticamente, inclusive em segundo plano. |
-| A pessoa altera um requisito durante a execução | A Liquen mantém o combinado original acessível e prepara o ajuste para envio posterior. |
-| Um agente faz uma pergunta | A pessoa responde pela Liquen. A resposta volta à sessão que perguntou, mesmo com outro chat aberto. |
-| Uma rodada falha ou termina | A Liquen identifica a sessão e mostra o motivo da falha ou o resumo do resultado. As outras sessões mantêm seus próprios estados. |
+| Uma rodada começa | O agente recebe o combinado da rodada. A Pando acompanha a sessão automaticamente, inclusive em segundo plano. |
+| A pessoa altera um requisito durante a execução | A Pando mantém o combinado original acessível e prepara o ajuste para envio posterior. |
+| Um agente faz uma pergunta | A pessoa responde pela Pando. A resposta volta à sessão que perguntou, mesmo com outro chat aberto. |
+| Uma rodada falha ou termina | A Pando identifica a sessão e mostra o motivo da falha ou o resumo do resultado. As outras sessões mantêm seus próprios estados. |
 | A entrega entra em revisão | A pessoa consulta o resultado esperado, verifica cada critério e indica o que precisa mudar. |
-| A pessoa solicita ajustes | A Liquen reúne os critérios selecionados e as observações, identifica a sessão de destino e inicia outra rodada após confirmação. |
+| A pessoa solicita ajustes | A Pando reúne os critérios selecionados e as observações, identifica a sessão de destino e inicia outra rodada após confirmação. |
 | A pessoa aceita a entrega | A tarefa passa a concluída. O resultado esperado permanece disponível para avaliar a utilidade após o uso. |
 
 **O estado da tarefa é independente do estado de cada chat.** Se a execução
@@ -113,7 +113,7 @@ continua em andamento com uma pendência. Encerrar um chat de pesquisa também
 não coloca a tarefa em revisão.
 
 **Hipótese para testar:** quando todas as rodadas da entrega terminarem sem
-falhas ou bloqueios pendentes, a Liquen sugere a revisão do conjunto. Chats
+falhas ou bloqueios pendentes, a Pando sugere a revisão do conjunto. Chats
 exploratórios abertos não impedem a revisão. O resumo da IA serve de apoio;
 a verificação dos critérios e o aceite cabem à pessoa.
 
@@ -125,7 +125,7 @@ uma linha compacta. A barra lateral é recolhível.
 
 A pessoa pode responder a perguntas na própria Home. Permissões, falhas e
 revisões levam ao contexto correspondente. Uma pergunta de chat livre também
-aparece, mesmo sem tarefa. Ao reabrir o aplicativo, a Liquen recupera os
+aparece, mesmo sem tarefa. Ao reabrir o aplicativo, a Pando recupera os
 vínculos e consulta o estado das sessões antes de indicar que o trabalho acabou.
 
 ## Cortes propostos para o MVP
@@ -153,7 +153,7 @@ Usar um problema real e observar se a pessoa consegue:
    outra sessão continua trabalhando.
 5. Preparar um ajuste sem alterar a rodada em curso. Conferir que o término
    de uma sessão isolada não encerra a tarefa.
-6. Reabrir a Liquen, retomar os chats, verificar os critérios, pedir um ajuste
+6. Reabrir a Pando, retomar os chats, verificar os critérios, pedir um ajuste
    e aceitar a entrega após conferir o resultado.
 
 Registrar onde foi necessário reexplicar contexto, corrigir uma associação
@@ -167,7 +167,7 @@ comparar a utilidade percebida com o resultado esperado.
   conflitantes sem interromper a conversa a cada edição?
 - Como identificar as rodadas que compõem uma entrega e coordenar agentes
   que precisam alterar os mesmos arquivos?
-- Quais operações de contexto a IA precisa conseguir realizar na Liquen?
+- Quais operações de contexto a IA precisa conseguir realizar na Pando?
   Avaliar ferramentas via MCP ou integração direta com o primeiro provedor.
 - Como retomar o acompanhamento se a conexão cair durante uma rodada?
 - Como observar se uma funcionalidade entregue foi útil sem exigir mais registros manuais?
@@ -187,7 +187,7 @@ Vamos começar com um aplicativo desktop local:
 
 O OpenCode é a primeira integração. A linguagem do produto e a estrutura da
 tarefa independem do provedor. O processo Bun mantém as credenciais fora da
-interface. A Liquen precisa guardar os vínculos entre projetos, chats,
+interface. A Pando precisa guardar os vínculos entre projetos, chats,
 sessões, tarefas e rodadas.
 
 A prova de conceito validou a criação de uma sessão, a recepção do evento e a

@@ -17,7 +17,7 @@ function Probe() {
     if (result) rpc.send.rendered(document.querySelector("p")!.textContent);
   }, [result]);
   return <>
-    <small>LIQUEN / DIAGNÓSTICO</small>
+    <small>PANDO / DIAGNÓSTICO</small>
     <h1>{!result ? "Testando integração…" : result.startsWith("OK") ? "Sessão recuperada" : "Falha no teste"}</h1>
     <p>{result || "Aguardando o evento de criação da sessão."}</p>
   </>;

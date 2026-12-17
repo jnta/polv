@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "liquen-poc",
+      "name": "pando-poc",
       "dependencies": {
         "@opencode/client": "2.6.1",
         "react": "19.2.4",

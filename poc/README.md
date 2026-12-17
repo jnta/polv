@@ -1,4 +1,4 @@
-# Diagnóstico desktop da Liquen
+# Diagnóstico desktop da Pando
 
 Esta prova verifica se uma janela React consegue acompanhar uma sessão
 real do OpenCode por meio do Bun. O teste usa um diretório temporário,
@@ -12,12 +12,12 @@ OpenCode 2 instalados, execute nesta pasta:
 ```sh
 bun install --frozen-lockfile
 opencode service start
-LIQUEN_AUTOCLOSE=1 hutch electrobun dev
+PANDO_AUTOCLOSE=1 hutch electrobun dev
 ```
 
-Se o serviço já estiver ativo, pule a segunda linha. Omita `LIQUEN_AUTOCLOSE=1`
+Se o serviço já estiver ativo, pule a segunda linha. Omita `PANDO_AUTOCLOSE=1`
 para manter a janela aberta. Confira o texto no terminal: o sucesso exige
-`LIQUEN OK`, pois fechar a janela também pode encerrar o processo sem erro.
+`PANDO OK`, pois fechar a janela também pode encerrar o processo sem erro.
 
 ## O que foi verificado
 
@@ -33,7 +33,7 @@ Em Linux x86-64 com WebKitGTK 2.54.1, Electrobun 2.0.8 e React 19.2.4,
 duas execuções de desenvolvimento retornaram:
 
 ```text
-LIQUEN OK · OpenCode 2.6.1 · Bun 1.4.4 · SQLite
+PANDO OK · OpenCode 2.6.1 · Bun 1.4.4 · SQLite
 ```
 
 O X11 registrou `GLXBadWindow (code 170)` durante a inicialização.
