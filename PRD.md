@@ -1,6 +1,6 @@
 # Pando — PRD do MVP
 
-**Versão 2.0 · Pivô para workspace espacial · 17/12/2026**
+**Versão 2.1 · Sala da task, vínculos e Design System · 17/12/2026**
 
 ## Posicionamento
 
@@ -89,7 +89,7 @@ O núcleo inicial de nodes é:
 | **Document** | PRD, especificação, relatório ou documento externo com prévia e leitura. |
 | **Agent session** | Sessão interativa com agente, histórico próprio, composer, estado ao vivo e expansão em foco. Várias sessões podem estar ligadas a uma Task ou espalhadas pelo board. |
 | **Context** | Conjunto reutilizável e vivo de referências a nodes, com tamanho estimado. Pode ser arrastado para uma sessão. |
-| **Task** | Unidade de trabalho com ciclo de vida, entregáveis, critérios, atenção e impedimento. |
+| **Task** | Unidade de trabalho com ciclo de vida, entregáveis, critérios, atenção e impedimento. Vincula vários chats e documentos, muitos-para-muitos. Clicar no corpo abre a Sala da task; arrastar usa uma alça/borda e Shift+clique seleciona. |
 | **Approval** | Decisão humana específica, com contexto, solicitante e resultado registrados. Pode bloquear uma Task ou ser independente. |
 | **Artifact / File** | Arquivo ou resultado produzido por uma pessoa ou agente, com prévia quando possível. |
 
@@ -102,20 +102,33 @@ no primeiro recorte visual.
 
 ### Mesa de trabalho editorial
 
-A identidade aprovada da Pando permanece: ameixa `#2A1B38`, creme `#F5EDE3`,
-malva `#C8A7BB`, laranja `#E07A3F` e lavanda `#B8A3E6`; tipografia editorial
-para títulos, Inter para interface e monospace para dados; sem verde.
+A identidade aprovada da Pando permanece e é a fonte única de tokens e regras:
+ameixa `#2A1B38`, creme `#F5EDE3`, malva `#C8A7BB`, laranja `#E07A3F` e lavanda
+`#B8A3E6`; tipografia editorial para títulos, Inter para interface e monospace
+para dados; sem verde. O protótipo não usa cores hex, tamanhos de fonte, raios
+ou espaçamentos soltos fora dos tokens do Design System. A seção “Canvas, nodes
+e Sala da task” do Design System documenta os tokens de componente derivados da
+paleta e da escala existentes.
 
-O canvas tem fundo creme pontilhado. Cada tipo de node tem forma e superfície
-reconhecíveis:
+O canvas tem fundo creme pontilhado. Cada tipo de node tem silhueta disciplinada
+e superfície derivada dos tokens:
 
-- Nota: papel quente, levemente inclinado/orgânico, com dobra ou marca de papel.
+- Nota: papel creme com dobra no canto e leve rotação fixa de −0,5° (exceção
+  documentada da variante).
 - Documento: superfície branca, com cabeçalho e prévia de conteúdo.
-- Context: bloco malva/lavanda que representa um conjunto, não um texto solto.
-- Sessão de agente: lavanda, com indicador vivo e última atividade.
-- Task: superfície clara com estado e progresso.
-- Approval: superfície com selo de decisão e vínculo ao que será decidido.
+- Contexto: bloco em camadas lavanda/malva que representa um conjunto.
+- Sessão de agente: lavanda, com indicador vivo estático.
+- Task: superfície clara com estado e progresso; concluída usa a família
+  índigo/ameixa e selo de check.
+- Aprovação: superfície creme/aviso com selo de decisão.
 - Artefato: cartão com prévia da mídia/resultado.
+
+Em repouso, nodes usam borda de 1 px sem sombra permanente; hover, seleção e
+arraste usam o token de elevação para elementos arrastáveis. Boards e Sala usam
+raio 16; nodes, 12; controles, 8; tags, 4. Ícones usam 16/20/24 px com stroke
+1,75 e alvo interativo mínimo de 24 px (44 px preferido). Movimento usa duração e
+easing do Design System e é removido em `prefers-reduced-motion`; não há
+animação infinita.
 
 ### Live nodes: híbrido canvas + foco
 
@@ -199,6 +212,47 @@ Feedback visual:
   não pode aprovar em nome da pessoa.
 - A pessoa verifica critérios, pede ajustes e aceita a entrega. Um agente pode
   recomendar; a conclusão é humana.
+
+### Sala da task
+
+A Task agrega o contexto de trabalho de uma entrega. Clicar no corpo da Task
+abre a **Sala da task** como um overlay de trabalho expansível sobre o canvas;
+fechar devolve o foco ao node e preserva a câmera. Em telas estreitas, a Sala
+ocupa a tela inteira.
+
+- **Cabeçalho:** título, estado, impedimento, tags e boards/fases onde a Task
+  aparece.
+- **Contexto:** resultado esperado, documentos e notas vinculados, decisões,
+  critérios de aceite, aprovações e artefatos. Documentos e notas abrem em um
+  leitor interno com botão “Editar”; a edição incrementa a versão e aciona o
+  aviso de “fonte mudou” em conversas com snapshot antigo. Arquivos externos
+  abrem em prévia/visualizador quando possível.
+- **Conversas:** abas com os múltiplos chats vinculados, status de cada um,
+  composer e bandeja de contexto. A aba de conversa continua ativa enquanto um
+  documento é lido, permitindo ler e conversar lado a lado.
+- **Layout:** Contexto e Conversas lado a lado, com divisor redimensionável.
+- **Vínculos:** relação muitos-para-muitos entre Tasks, chats e documentos.
+  Desvincular remove apenas a relação, nunca exclui o node. Na Sala, “+ Conversa”
+  escolhe uma sessão existente ou inicia outra; “+ Documento” escolhe um
+  existente ou cria outro. No canvas, selecionar uma Task e chats/documentos
+  oferece “Vincular à Task”. A IA pode sugerir vínculos, mas a criação pede
+  confirmação e mostra a origem.
+- **Classificação por tipo:** chats/sessões viram abas de conversa e não entram
+  como texto no contexto; documentos, notas e nodes Context vinculados formam o
+  **Contexto da Task**; aprovações e artefatos ficam em decisões/resultados e não
+  viram contexto de agente por padrão; critérios pertencem à própria Task.
+- **Criar pela Sala:** nova conversa ou novo documento criado na Sala nasce como
+  node no board/fase de origem da Task (ou no board de onde a Sala foi aberta,
+  quando a Task aparece em vários), já vinculado. A conversa abre na Sala; o
+  documento abre no leitor.
+- **Contexto entre conversas:** ao abrir um chat na Sala de uma Task, a bandeja
+  recebe o Contexto daquela Task + o contexto próprio do chat, com estimativa de
+  tokens e possibilidade de remover itens. O agente lê apenas o que está visível
+  na bandeja. Fora das Salas, o chat usa apenas o próprio contexto. Se o mesmo
+  chat estiver vinculado a duas Tasks, cada Sala injeta apenas o contexto da
+  Task aberta. Cada envio fixa um snapshot com as versões e com o contexto de
+  Task utilizado; documento alterado mostra “fonte mudou” e oferece enviar a
+  atualização sem mudar a rodada em curso.
 
 ## Templates
 
@@ -314,13 +368,17 @@ O protótipo no OpenDesign deve mostrar, no canvas global, dois boards:
 1. **Checkout** — board de trabalho com nota de pesquisa, documento, node
    Context, sessão de agente simulada, Task com estado/atenção, Approval,
    impedimento visível e artefato. Contexto explícito com bandeja e estimativa de
-   tokens; sessão com snapshot e atualização.
+   tokens; sessão com snapshot e atualização. A Task abre a Sala da task com
+   Contexto + Conversas, documentos e notas vinculados (um deles compartilhado
+   com outra Task), leitura/edição interna, criação de conversa/documento pela
+   Sala e vínculo muitos-para-muitos.
 2. **Roadmap de integrações** — template com fases em sequência, sub-canvas de
    fase, entregáveis vinculados, progresso por aceite, filtros e tags neutras.
 
 A visão global deve mostrar os dois boards lado a lado e o histórico de contexto.
-O comportamento é uma simulação local: nenhum agente, terminal ou Factory real é
-executado.
+O protótipo usa exclusivamente tokens do Design System, com estados, tags e
+silhuetas normalizados. O comportamento é uma simulação local: nenhum agente,
+terminal ou Factory real é executado.
 
 ## Critérios de validação
 
@@ -335,11 +393,23 @@ executado.
    status/tag/fase e limpar o filtro sem perder o arranjo.
 6. Entender que o projeto/board e a Factory são independentes e que agentes não
    concedem aprovações humanas.
+7. Abrir a Sala da task pelo clique na Task, alternar entre várias conversas e
+   documentos vinculados, ler e editar um documento sem perder a aba de conversa
+   e criar uma nova conversa/documento já vinculado e visível no board.
+8. Conferir na Sala que cada conversa recebe o Contexto da Task aberta + o
+   próprio contexto, com snapshot por envio e aviso de fonte alterada; um mesmo
+   chat vinculado a duas Tasks não mistura os contextos delas.
+9. Conferir no protótipo que não há cores hex, fontes, raios ou espaçamentos
+   soltos: tudo referencia tokens do Design System; ícones, alvos e movimento
+   seguem as regras documentadas.
 
 ## Próximos passos
 
-1. Registrar esta direção no PRD v2.0 e preservar o histórico v1.0 no Git.
-2. Criar o novo protótipo visual no OpenDesign, preservando os arquivos atuais.
-3. Rodar o spike tldraw vs React Flow e o esqueleto Tauri/Rust.
-4. Validar sessões reais, permissões, snapshots de contexto e integração com a
+1. Registrar esta direção no PRD v2.1 e preservar o histórico no Git.
+2. Ampliar e sincronizar o Design System com Canvas, nodes, estados, tags e a
+   Sala da task; corrigir o protótipo para usar exclusivamente os tokens.
+3. Atualizar o protótipo visual no OpenDesign com a Sala da task, sem alterar o
+   `Home.html` histórico.
+4. Rodar o spike tldraw vs React Flow e o esqueleto Tauri/Rust.
+5. Validar sessões reais, permissões, snapshots de contexto e integração com a
    Factory/OFS em etapas posteriores.
