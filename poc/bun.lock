@@ -1,0 +1,31 @@
+{
+  "lockfileVersion": 2,
+  "configVersion": 1,
+  "workspaces": {
+    "": {
+      "name": "liquen-poc",
+      "dependencies": {
+        "@opencode/client": "2.6.1",
+        "react": "19.2.4",
+        "react-dom": "19.2.4",
+      },
+    },
+  },
+  "packages": {
+    "@opencode/client": ["@opencode/client@2.6.1", "", { "dependencies": { "@opencode/protocol": "2.6.1", "@opencode/schema": "2.6.1" }, "peerDependencies": { "effect": "4.1.0", "solid-js": ">=1.9.0" }, "optionalPeers": ["effect", "solid-js"] }, "sha512-qCLwqgv7wtEEot9AAagLPiQwivx0I+De1ICOcPxMEOG1/QFoQ6j7R9aU3x1Dhy3A5d9PaH8/3mZgHTCL48uoBA=="],
+
+    "@opencode/protocol": ["@opencode/protocol@2.6.1", "", { "dependencies": { "@opencode/schema": "2.6.1", "effect": "4.1.0" } }, "sha512-rdmGuZu2TzGsG4tSxXgj2nZKMnwUm6ePjHlL9tLQIegUWa4NmhvhuKMf7AmEfRm26tUPoSgHZjLzM8u++LMckw=="],
+
+    "@opencode/schema": ["@opencode/schema@2.6.1", "", { "dependencies": { "@standard-schema/spec": "1.1.0", "effect": "4.1.0" } }, "sha512-SWx0h7iJUaDL3OhL3/zsGKFxWq+bVBgMD6hJPpqTvX4ABCh4Dz4o2ANDbSrql2qe4WDxslZAp8iiCt1pNVMCZQ=="],
+
+    "@standard-schema/spec": ["@standard-schema/spec@1.1.0", "", {}, "sha512-l2aFy5jALhniG5HgqrD6jXLi/rUWrKvqN/qJx6yoJsgKhblVd+iqqU4RCXavm/jPityDo5TCvKMnpjKnOriy0w=="],
+
+    "effect": ["effect@4.1.0", "", {}, "sha512-lGx2MJJyrXA8RZb2UpQ/0Nkb5Utaimby7oD92+18noBxLPE85IFOvptdzau8dvcxAOwfwHo9iqapbKeFzqQM/Q=="],
+
+    "react": ["react@19.2.4", "", {}, "sha512-9nfp2hYpCwOjAN+8TZFGhtWEwgvWHXqESH8qT89AT/lWklpLON22Lc8pEtnpsZz7VmawabSU0gCjnj8aC0euHQ=="],
+
+    "react-dom": ["react-dom@19.2.4", "", { "dependencies": { "scheduler": "^0.27.0" }, "peerDependencies": { "react": "^19.2.4" } }, "sha512-AXJdLo8kgMbimY95O2aKQqsz2iWi9jMgKJhRBAxECE4IFxfcazB2LmzloIoibJI3C12IlY20+KFaLv+71bUJeQ=="],
+
+    "scheduler": ["scheduler@0.27.0", "", {}, "sha512-eNv+WrVbKu1f3vbYJT/xtiF5syA5HPIMtf9IgY/nKg0sWqzAUEvqY/xm7OcZc/qafLx/iO9FgOmeSAp4v5ti/Q=="],
+  }
+}

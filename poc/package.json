@@ -1,0 +1,9 @@
+{
+  "name": "liquen-poc",
+  "private": true,
+  "dependencies": {
+    "@opencode/client": "2.6.1",
+    "react": "19.2.4",
+    "react-dom": "19.2.4"
+  }
+}

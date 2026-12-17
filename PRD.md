@@ -1,6 +1,6 @@
 # Liquen — PRD do MVP
 
-**Versão 0.3 · Rascunho para discussão · 17/12/2026**
+**Versão 0.4 · Rascunho para discussão · 17/12/2026**
 
 ## Problema
 
@@ -77,4 +77,21 @@ a expectativa com o que aconteceu.
 - Como retomar o acompanhamento se a conexão cair durante uma rodada?
 - Como observar se uma funcionalidade entregue foi útil sem exigir mais registros manuais?
 
-Arquitetura, tecnologias e metas quantitativas seguem em aberto.
+## Stack inicial do MVP
+
+A [prova de conceito](poc/README.md) confirmou a integração básica no Linux.
+Vamos começar com um aplicativo desktop local:
+
+| Camada | Escolha |
+| --- | --- |
+| Janela e interface | Electrobun 2 com WebView do sistema e React 19 |
+| Linguagem e execução | TypeScript e Bun |
+| Comunicação interna | RPC do Electrobun entre React e o processo Bun |
+| Persistência | SQLite via `bun:sqlite` |
+| Integração | `@opencode/client` no processo Bun, com o serviço local do OpenCode |
+
+O processo Bun mantém as credenciais fora da interface. A Liquen guarda o
+vínculo entre entrega e sessão para consultar o OpenCode ao reabrir.
+Ainda precisamos validar a reconexão após falhas e o fluxo de perguntas,
+permissões e respostas com o agente. Bibliotecas de interface, ORM e metas
+de desempenho seguem em aberto.
