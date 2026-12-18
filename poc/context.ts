@@ -58,7 +58,7 @@ export function run(db: Database, session: string, args: string[], input = "") {
     if (payload?.task && (payload.task.id !== task.id || payload.task.project !== task.project))
       throw Error("O lote pertence a outra tarefa.");
     if (!Array.isArray(list) || !list.length || list.length > 100 || !list.every(validSection))
-      throw Error("Seções inválidas. Consulte pando --help.");
+      throw Error("Seções inválidas. Consulte polv --help.");
     return db.transaction(() => {
       let added = 0;
       for (const s of list) {
@@ -85,5 +85,5 @@ export function run(db: Database, session: string, args: string[], input = "") {
   if (command === "evidence" && args.length === 1) {
     return db.query("SELECT section,name,length(data) AS bytes,source FROM evidence WHERE task=?").all(task.id);
   }
-  throw Error("Comando inválido. Consulte pando --help.");
+  throw Error("Comando inválido. Consulte polv --help.");
 }

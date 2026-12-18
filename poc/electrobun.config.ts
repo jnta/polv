@@ -1,5 +1,5 @@
 export default {
-  app: { name: "PandoProbe", identifier: "dev.pando.probe", version: "0.0.1" },
+  app: { name: "PolvProbe", identifier: "dev.polv.probe", version: "0.0.1" },
   build: {
     mainProcess: "bun",
     bun: { entrypoint: "main.ts" },

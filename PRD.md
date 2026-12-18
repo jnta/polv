@@ -1,10 +1,10 @@
-# Pando — PRD do MVP
+# Polv — PRD do MVP
 
 **Versão 2.1 · Sala da task, vínculos e Design System · 17/12/2026**
 
 ## Posicionamento
 
-**Pando é um workspace espacial AI-native para organizar contexto, inteligência e resultados.**
+**Polv é um workspace espacial AI-native para organizar contexto, inteligência e resultados.**
 
 A unidade fundamental é o **node**: uma nota, um documento, uma sessão de agente,
 um contexto, uma tarefa, uma aprovação, um artefato ou, no futuro, um terminal,
@@ -16,9 +16,9 @@ A posição no canvas não é um workflow: conexões representam relações de
 conhecimento e trabalho, não obrigatoriamente etapas executáveis.
 
 A **Factory** é um produto separado: um motor de execução autônoma de processos
-de software baseado na OFS da Warp. A Pando oferece o ambiente em que o humano
+de software baseado na OFS da Warp. A Polv oferece o ambiente em que o humano
 pensa, especifica, delega, acompanha e decide; a Factory executa. As duas devem
-funcionar de forma independente — a Factory por CLI/API sem a Pando, e a Pando
+funcionar de forma independente — a Factory por CLI/API sem a Polv, e a Polv
 com agentes e outras integrações sem a Factory.
 
 ## Problema e oportunidade
@@ -27,7 +27,7 @@ O trabalho com agentes de IA está fragmentado entre abas, terminais, chats e
 ferramentas. O contexto fica implícito no histórico das conversas, e o
 conhecimento produzido se perde entre sessões.
 
-A Pando deve tornar o contexto **explícito, visual e manipulável**, e permitir
+A Polv deve tornar o contexto **explícito, visual e manipulável**, e permitir
 que uma pessoa trabalhe com diferentes formas de inteligência no mesmo espaço.
 
 **Pergunta do MVP:** trabalhar com agentes em um ambiente espacial, com contexto
@@ -44,7 +44,7 @@ chats separados?
   Derived from e Related to são relações diferentes de controle de fluxo.
 - **Humano no controle.** A IA pode propor, criar, conectar e atualizar dentro do
   autorizado; aprovações e decisões sensíveis são humanas.
-- **Workspace antes do executor.** A Pando não assume um único runtime, modelo ou
+- **Workspace antes do executor.** A Polv não assume um único runtime, modelo ou
   ferramenta. Agentes, CLIs, APIs, eventos e a Factory entram por integração.
 - **Local-first.** O trabalho vive localmente, com persistência, busca e
   permissões próprias. Colaboração multiagente complexa não faz parte do MVP.
@@ -102,7 +102,7 @@ no primeiro recorte visual.
 
 ### Mesa de trabalho editorial
 
-A identidade aprovada da Pando permanece e é a fonte única de tokens e regras:
+A identidade aprovada da Polv permanece e é a fonte única de tokens e regras:
 ameixa `#2A1B38`, creme `#F5EDE3`, malva `#C8A7BB`, laranja `#E07A3F` e lavanda
 `#B8A3E6`; tipografia editorial para títulos, Inter para interface e monospace
 para dados; sem verde. O protótipo não usa cores hex, tamanhos de fonte, raios
@@ -354,7 +354,7 @@ biblioteca de canvas:
 | Ferramentas | CLI local primeiro; API/eventos; MCP depois |
 | Eventos | WebSocket / IPC |
 | Versionamento | Git quando aplicável |
-| Design System | Identidade Pando |
+| Design System | Identidade Polv |
 
 O spike deve comparar tldraw e React Flow com um node customizado interativo,
 canvas infinito, zoom/pan, seleção múltipla, acessibilidade, persistência,

@@ -1,5 +1,5 @@
 {
-  "name": "pando-poc",
+  "name": "polv-poc",
   "private": true,
   "dependencies": {
     "@opencode/client": "2.6.1",

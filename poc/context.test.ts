@@ -26,11 +26,11 @@ test("chats compartilham a tarefa sem misturar projetos ou permitir aceite autom
 });
 
 test("CLI persiste seções e anexos binários entre processos", () => {
-  const dir = mkdtempSync(join(tmpdir(),"pando-cli-"));
+  const dir = mkdtempSync(join(tmpdir(),"polv-cli-"));
   try {
     const cli = (args:string[], input = "") => {
-      const child = Bun.spawnSync([process.execPath,join(import.meta.dir,"pando.ts"),...args],{
-        env:{...process.env,PANDO_DB:join(dir,"test.sqlite"),PANDO_SESSION:"chat"},
+      const child = Bun.spawnSync([process.execPath,join(import.meta.dir,"polv.ts"),...args],{
+        env:{...process.env,POLV_DB:join(dir,"test.sqlite"),POLV_SESSION:"chat"},
         stdin:Buffer.from(input)
       });
       if (child.exitCode !== 0) throw Error(child.stderr.toString());

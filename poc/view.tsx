@@ -17,7 +17,7 @@ function Probe() {
     if (result) rpc.send.rendered(document.querySelector("p")!.textContent);
   }, [result]);
   return <>
-    <small>PANDO / DIAGNÓSTICO</small>
+    <small>POLV / DIAGNÓSTICO</small>
     <h1>{!result ? "Testando integração…" : result.startsWith("OK") ? "Sessão recuperada" : "Falha no teste"}</h1>
     <p>{result || "Aguardando o evento de criação da sessão."}</p>
   </>;
@@ -63,7 +63,7 @@ function Context() {
   if (error) return <p role="alert">{error}</p>;
   if (!data) return <p>Consultando a tarefa…</p>;
   return <>
-    <small>PANDO / {data.task.project}</small>
+    <small>POLV / {data.task.project}</small>
     <h1>{data.task.title}</h1>
     <p>{data.task.goal}</p>
     {!data.sections.length && <p>Aguardando seções da CLI…</p>}

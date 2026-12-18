@@ -12,12 +12,12 @@ async function probe() {
   if (!endpoint) throw new Error("Inicie o serviço do OpenCode.");
   const client = OpenCode.make({ baseUrl: endpoint.url, headers: Service.headers(endpoint) });
   const { version } = await client.server.info();
-  const directory = await mkdtemp(join(tmpdir(), "pando-"));
+  const directory = await mkdtemp(join(tmpdir(), "polv-"));
   const signal = AbortSignal.timeout(10000);
   try {
     const events = client.event.subscribe({ types: ["session.created"] }, { signal })[Symbol.asyncIterator]();
     if ((await events.next()).value?.type !== "server.connected") throw Error("Sem conexão de eventos");
-    const session = await client.session.create({ location: { directory }, title: "Pando · teste" });
+    const session = await client.session.create({ location: { directory }, title: "Polv · teste" });
     try {
       for (;;) {
         const { value, done } = await events.next();
@@ -27,7 +27,7 @@ async function probe() {
       await events.return?.();
       const path = join(directory, "probe.sqlite");
       const db = new Database(path);
-      bind(db,session.id,{id:"probe",project:"Pando",title:"Diagnóstico",goal:"Consultar a tarefa da sessão."});
+      bind(db,session.id,{id:"probe",project:"Polv",title:"Diagnóstico",goal:"Consultar a tarefa da sessão."});
       db.close();
       const reopened = new Database(path, { readonly: true });
       const row = reopened.query<{id:string}, []>("SELECT session AS id FROM bindings").get();
@@ -46,11 +46,11 @@ async function probe() {
   }
 }
 
-const inspectContext = process.env.PANDO_INSPECT === "1";
+const inspectContext = process.env.POLV_INSPECT === "1";
 
 function snapshot() {
-  const { PANDO_DB: path, PANDO_SESSION: session } = process.env;
-  if (!inspectContext || !path || !session) throw Error("Defina PANDO_DB e PANDO_SESSION.");
+  const { POLV_DB: path, POLV_SESSION: session } = process.env;
+  if (!inspectContext || !path || !session) throw Error("Defina POLV_DB e POLV_SESSION.");
   const db = new Database(path, { readonly: true });
   try {
     return db.transaction(() => {
@@ -67,15 +67,15 @@ const rpc = BrowserView.defineRPC({
     requests: { probe, inspectContext: () => inspectContext, snapshot },
     messages: {
       rendered(result: string) {
-        console.log("PANDO", result);
-        if (process.env.PANDO_AUTOCLOSE === "1") setTimeout(() => Utils.quit(), 600);
+        console.log("POLV", result);
+        if (process.env.POLV_AUTOCLOSE === "1") setTimeout(() => Utils.quit(), 600);
       },
     },
   },
 });
 
 new BrowserWindow({
-  title: "Pando · Integração",
+  title: "Polv · Integração",
   url: "views://app/index.html",
   frame: { x: 180, y: 180, width: 540, height: inspectContext ? 640 : 240 },
   rpc,
