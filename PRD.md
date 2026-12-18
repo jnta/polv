@@ -1,6 +1,22 @@
 # Polv — PRD do MVP
 
-**Versão 2.1 · Sala da task, vínculos e Design System · 17/12/2026**
+**Versão 2.2 · Polv, navegação e containers Kanban/Lista · 17/12/2026**
+
+## Mudanças da versão 2.2
+
+- **Nome:** produto, repositório, Design System e protótipo passam a se chamar
+  **Polv**; símbolo e paleta preservados, wordmark redesenhado.
+- **Navegação e controles:** a barra lateral ganha botão de recolher/expandir
+  (rail de ícones no desktop, drawer em telas estreitas); selects nativos dão
+  lugar a um listbox próprio; legenda de relações, ferramentas e zoom ocupam
+  zonas próprias no rodapé do canvas, sem sobreposição em nenhuma largura.
+- **Sala da task:** cabeçalho editorial, corpo em duas áreas redimensionáveis
+  (`Contexto | Conversas`), rodapé fixo de ações e leitor de documento mantendo
+  a conversa ao lado.
+- **Containers e templates:** novos nodes **Kanban** e **Lista** (itens com
+  checkbox local e link opcional para nodes do board), modelos iniciais de
+  board (`Canvas livre`, `Kanban`, `Lista de itens`) e registro extensível de
+  tipos de node.
 
 ## Posicionamento
 
@@ -92,11 +108,13 @@ O núcleo inicial de nodes é:
 | **Task** | Unidade de trabalho com ciclo de vida, entregáveis, critérios, atenção e impedimento. Vincula vários chats e documentos, muitos-para-muitos. Clicar no corpo abre a Sala da task; arrastar usa uma alça/borda e Shift+clique seleciona. |
 | **Approval** | Decisão humana específica, com contexto, solicitante e resultado registrados. Pode bloquear uma Task ou ser independente. |
 | **Artifact / File** | Arquivo ou resultado produzido por uma pessoa ou agente, com prévia quando possível. |
+| **Kanban** | Container no canvas com colunas configuráveis; cada card é uma referência a um node existente do board, sem duplicar entidade. |
+| **Lista** | Container no canvas com itens ordenáveis; cada item guarda checkbox próprio (estado do item, não da Task) e link opcional para um node do board. |
 
 **Depois do primeiro protótipo:** Terminal, Browser, Repository, Image/Video
 dedicados, Factory e Integration nodes, além de um Integration SDK para registrar
-novos tipos. A arquitetura deve prever esses tipos desde o início, sem incluí-los
-no primeiro recorte visual.
+novos tipos. O protótipo mantém um registro de tipos de node (rótulo, ícone,
+tamanho padrão e capacidades) para acomodar novos tipos sem CSS ad hoc.
 
 ## Aparência e interação
 
@@ -187,6 +205,14 @@ Feedback visual:
 
 - Visão global mostra boards e nodes; barra lateral lista boards, sub-canvas e
   projetos; um board focado mostra seu canvas principal.
+- A barra lateral tem botão para recolher/expandir: no desktop vira rail de
+  ícones com rótulos acessíveis e estado preservado; em telas estreitas vira
+  drawer com botão de fechar. Selects de filtro, fases e diálogos usam listbox
+  próprio (gatilho, menu em superfície com sombra de popover, seleção com check,
+  teclado completo), nunca o menu nativo do sistema.
+- No rodapé do canvas, legenda de relações (esquerda), ferramentas (centro) e
+  zoom (direita) ocupam zonas fixas que nunca se sobrepõem; abaixo de 1024 px a
+  legenda vira faixa horizontal rolável acima das demais zonas.
 - Filtros rápidos: **Precisa de você**, **Impedidos**, **Em andamento**,
   **Concluídos**; combináveis com tipo, tag e fase/sub-canvas, e board no canvas
   global. Interseção entre filtros ativos.
@@ -219,6 +245,19 @@ A Task agrega o contexto de trabalho de uma entrega. Clicar no corpo da Task
 abre a **Sala da task** como um overlay de trabalho expansível sobre o canvas;
 fechar devolve o foco ao node e preserva a câmera. Em telas estreitas, a Sala
 ocupa a tela inteira.
+
+- **Cabeçalho editorial:** título em Fraunces (`font-serif`), estado, atenção,
+  impedimento, tags e boards/fases onde a Task aparece, com ações de expandir e
+  fechar.
+- **Corpo:** duas áreas redimensionáveis (`Contexto | Conversas`) separadas por
+  divisor de 11 px com alça visível e ajuste por ponteiro ou setas; mínimo
+  confortável em cada lado. O Contexto usa cartões de borda 1 px para
+  documentos/notas, critérios e aprovações; o resultado esperado abre a leitura
+  em bloco creme com serifa.
+- **Rodapé do Contexto:** ações de estado e impedimento ficam fixas no rodapé
+  do painel, com o motivo de bloqueio sempre visível; o conteúdo rola acima.
+- **Leitor:** documentos e notas substituem a coluna de Contexto mantendo a
+  coluna de Conversas ativa, com “Editar” e retorno ao Contexto.
 
 - **Cabeçalho:** título, estado, impedimento, tags e boards/fases onde a Task
   aparece.
@@ -275,6 +314,22 @@ ocupa a tela inteira.
 - Migração de schema para instância existente é somente aditiva: novas fases,
   entregáveis-esqueleto, critérios ou tags. Nunca sobrescreve, renomeia ou
   restaura algo alterado/removido localmente; conflitos aparecem na prévia.
+
+### Containers no canvas: Kanban e Lista
+
+- **Kanban:** colunas com nome editável (adicionar, renomear, remover); cada
+  card referencia um node existente do board ou de outro board, sem duplicação.
+  Arrastar ou usar ← → move o card entre colunas; remover card ou coluna nunca
+  exclui o node. Clicar no card abre/foca o node referenciado.
+- **Lista:** itens com texto livre ou link opcional para um node do board; cada
+  item tem checkbox próprio (não altera o estado da Task). Clicar no título
+  abre/foca o node vinculado; arrastar ou escolher node cria item; remover item
+  nunca exclui o node. Um contador mostra itens concluídos.
+- Ambos são nodes do canvas, com superfície e borda dos demais nodes (sem cor
+  própria), e podem ser expandidos em foco para edição confortável.
+- **Modelos iniciais de board:** `Canvas livre` (vazio), `Kanban` (quadro com
+  três colunas) e `Lista de itens` (lista com itens de exemplo). O modelo cria
+  nodes prontos independentes do schema do template.
 
 ### Schema do template
 
@@ -402,14 +457,22 @@ terminal ou Factory real é executado.
 9. Conferir no protótipo que não há cores hex, fontes, raios ou espaçamentos
    soltos: tudo referencia tokens do Design System; ícones, alvos e movimento
    seguem as regras documentadas.
+10. Recolher/expandir o menu lateral, usar os selects pelo teclado (sem menu
+    nativo) e confirmar que legenda, ferramentas e zoom não se sobrepõem em
+    desktop e tela estreita.
+11. Criar e usar Kanban e Lista: cards e itens referenciam nodes existentes sem
+    duplicar entidade; checkbox da Lista não muda o estado da Task; remover
+    card/item não exclui o node; criar board a partir dos modelos iniciais.
 
 ## Próximos passos
 
-1. Registrar esta direção no PRD v2.1 e preservar o histórico no Git.
-2. Ampliar e sincronizar o Design System com Canvas, nodes, estados, tags e a
-   Sala da task; corrigir o protótipo para usar exclusivamente os tokens.
-3. Atualizar o protótipo visual no OpenDesign com a Sala da task, sem alterar o
-   `Home.html` histórico.
+1. Registrar esta direção no PRD v2.2 e preservar o histórico no Git. *(feito)*
+2. Ampliar e sincronizar o Design System com Canvas, nodes, estados, tags,
+   containers Kanban/Lista e a Sala da task; corrigir o protótipo para usar
+   exclusivamente os tokens. *(feito)*
+3. Atualizar o protótipo visual no OpenDesign com rename Polv, navegação,
+   selects, legenda, Sala da task e containers Kanban/Lista; no `Home.html`,
+   alterar apenas os nomes. *(feito)*
 4. Rodar o spike tldraw vs React Flow e o esqueleto Tauri/Rust.
 5. Validar sessões reais, permissões, snapshots de contexto e integração com a
    Factory/OFS em etapas posteriores.

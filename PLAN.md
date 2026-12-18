@@ -1,7 +1,12 @@
 # Plano — Polv (rename + design + Sala da Task + novos nodes)
 
-Status: **planejado, sem implementação**.
-Decisões acordadas em 17/12/2026. Nada neste documento foi executado ainda.
+Status: **executado em 17/12/2026**.
+Decisões acordadas em 17/12/2026 e aplicadas na branch `polv`.
+
+> Nota de execução: o rename, o PRD e a POC vivem neste repositório; o
+> protótipo visual (`Workspace.html`, `Home.html`, `Identidade-03.html`) e o
+> Design System vivem no OpenDesign e foram gravados lá com histórico nativo de
+> versões (por isso não aparecem como diff do Git).
 
 ## Decisões fechadas
 
@@ -110,3 +115,13 @@ Branch `polv`, PR ao final, commits atômicos:
 3. Sala da Task — `feat: reformula Sala da Task`
 4. Kanban + Lista + registro de tipos — `feat: nodes Kanban e Lista`
 5. revisão de fluxos + PRD v2.2/DS — `docs: sincroniza fluxos, PRD e Design System`
+
+
+## Registro de execução
+
+- **Rename:** GitHub `jnta/pando` → `jnta/polv` (descrição atualizada), pasta local `Code/polv`, PRD/PLAN/POC renomeados (`polv-poc`, `PolvProbe`, `polv.ts`, `POLV_*`), projetos OpenDesign renomeados para `Polv · Design do produto`, `Polv · Identidade visual` e `Polv`, `brand.json`/docs/previews do DS atualizados, wordmark "Polv" desenhado e assets SVG/PNG regenerados, `Home.html` só com troca de nomes.
+- **Correções de design (`Workspace.html`):** botão de recolher/expandir no rail (persistido, rail de ícones ≥641 px, drawer no mobile), selects customizados com listbox e teclado (zero `<select>` nativo), rodapé do canvas em três zonas (legenda/ferramentas/zoom) com faixa rolável da legenda abaixo de 1024 px e zero sobreposição entre 390 e 1440 px.
+- **Sala da Task:** cabeçalho editorial, corpo `Contexto | Conversas` com divisor de 11 px e alça, rodapé fixo de ações/estado/motivo, cartões de borda 1 px no Contexto, leitor mantendo Conversas ativas, abas móveis e retorno de foco ao node da Task ao fechar.
+- **Kanban e Lista:** registro `NODE_TYPES`; node Kanban (colunas add/renomear/remover, cards-referência, picker, arrastar e ← →, remoção sem excluir node); node Lista (itens texto/link, checkbox local, picker, abrir node vinculado, contador); modelos de board em “Novo board” (`Canvas livre`, `Kanban`, `Lista de itens`); board-exemplo `Organização` no protótipo.
+- **Fluxos e docs:** revisão de canvas global, boards, Roadmap, sub-canvas, filtros, diálogos, sessões e Sala em desktop/mobile sem erros de console; PRD v2.2, `DESIGN.md`, `README.md`, `brand.json` e previews do DS sincronizados (`canvas-nodes.html`, `task-room.html`).
+- **Commits:** `chore: rename Pando para Polv` (5c51d0c) + `docs: atualiza PRD v2.2 e registro do plano`; alterações do OpenDesign versionadas no próprio aplicativo.
