@@ -46,12 +46,38 @@ button:disabled {
   outline-offset: 2px;
 }
 
+.skipLink {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 300;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--lq-primary-bg);
+  color: var(--lq-primary-fg);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  transform: translateY(-200%);
+}
+
+.skipLink:focus-visible {
+  transform: translateY(0);
+}
+
 h1,
 h2,
 h3,
 h4,
 p {
   margin: 0;
+}
+
+.groupReset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
 }
 
 .srOnly {
@@ -200,10 +226,75 @@ p {
   border-color: var(--lq-focus);
 }
 
+.field input:hover:not(:disabled),
+.field textarea:hover:not(:disabled),
+.input:hover:not(:disabled) {
+  border-color: var(--lq-border-control);
+  background: var(--lq-surface);
+}
+
+.field input:disabled,
+.field textarea:disabled,
+.input:disabled {
+  background: var(--lq-neutral-bg);
+  color: var(--lq-text-muted);
+  cursor: not-allowed;
+  opacity: 0.75;
+}
+
+.field input[aria-invalid="true"],
+.field textarea[aria-invalid="true"],
+.input[aria-invalid="true"] {
+  border-color: var(--lq-danger-text);
+}
+
+.input[data-state="success"],
+.field input[data-state="success"],
+.field textarea[data-state="success"] {
+  border-color: var(--lq-success-text);
+  background: var(--lq-success-bg);
+}
+
+.input[aria-busy="true"],
+.field input[aria-busy="true"] {
+  opacity: 0.8;
+  cursor: progress;
+}
+
 .fieldHint {
   font-size: var(--lq-font-caption);
   color: var(--lq-text-muted);
   font-weight: 400;
+}
+
+.formErrorSummary {
+  margin: 12px 0;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--lq-danger-text) 45%, transparent);
+  border-radius: var(--lq-radius-8);
+  background: var(--lq-danger-bg);
+  color: var(--lq-danger-text);
+  font-size: var(--lq-font-caption);
+  font-weight: 600;
+}
+
+.formErrorSummary p:focus-visible {
+  outline: 2px solid var(--lq-focus);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.formErrorSummary ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  font-weight: 500;
+  display: grid;
+  gap: 4px;
+}
+
+.formErrorSummary a {
+  color: inherit;
+  text-decoration: underline;
 }
 
 .fieldError {
@@ -409,4 +500,96 @@ p {
   align-items: center;
   justify-content: center;
   flex: none;
+}
+
+.tagsEditor {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--lq-text);
+}
+
+.tagsEditorBox {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  min-height: 44px;
+  padding: 6px 8px;
+  border: 1px solid var(--lq-border-control);
+  border-radius: var(--lq-radius-8);
+  background: var(--lq-surface);
+}
+
+.tagsEditorBox:focus-within {
+  outline: 2px solid var(--lq-focus);
+  outline-offset: 2px;
+}
+
+.tagsEditorChip {
+  gap: 3px;
+  font-weight: 500;
+}
+
+.tagsEditorChip button {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  display: inline-flex;
+  color: var(--lq-text-muted);
+}
+
+.tagsEditorInput {
+  flex: 1;
+  min-width: 120px;
+  min-height: 28px;
+  border: 0;
+  outline: none;
+  background: transparent;
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.skeletonWrap {
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: 248px minmax(0, 1fr);
+  background: var(--lq-canvas);
+}
+
+.skeletonRail {
+  background: var(--lq-primary-bg);
+  padding: 22px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.skeletonBlock {
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--lq-text) 12%, transparent);
+  animation: skPulse 1.4s ease-in-out infinite alternate;
+}
+
+.skeletonRail .skeletonBlock {
+  background: color-mix(in srgb, var(--lq-brand-cream) 16%, transparent);
+}
+
+.skeletonMain {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+@keyframes skPulse {
+  from { opacity: 0.55; }
+  to { opacity: 1; }
+}
+
+.skeletonStatus {
+  font-size: 12px;
+  color: var(--lq-text-muted);
 }

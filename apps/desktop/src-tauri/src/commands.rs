@@ -22,6 +22,8 @@ command!(workspace_load_example);
 command!(workspace_create_board);
 command!(workspace_first_note);
 command!(workspace_reset);
+command!(workspace_export);
+command!(workspace_import);
 command!(workspace_set_preference);
 command!(workspace_delete_board);
 command!(workspace_delete_node);

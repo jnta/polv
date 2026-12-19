@@ -124,14 +124,14 @@ export function RelationDialog({
             </Dialog.Close>
           </div>
           <div className={styles.row}>
-            <label className="field">
-              De
+            <div className="field">
+              <span>De</span>
               <NodeSelect value={from} onChange={setFrom} nodes={nodes} label="Node de origem" />
-            </label>
-            <label className="field">
-              Para
+            </div>
+            <div className="field">
+              <span>Para</span>
               <NodeSelect value={to} onChange={setTo} nodes={nodes} label="Node de destino" />
-            </label>
+            </div>
           </div>
           <div className={styles.swapRow}>
             <button
@@ -147,8 +147,8 @@ export function RelationDialog({
               Trocar direção
             </button>
           </div>
-          <label className="field">
-            Relação
+          <div className="field">
+            <span>Relação</span>
             <Select.Root value={relation} onValueChange={(v) => setRelation(v as RelationType)}>
               <Select.Trigger className={styles.selectTrigger} aria-label="Tipo de relação">
                 <Select.Value />
@@ -169,7 +169,7 @@ export function RelationDialog({
                 </Select.Content>
               </Select.Portal>
             </Select.Root>
-          </label>
+          </div>
           {error ? (
             <p className="fieldError" role="alert" style={{ marginTop: 10 }}>
               <Icon name="alert" size={14} />

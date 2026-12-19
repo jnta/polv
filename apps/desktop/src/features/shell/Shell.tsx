@@ -3,6 +3,7 @@ import logoCream from "../../assets/logos/liquen-logo-cream.svg";
 import symbolCream from "../../assets/logos/liquen-symbol-cream.svg";
 import { FirstBoardDialog } from "../../components/FirstBoardDialog";
 import { Icon } from "../../components/Icon";
+import { SystemBanners } from "../../components/SystemBanners";
 import { t } from "../../i18n/ptBR";
 import { useWorkspace } from "../../store/workspace";
 import { CanvasView } from "../canvas/CanvasView";
@@ -46,6 +47,9 @@ export function Shell() {
 
   return (
     <div className={`${styles.shell} ${railCollapsed ? styles.shellCollapsed : ""}`}>
+      <a className="skipLink" href="#stage">
+        {t("shell.skipToCanvas")}
+      </a>
       <aside
         className={`${styles.rail} ${railOpen ? styles.railOpen : ""}`}
         aria-label="Navegação do workspace"
@@ -105,11 +109,10 @@ export function Shell() {
               type="button"
               className={`${styles.railBtn} ${styles.boardBtn} ${view === b.id ? styles.active : ""}`}
               aria-current={view === b.id ? "page" : undefined}
-              aria-label={b.name}
               title={b.name}
               onClick={() => selectView(b.id)}
             >
-              <span className={`${styles.boardLetter} ${styles[b.color] ?? ""}`}>
+              <span className={`${styles.boardLetter} ${styles[b.color] ?? ""}`} aria-hidden="true">
                 {b.letter || "B"}
               </span>
               <span className={styles.railText}>{b.name}</span>
@@ -166,6 +169,7 @@ export function Shell() {
       ) : null}
 
       <div className={styles.main}>
+        <h1 className="srOnly">{t("shell.appTitle")}</h1>
         <div className={styles.mobileTopbar}>
           <button
             type="button"
@@ -180,6 +184,8 @@ export function Shell() {
             {activeBoard?.name ?? activePhase?.name ?? t("shell.global")}
           </span>
         </div>
+
+        <SystemBanners />
 
         {view === "global" && boards.length === 0 ? (
           <div className={styles.emptyWrap}>

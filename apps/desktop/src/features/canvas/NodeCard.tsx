@@ -201,8 +201,8 @@ function SessionBody({ node }: { node: PolvNode }) {
         <StatusBadge node={node} />
       </div>
       <div className="polvSessionMsgs">
-        {last.map((m, i) => (
-          <div className={`polvMsg ${m.role}`} key={`${i}-${m.text.slice(0, 12)}`}>
+        {last.map((m) => (
+          <div className={`polvMsg ${m.role}`} key={`${m.role}-${m.text}`}>
             {m.text}
           </div>
         ))}
@@ -304,6 +304,7 @@ export function PolvNodeView({ data, selected }: NodeProps) {
   const { node, lookup, onOpen, onOpenNode, onResize } = data as unknown as PolvNodeData;
   const styleClass = `polvNode polvNode-${node.type} ${selected ? "selected" : ""}`;
   return (
+    // biome-ignore lint/a11y/useSemanticElements: React Flow node wrapper needs a div, not a fieldset
     <div
       className={styleClass}
       data-node-id={node.id}
@@ -535,9 +536,9 @@ export function RoadmapBoardNodeView({ data }: NodeProps) {
                 <span className={blocked ? "dangerText" : ""}>{blocked} impedimentos</span>
                 <span>{tasks.length + notes.length} nodes</span>
               </div>
-              <div className="phaseTasks">
+              <ul className="phaseTasks">
                 {tasks.slice(0, 4).map((task) => (
-                  <div
+                  <li
                     className="phaseTask"
                     key={task.id}
                     draggable
@@ -550,9 +551,9 @@ export function RoadmapBoardNodeView({ data }: NodeProps) {
                     <span className={`phaseTaskState state-${task.state ?? "plan"}`}>
                       {TASK_STATE_LABEL[task.state ?? "plan"]}
                     </span>
-                  </div>
+                  </li>
                 ))}
-              </div>
+              </ul>
               <div className="phaseFoot">
                 <button
                   type="button"

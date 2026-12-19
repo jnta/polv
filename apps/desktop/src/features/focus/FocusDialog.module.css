@@ -70,6 +70,7 @@
 
 .titleInput {
   width: 100%;
+  overflow-wrap: anywhere;
   border: 0;
   background: transparent;
   resize: none;
@@ -104,6 +105,7 @@
 
 .noteText {
   width: 100%;
+  overflow-wrap: anywhere;
   min-height: 160px;
   border: 0;
   background: transparent;
@@ -174,6 +176,16 @@
   font-size: var(--lq-min-body, 14px);
   line-height: 1.6;
   color: var(--lq-text);
+  max-height: 58dvh;
+  overflow: auto;
+  padding-right: 4px;
+  overflow-wrap: anywhere;
+}
+
+.docBody:focus-visible {
+  outline: 2px solid var(--lq-focus);
+  outline-offset: 2px;
+  border-radius: 4px;
 }
 
 .docBody h4 {
@@ -483,6 +495,7 @@
 }
 
 .approvalDesc {
+  overflow-wrap: anywhere;
   font-size: 15px;
   line-height: 1.5;
   color: var(--lq-text);
@@ -572,7 +585,18 @@
   flex-direction: column;
   gap: 10px;
   min-height: 0;
+  height: min(70dvh, 620px);
   overflow: hidden;
+}
+
+.containerFocus > :global(.polvContainerBody) {
+  flex: 1;
+  min-height: 0;
+}
+
+.containerTags {
+  flex: 0 1 240px;
+  min-width: 0;
 }
 
 .containerHead {
@@ -584,6 +608,7 @@
 
 .inlineTitleInput {
   width: 100%;
+  overflow-wrap: anywhere;
   border: 0;
   background: transparent;
   resize: none;
@@ -602,6 +627,10 @@
   }
   .chatCol {
     border-right: 0;
+    min-height: 0;
+  }
+  .chatLog {
+    max-height: 46dvh;
   }
   .contextSide {
     border-top: 1px solid var(--lq-border);

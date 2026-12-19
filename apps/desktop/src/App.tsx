@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { ConfirmDialog } from "./components/ConfirmDialog";
 import { ToastRegion } from "./components/ToastRegion";
 import { FocusDialog } from "./features/focus/FocusDialog";
@@ -12,28 +12,84 @@ export default function App() {
   const loading = useWorkspace((s) => s.loading);
   const loadError = useWorkspace((s) => s.loadError);
   const load = useWorkspace((s) => s.load);
+  const setOffline = useWorkspace((s) => s.setOffline);
+  const setLocalError = useWorkspace((s) => s.setLocalError);
+  const retryRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     void load();
   }, [load]);
 
+  useEffect(() => {
+    if (typeof navigator !== "undefined" && navigator.onLine === false) setOffline(true);
+    const onOffline = () => setOffline(true);
+    const onOnline = () => setOffline(false);
+    const onSaveError = () => setLocalError("Falha ao salvar");
+    window.addEventListener("offline", onOffline);
+    window.addEventListener("online", onOnline);
+    window.addEventListener("polv:save-error", onSaveError);
+    return () => {
+      window.removeEventListener("offline", onOffline);
+      window.removeEventListener("online", onOnline);
+      window.removeEventListener("polv:save-error", onSaveError);
+    };
+  }, [setOffline, setLocalError]);
+
+  useEffect(() => {
+    if (loadError && !snapshot) retryRef.current?.focus();
+  }, [loadError, snapshot]);
+
   if (loading && !snapshot) {
     return (
-      <main
-        aria-busy="true"
-        style={{ minHeight: "100dvh", display: "grid", placeItems: "center", padding: 24 }}
-      >
-        <p style={{ color: "var(--lq-text-muted)", fontSize: 14 }}>{t("common.loading")}</p>
+      <main className="skeletonWrap" aria-busy="true">
+        <div className="skeletonRail" aria-hidden="true">
+          <div className="skeletonBlock" style={{ width: 104, height: 28, marginBottom: 18 }} />
+          <div className="skeletonBlock" style={{ width: "100%", height: 36 }} />
+          <div className="skeletonBlock" style={{ width: "86%", height: 36 }} />
+          <div className="skeletonBlock" style={{ width: "92%", height: 36 }} />
+          <div className="skeletonBlock" style={{ width: 72, height: 14, marginTop: 24 }} />
+          <div className="skeletonBlock" style={{ width: "100%", height: 32 }} />
+          <div className="skeletonBlock" style={{ width: "100%", height: 32 }} />
+        </div>
+        <div className="skeletonMain">
+          <p className="skeletonStatus">{t("system.loading")}</p>
+          <div className="skeletonBlock" style={{ width: "100%", height: 42 }} />
+          <div className="skeletonBlock" style={{ width: "100%", flex: 1, minHeight: 360 }} />
+        </div>
       </main>
     );
   }
   if (loadError && !snapshot) {
     return (
       <main style={{ minHeight: "100dvh", display: "grid", placeItems: "center", padding: 24 }}>
-        <div role="alert" style={{ textAlign: "center", display: "grid", gap: 12 }}>
-          <p>{t("error.save")}</p>
-          <p style={{ color: "var(--lq-text-muted)", fontSize: 13 }}>{loadError}</p>
-          <button type="button" className="btn primary" onClick={() => void load()}>
+        <div
+          role="alertdialog"
+          aria-modal="true"
+          aria-labelledby="loadErrorTitle"
+          aria-describedby="loadErrorDesc"
+          style={{
+            textAlign: "center",
+            display: "grid",
+            gap: 12,
+            maxWidth: "28rem",
+            width: "100%",
+            padding: 20,
+            border: "1px solid var(--lq-border)",
+            borderRadius: "var(--lq-radius-16)",
+            background: "var(--lq-surface)",
+          }}
+        >
+          <p id="loadErrorTitle" style={{ fontWeight: 600 }}>
+            {t("error.save")}
+          </p>
+          <p
+            id="loadErrorDesc"
+            role="alert"
+            style={{ color: "var(--lq-text-muted)", fontSize: 13, overflowWrap: "anywhere" }}
+          >
+            {loadError}
+          </p>
+          <button ref={retryRef} type="button" className="btn primary" onClick={() => void load()}>
             {t("common.retry")}
           </button>
         </div>

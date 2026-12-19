@@ -47,6 +47,7 @@ export async function invoke<T>(command: string, args: Record<string, unknown> =
       body: JSON.stringify(args),
     });
   } catch {
+    window.dispatchEvent(new CustomEvent("polv:save-error"));
     throw new IpcError("network", "Não foi possível conectar ao serviço local da Polv.");
   }
   let payload: unknown = null;

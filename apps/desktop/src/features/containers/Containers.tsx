@@ -1,3 +1,4 @@
+// biome-ignore-all lint/a11y/noNoninteractiveTabindex: scrollable Kanban and List regions are keyboard focusable
 import { useMemo, useState } from "react";
 import { Icon } from "../../components/Icon";
 import { LinkPickerDialog } from "../../components/LinkPickerDialog";
@@ -54,10 +55,10 @@ export function KanbanContainer({
     () =>
       Object.values(lookup).filter(
         (n): n is PolvNode =>
-          Boolean(n) &&
-          n!.id !== node.id &&
-          !["context", "kanban", "list"].includes(n!.type) &&
-          !usedIds.has(n!.id),
+          n !== undefined &&
+          n.id !== node.id &&
+          !["context", "kanban", "list"].includes(n.type) &&
+          !usedIds.has(n.id),
       ),
     [lookup, node.id, usedIds],
   );
@@ -132,6 +133,20 @@ export function KanbanContainer({
     await persistColumns(next);
   }
 
+  async function moveCardDrag(sourceColId: string, targetColId: string, nodeId: string) {
+    if (sourceColId === targetColId) return;
+    const target = columns.find((c) => c.id === targetColId);
+    if (!target) return;
+    const next = moveColumnRefs(
+      columns,
+      sourceColId,
+      targetColId,
+      nodeId,
+      lookup[nodeId]?.title ?? "Card",
+    );
+    if (next !== columns) await persistColumns(next);
+  }
+
   async function handlePromptSubmit(value: string) {
     if (!prompt) return;
     if (prompt.mode === "add") {
@@ -155,6 +170,8 @@ export function KanbanContainer({
   }
 
   return (
+    // biome-ignore lint/a11y/noStaticElementInteractions: wrapper only stops pointer propagation to the canvas
+    // biome-ignore lint/a11y/useKeyWithClickEvents: wrapper has no action of its own
     <div
       className="polvContainerBody"
       onClick={(e) => {
@@ -182,9 +199,24 @@ export function KanbanContainer({
         </span>
       </div>
       <div className="polvKanbanTitle">{node.title}</div>
-      <div className="polvKanbanCols">
+      <fieldset className="polvKanbanCols" aria-label="Colunas do quadro" tabIndex={0}>
         {columns.map((col, colIndex) => (
-          <div className="polvKanbanCol" key={col.id}>
+          <section
+            className="polvKanbanCol"
+            key={col.id}
+            aria-label={`Coluna ${col.title}`}
+            onDragOver={(e) => {
+              if (e.dataTransfer.types.includes("application/x-polv-card")) e.preventDefault();
+            }}
+            onDrop={(e) => {
+              const raw = e.dataTransfer.getData("application/x-polv-card");
+              const [sourceColId, refId] = raw.split("::");
+              if (sourceColId && refId) {
+                e.preventDefault();
+                void moveCardDrag(sourceColId, col.id, refId);
+              }
+            }}
+          >
             <div className="polvKanbanColHead">
               <button
                 type="button"
@@ -206,52 +238,56 @@ export function KanbanContainer({
                 </button>
               </span>
             </div>
-            <div
+            <fieldset
               className="polvKanbanCards"
               tabIndex={0}
               aria-label={`Cards da coluna ${col.title}`}
             >
               {(col.refs ?? []).map((refId, refIndex) => {
                 const ref = lookup[refId];
+                const impediment = ref?.type === "task" && ref.impediment;
                 return (
-                  <div
-                    className="polvKanbanCard"
-                    key={refId}
-                    role="button"
-                    tabIndex={0}
-                    onClick={() => onOpenNode(refId)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") {
-                        e.preventDefault();
-                        onOpenNode(refId);
-                      } else if (e.key === "ArrowLeft") {
-                        e.preventDefault();
-                        void moveCardKeyboard(refId, col.id, -1);
-                      } else if (e.key === "ArrowRight") {
-                        e.preventDefault();
-                        void moveCardKeyboard(refId, col.id, 1);
-                      }
-                    }}
-                  >
-                    <strong>{ref?.title ?? refId}</strong>
-                    <span className="kCardFoot">
-                      <small>{ref ? NODE_LABEL[ref.type] : "Node"}</small>
-                      <button
-                        type="button"
-                        className="nodrag kIconBtn"
-                        aria-label={`Remover ${ref?.title ?? refId} do quadro`}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          void removeCard(col, refId, refIndex);
-                        }}
-                      >
-                        <Icon name="close" size={11} />
-                      </button>
-                    </span>
+                  <div className="polvKanbanCard" key={refId}>
+                    <button
+                      type="button"
+                      className="polvKanbanCardOpen nodrag"
+                      draggable
+                      onDragStart={(e) => {
+                        e.dataTransfer.setData("application/x-polv-card", `${col.id}::${refId}`);
+                        e.dataTransfer.effectAllowed = "move";
+                      }}
+                      onClick={() => onOpenNode(refId)}
+                      onKeyDown={(e) => {
+                        if (e.key === "ArrowLeft") {
+                          e.preventDefault();
+                          void moveCardKeyboard(refId, col.id, -1);
+                        } else if (e.key === "ArrowRight") {
+                          e.preventDefault();
+                          void moveCardKeyboard(refId, col.id, 1);
+                        }
+                      }}
+                    >
+                      <strong>{ref?.title ?? refId}</strong>
+                      <span className="kCardFoot">
+                        <small>{ref ? NODE_LABEL[ref.type] : "Node"}</small>
+                        {impediment ? <small className="kCardWarn">Impedida</small> : null}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      className="nodrag kIconBtn"
+                      aria-label={`Remover ${ref?.title ?? refId} do quadro`}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        void removeCard(col, refId, refIndex);
+                      }}
+                    >
+                      <Icon name="close" size={11} />
+                    </button>
                   </div>
                 );
               })}
-            </div>
+            </fieldset>
             <button
               type="button"
               className="polvContainerAdd nodrag"
@@ -259,9 +295,9 @@ export function KanbanContainer({
             >
               + Card
             </button>
-          </div>
+          </section>
         ))}
-      </div>
+      </fieldset>
       <div className="polvKanbanFoot">
         <button
           type="button"
@@ -324,10 +360,10 @@ export function ListContainer({
     () =>
       Object.values(lookup).filter(
         (n): n is PolvNode =>
-          Boolean(n) &&
-          n!.id !== node.id &&
-          !["context", "kanban", "list"].includes(n!.type) &&
-          !linkedIds.has(n!.id),
+          n !== undefined &&
+          n.id !== node.id &&
+          !["context", "kanban", "list"].includes(n.type) &&
+          !linkedIds.has(n.id),
       ),
     [lookup, node.id, linkedIds],
   );
@@ -403,6 +439,8 @@ export function ListContainer({
   }
 
   return (
+    // biome-ignore lint/a11y/noStaticElementInteractions: wrapper only stops pointer propagation to the canvas
+    // biome-ignore lint/a11y/useKeyWithClickEvents: wrapper has no action of its own
     <div
       className="polvContainerBody"
       onClick={(e) => {
@@ -418,7 +456,7 @@ export function ListContainer({
             {t("nodeType.list")}
           </span>
           <span className="polvNodeSub">
-            {done}/{items.length} itens
+            {done} de {items.length} itens
           </span>
         </div>
         <span className="polvNodeTags">
@@ -430,11 +468,12 @@ export function ListContainer({
         </span>
       </div>
       <div className="polvKanbanTitle">{node.title}</div>
-      <div className="polvListRows" tabIndex={0} aria-label={`Itens da lista ${node.title}`}>
+      <ul className="polvListRows" tabIndex={0} aria-label={`Itens da lista ${node.title}`}>
         {items.map((item, index) => {
           const linked = item.nodeId ? lookup[item.nodeId] : null;
           return (
-            <div className="polvListRow" key={item.id}>
+            <li className="polvListRow" key={item.id}>
+              {/* biome-ignore lint/a11y/useSemanticElements: custom checkbox preserves design-system styling */}
               <button
                 type="button"
                 role="checkbox"
@@ -465,20 +504,29 @@ export function ListContainer({
               >
                 <Icon name="close" size={11} />
               </button>
-            </div>
+            </li>
           );
         })}
-      </div>
+      </ul>
       <div className="polvListFoot">
         <form className="nodrag listAddForm" onSubmit={(e) => void addFreeItem(e)}>
-          <input
-            className="input nodrag"
-            placeholder="Adicionar item…"
-            aria-label="Adicionar item à lista"
-            value={newItem}
-            onChange={(e) => setNewItem(e.target.value)}
-            maxLength={120}
-          />
+          <label className="listNewLabel" htmlFor={`list-new-${node.id}`}>
+            Novo item
+          </label>
+          <div className="listAddRow">
+            <input
+              id={`list-new-${node.id}`}
+              className="input nodrag"
+              placeholder="Adicionar item…"
+              aria-label="Adicionar item à lista"
+              value={newItem}
+              onChange={(e) => setNewItem(e.target.value)}
+              maxLength={120}
+            />
+            <button type="submit" className="btn secondary sm nodrag">
+              Item
+            </button>
+          </div>
         </form>
         <button type="button" className="polvLinkBtn nodrag" onClick={() => setPickerOpen(true)}>
           Vincular node

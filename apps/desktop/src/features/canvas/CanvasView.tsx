@@ -27,6 +27,7 @@ import {
   type PolvNode,
   REL_ORDER,
   type RelationType,
+  type WorkspaceSnapshot,
 } from "../../lib/types";
 import { useWorkspace } from "../../store/workspace";
 import styles from "./Canvas.module.css";
@@ -109,7 +110,7 @@ function RadixSelect({
 }
 
 function BoardCanvasInner() {
-  const snapshot = useWorkspace((s) => s.snapshot)!;
+  const snapshot = useWorkspace((s) => s.snapshot) as WorkspaceSnapshot;
   const view = useWorkspace((s) => s.view);
   const filters = useWorkspace((s) => s.filters);
   const relationFilter = useWorkspace((s) => s.relationFilter);
@@ -680,6 +681,7 @@ function BoardCanvasInner() {
     ],
   );
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: re-run after canvas nodes mount
   useEffect(() => {
     if (!pendingFocusNode) return;
     const id = pendingFocusNode;
@@ -741,9 +743,9 @@ function BoardCanvasInner() {
   if (isPhase && !activePhase) return null;
 
   return (
-    <div className={styles.canvasShell}>
+    <main id="stage" tabIndex={-1} className={styles.canvasShell}>
       <div className={styles.filterBar}>
-        <div className={styles.filterChips} role="group" aria-label="Filtros rápidos">
+        <fieldset className={`${styles.filterChips} groupReset`} aria-label="Filtros rápidos">
           {QUICK_FILTERS.map((qf) => {
             const count =
               qf.value === "all"
@@ -762,7 +764,7 @@ function BoardCanvasInner() {
               </button>
             );
           })}
-        </div>
+        </fieldset>
         <RadixSelect
           label="Filtrar por tag"
           value={filters.tag ?? "all"}
@@ -897,7 +899,7 @@ function BoardCanvasInner() {
           />
         ) : null}
 
-        <div className={styles.legendBar} role="group" aria-label={t("canvas.legend")}>
+        <fieldset className={`${styles.legendBar} groupReset`} aria-label={t("canvas.legend")}>
           {RELATION_FILTER_ORDER.map((rel) => {
             const pressed = relationFilter.includes(rel);
             return (
@@ -921,7 +923,7 @@ function BoardCanvasInner() {
               </button>
             );
           })}
-        </div>
+        </fieldset>
 
         <div className={styles.toolDock} role="toolbar" aria-label="Ferramentas do canvas">
           <button
@@ -980,7 +982,7 @@ function BoardCanvasInner() {
           </DropdownMenu.Root>
         </div>
 
-        <div className={styles.zoomDock} role="group" aria-label="Zoom">
+        <fieldset className={`${styles.zoomDock} groupReset`} aria-label="Zoom">
           <button
             type="button"
             className={styles.toolBtn}
@@ -1008,9 +1010,9 @@ function BoardCanvasInner() {
           >
             <Icon name="fit" size={16} />
           </button>
-        </div>
+        </fieldset>
       </div>
-    </div>
+    </main>
   );
 }
 

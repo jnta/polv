@@ -61,8 +61,8 @@ test("S5 initial board templates create independent instances", async ({ page, r
   await expect(page.locator(".polvNode-kanban")).toHaveCount(1);
 
   const data = await loadData(request);
-  const board = Object.values(data.boards).find(
-    (b: { name: string }) => b.name === "Meu Kanban",
+  const board = Object.values(data.boards as Record<string, { id: string; name: string }>).find(
+    (b) => b.name === "Meu Kanban",
   ) as { id: string };
   expect(board.id).toBeTruthy();
   const newKanban = data.nodes.find(

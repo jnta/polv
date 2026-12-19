@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { Icon } from "../../components/Icon";
+import { TagsEditor } from "../../components/TagsEditor";
 import { t } from "../../i18n/ptBR";
 import { NODE_ICON, NODE_LABEL, type PolvNode } from "../../lib/types";
 import { useWorkspace } from "../../store/workspace";
@@ -79,6 +80,7 @@ const DELETE_COPY: Record<string, { art: string; label: string; noun: string; de
 
 function useAutosize(value: string) {
   const ref = useRef<HTMLTextAreaElement>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: value triggers height recalculation
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
@@ -122,7 +124,7 @@ function NoteScreen({ node }: { node: PolvNode }) {
   useEffect(() => {
     setTitle(node.title);
     setText(node.text ?? "");
-  }, [node.id, node.title, node.text]);
+  }, [node.title, node.text]);
 
   async function commitTitle() {
     const clean = title.replace(/\s+/g, " ").trim();
@@ -193,8 +195,14 @@ function NoteScreen({ node }: { node: PolvNode }) {
         onChange={(e) => setText(e.target.value)}
         onBlur={() => void commitText()}
       />
+      <TagsEditor
+        tags={node.tags ?? []}
+        onChange={async (next) => {
+          await updateNode(node.id, { tags: next }, true);
+          showToast(`Nota atualizado · versão ${node.version + 1}.`);
+        }}
+      />
       <div className={styles.noteMetaRow}>
-        <TagRow tags={node.tags ?? []} />
         <small className={styles.screenStat}>
           ≈ {node.tokens} tokens · versão {node.version} · {node.source || "Nota"}
         </small>
@@ -220,7 +228,8 @@ function DocumentScreen({ node }: { node: PolvNode }) {
         <span>·</span>
         <span>versão {node.version}</span>
       </div>
-      <div className={styles.docBody}>
+      {/* biome-ignore lint/a11y/noNoninteractiveTabindex: scrollable document region must be keyboard focusable */}
+      <section className={styles.docBody} tabIndex={0} aria-label="Conteúdo do documento">
         <ReactMarkdown
           remarkPlugins={[remarkGfm]}
           components={{
@@ -232,7 +241,7 @@ function DocumentScreen({ node }: { node: PolvNode }) {
         >
           {node.body || node.excerpt || ""}
         </ReactMarkdown>
-      </div>
+      </section>
       <TagRow tags={node.tags ?? []} />
     </div>
   );
@@ -372,11 +381,12 @@ function SessionScreen({ node }: { node: PolvNode }) {
           </div>
           <TagRow tags={node.tags ?? []} />
         </div>
+        {/* biome-ignore lint/a11y/noNoninteractiveTabindex: conversation log must be keyboard scrollable */}
         <div className={styles.chatLog} role="log" aria-label="Histórico da conversa" tabIndex={0}>
-          {messages.map((m, i) => (
+          {messages.map((m) => (
             <div
               className={`${styles.msgRow} ${m.role === "user" ? styles.user : ""}`}
-              key={`${i}-${m.text.slice(0, 12)}`}
+              key={`${m.role}-${m.text}`}
             >
               <span
                 className={`${styles.avatarMini} ${m.role === "user" ? "" : styles.agent}`}
@@ -642,7 +652,7 @@ function ContainerScreen({ node, kind }: { node: PolvNode; kind: "kanban" | "lis
 
   useEffect(() => {
     setTitle(node.title);
-  }, [node.id, node.title]);
+  }, [node.title]);
 
   async function commitTitle() {
     const clean = title.trim();
@@ -695,7 +705,17 @@ function ContainerScreen({ node, kind }: { node: PolvNode; kind: "kanban" | "lis
             <span className={styles.titleCount}>{title.length}/120 caracteres</span>
           )}
         </div>
-        <TagRow tags={node.tags ?? []} />
+        <div className={styles.containerTags}>
+          <TagsEditor
+            tags={node.tags ?? []}
+            onChange={async (next) => {
+              await updateNode(node.id, { tags: next }, true);
+              showToast(
+                `${kind === "kanban" ? "Quadro" : "Lista"} atualizado · versão ${node.version + 1}.`,
+              );
+            }}
+          />
+        </div>
       </div>
       {kind === "kanban" ? (
         <KanbanContainer node={node} lookup={lookup} onOpenNode={openTarget} />
@@ -714,6 +734,21 @@ export function FocusDialog() {
   const openConfirm = useWorkspace((s) => s.openConfirm);
   const showToast = useWorkspace((s) => s.showToast);
   const node = focusId ? snapshot?.nodes.find((n) => n.id === focusId) : null;
+
+  function restoreFocus(id: string) {
+    requestAnimationFrame(() => {
+      const target =
+        document.querySelector<HTMLElement>(`.polvNode[data-node-id="${id}"] .polvExpandBtn`) ??
+        document.getElementById("stage");
+      target?.focus();
+    });
+  }
+
+  function closeDialog() {
+    const id = node?.id;
+    setFocusId(null);
+    if (id) restoreFocus(id);
+  }
 
   if (!node || node.type === "task") return null;
   const width = NODE_WIDTH[node.type] ?? "min(36rem, 94vw)";
@@ -741,6 +776,7 @@ export function FocusDialog() {
         await deleteNode(node.id);
         setFocusId(null);
         showToast(copy.noun);
+        requestAnimationFrame(() => document.getElementById("stage")?.focus());
       },
     });
   }
@@ -748,7 +784,7 @@ export function FocusDialog() {
   const typeLabel = t(`nodeType.${node.type}` as Parameters<typeof t>[0]);
 
   return (
-    <Dialog.Root open onOpenChange={(open) => (!open ? setFocusId(null) : undefined)}>
+    <Dialog.Root open onOpenChange={(open) => (!open ? closeDialog() : undefined)}>
       <Dialog.Portal>
         <Dialog.Overlay className="dialogOverlay" />
         <Dialog.Content
@@ -770,12 +806,7 @@ export function FocusDialog() {
                 <Icon name="trash" size={13} />
                 Excluir
               </button>
-              <button
-                type="button"
-                className="iconBtn"
-                aria-label="Fechar"
-                onClick={() => setFocusId(null)}
-              >
+              <button type="button" className="iconBtn" aria-label="Fechar" onClick={closeDialog}>
                 <Icon name="close" size={16} />
               </button>
             </div>

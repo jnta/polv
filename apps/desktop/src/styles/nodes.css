@@ -150,9 +150,11 @@
   flex-direction: column;
   gap: 5px;
   padding: 4px 0;
+  margin: 0;
   flex: 1;
   min-height: 0;
   overflow: hidden;
+  list-style: none;
 }
 
 .phaseTask {
@@ -772,10 +774,31 @@
   background: var(--lq-surface);
   border: 1px solid var(--lq-border);
   border-radius: 6px;
-  padding: 5px 7px;
+  padding: 4px 4px 4px 7px;
+  display: flex;
+  align-items: flex-start;
+  gap: 2px;
+  flex: none;
+}
+
+.polvKanbanCardOpen {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  padding: 2px 0;
   display: flex;
   flex-direction: column;
   gap: 2px;
+  text-align: left;
+  cursor: pointer;
+  color: var(--lq-text);
+}
+
+.polvKanbanCardOpen:focus-visible {
+  outline: 2px solid var(--lq-focus);
+  outline-offset: 2px;
+  border-radius: 4px;
 }
 
 .polvKanbanCard strong {
@@ -857,6 +880,9 @@
 }
 
 .polvListRowText {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  min-width: 0;
   font-size: 11px;
   line-height: 1.3;
   color: var(--lq-text);
@@ -1001,6 +1027,12 @@
   align-items: center;
   justify-content: space-between;
   gap: 4px;
+  width: 100%;
+}
+
+.kCardWarn {
+  color: var(--lq-danger-text) !important;
+  font-weight: 600;
 }
 
 .kCardFoot .kIconBtn {
@@ -1008,9 +1040,8 @@
   height: 18px;
 }
 
-.polvKanbanCard {
-  role: button;
-  cursor: pointer;
+.polvKanbanCardOpen strong {
+  overflow-wrap: anywhere;
 }
 
 .polvKanbanCard:focus-visible {
@@ -1021,6 +1052,33 @@
 .listAddForm {
   flex: 1;
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.listNewLabel {
+  font-size: 10px;
+  color: var(--lq-text-muted);
+  font-weight: 600;
+}
+
+.listAddRow {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+
+.listAddRow .btn {
+  min-height: 30px;
+  padding: 0 8px;
+  font-size: 11px;
+  flex: none;
+}
+
+.polvListFoot {
+  flex-wrap: wrap;
+  align-items: flex-end;
 }
 
 .listAddForm .input {

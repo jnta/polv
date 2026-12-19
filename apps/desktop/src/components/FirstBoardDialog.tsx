@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 import styles from "../features/onboarding/Onboarding.module.css";
 import { t } from "../i18n/ptBR";
 import { useWorkspace } from "../store/workspace";
+import { FormErrorSummary } from "./FormErrorSummary";
 import { Icon } from "./Icon";
 
 const TEMPLATES = [
@@ -45,7 +46,6 @@ export function FirstBoardDialog({
     const clean = boardName.trim();
     if (!clean) {
       setNameError(true);
-      nameInputRef.current?.focus();
       return;
     }
     setSubmitting(true);
@@ -103,10 +103,25 @@ export function FirstBoardDialog({
             </Dialog.Close>
           </div>
           <form onSubmit={(e) => void submitBoard(e)} noValidate>
+            <FormErrorSummary
+              id="firstBoardErrorSummary"
+              errors={
+                nameError
+                  ? [
+                      {
+                        fieldId: "firstBoardName",
+                        label: t("onboarding.boardNameLabel"),
+                        message: t("onboarding.boardNameError"),
+                      },
+                    ]
+                  : []
+              }
+            />
             <label className="field">
               {t("onboarding.boardNameLabel")}
               <input
                 ref={nameInputRef}
+                id="firstBoardName"
                 name="name"
                 value={boardName}
                 maxLength={120}

@@ -23,7 +23,9 @@ test("S1 onboarding, first board, first note and persistence", async ({ page }) 
   await expect(nameInput).toBeFocused();
   await nameInput.fill("");
   await page.getByRole("button", { name: "Criar board" }).click();
-  await expect(page.getByText("Dê um nome ao board para continuar.")).toBeVisible();
+  await expect(
+    page.getByText("Dê um nome ao board para continuar.", { exact: true }),
+  ).toBeVisible();
   await expect(nameInput).toHaveAttribute("aria-invalid", "true");
 
   await nameInput.fill("Meu primeiro board");

@@ -126,6 +126,17 @@ pub fn dispatch(db_path: &Path, command: &str, args: Value) -> Result<Value, Api
             })?;
             Ok(json!({ "snapshot": snap, "nodeId": node_id }))
         }
+        "workspace_export" => {
+            let snap = load_snapshot(db_path)?;
+            let export = polv_core::export_snapshot(&snap);
+            Ok(serde_json::to_value(export).map_err(|e| ApiError::new("json", e.to_string()))?)
+        }
+        "workspace_import" => {
+            let data = args.get("data").cloned().unwrap_or(serde_json::Value::Null);
+            let imported = polv_core::import_workspace(&data)?;
+            polv_store::save_snapshot(db_path, &imported)?;
+            Ok(serde_json::to_value(imported).map_err(|e| ApiError::new("json", e.to_string()))?)
+        }
         "workspace_reset" => {
             let snap = polv_store::reset_snapshot(db_path)?;
             Ok(serde_json::to_value(snap).map_err(|e| ApiError::new("json", e.to_string()))?)
@@ -316,6 +327,8 @@ pub fn run() {
             commands::workspace_create_board,
             commands::workspace_first_note,
             commands::workspace_reset,
+            commands::workspace_export,
+            commands::workspace_import,
             commands::workspace_set_preference,
             commands::workspace_delete_board,
             commands::workspace_delete_node,

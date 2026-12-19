@@ -32,6 +32,8 @@ export interface WorkspaceStore {
   snapshot: WorkspaceSnapshot | null;
   loading: boolean;
   loadError: string | null;
+  offline: boolean;
+  localError: string | null;
   view: string;
   selected: string[];
   focusId: string | null;
@@ -97,6 +99,8 @@ export interface WorkspaceStore {
   openConfirm: (state: ConfirmState) => void;
   closeConfirm: () => void;
   setPendingFocusNode: (id: string | null) => void;
+  setOffline: (offline: boolean) => void;
+  setLocalError: (message: string | null) => void;
   patchSnapshot: (snapshot: WorkspaceSnapshot) => void;
   moveDeliverable: (nodeId: string, phaseId: string) => Promise<void>;
   firstNote: (boardId: string) => Promise<string>;
@@ -109,6 +113,8 @@ export const useWorkspace = create<WorkspaceStore>((set, get) => ({
   snapshot: null,
   loading: true,
   loadError: null,
+  offline: false,
+  localError: null,
   view: "global",
   selected: [],
   focusId: null,
@@ -305,6 +311,8 @@ export const useWorkspace = create<WorkspaceStore>((set, get) => ({
   openConfirm: (state) => set({ confirm: state }),
   closeConfirm: () => set({ confirm: null }),
   setPendingFocusNode: (id) => set({ pendingFocusNode: id }),
+  setOffline: (offline) => set({ offline }),
+  setLocalError: (localError) => set({ localError }),
 }));
 
 export function nodeById(snapshot: WorkspaceSnapshot | null, id: string | null): PolvNode | null {

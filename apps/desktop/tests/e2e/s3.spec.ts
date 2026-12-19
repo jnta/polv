@@ -70,7 +70,10 @@ test("S3 selection bar creates context and relation", async ({ page, request }) 
 
 test("S3 node drag persists and + menu creates node at center", async ({ page, request }) => {
   const before = await seedExample(request);
-  const noteBefore = before.nodes.find((n) => n.id === "note-research")!;
+  const noteBefore = before.nodes.find((n: { id: string }) => n.id === "note-research") as
+    | { x: number; y: number }
+    | undefined;
+  if (!noteBefore) throw new Error("nota do exemplo ausente");
   await page.goto("/");
   await page.getByRole("button", { name: "Checkout", exact: true }).click();
   const node = page.locator('.polvNode[data-node-id="note-research"]');
