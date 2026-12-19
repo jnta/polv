@@ -15,6 +15,7 @@ function initialState(seq = 1) {
       failPrompt: false,
       failCreate: false,
       failReply404: false,
+      failUsage: false,
       askKind: null,
       askAction: "shell",
       askResources: ["/tmp/polv-mock"],
@@ -174,9 +175,11 @@ async function handleApi(req, res, url, body) {
     });
   }
   if (method === "GET" && path === "/api/experimental/usage/limits") {
+    if (state.config.failUsage) return json(res, 500, { message: "falha simulada no uso" });
     return json(res, 200, { location: { directory: "/home/jnta" }, data: state.limits });
   }
   if (method === "GET" && path === "/api/experimental/session/stats") {
+    if (state.config.failUsage) return json(res, 500, { message: "falha simulada no uso" });
     return json(res, 200, { data: state.stats });
   }
   if (method === "POST" && path === "/api/session") {
@@ -367,6 +370,7 @@ const server = http.createServer(async (req, res) => {
   if (url.pathname === "/__mock/config" && req.method === "POST") {
     Object.assign(state.config, body || {});
     if (body && "limits" in body) state.limits = body.limits;
+    if (body && "stats" in body) state.stats = body.stats;
     return json(res, 200, { ok: true, config: state.config });
   }
   if (url.pathname === "/__mock/requests" && req.method === "GET") {

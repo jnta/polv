@@ -77,6 +77,25 @@ export default function App() {
   }, [setOffline, setLocalError]);
 
   useEffect(() => {
+    const refreshFromDisk = () => {
+      if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
+      const state = useWorkspace.getState();
+      if (!state.snapshot?.onboarded || state.loading) return;
+      void state.refresh();
+    };
+    const onFocus = () => refreshFromDisk();
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") refreshFromDisk();
+    };
+    window.addEventListener("focus", onFocus);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.removeEventListener("focus", onFocus);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, []);
+
+  useEffect(() => {
     if (!onboarded || offline) return;
     let cancelled = false;
     const reconcile = async () => {

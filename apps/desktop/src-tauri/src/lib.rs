@@ -128,6 +128,7 @@ pub fn dispatch(db_path: &Path, command: &str, args: Value) -> Result<Value, Api
             Ok(json!({ "snapshot": snap, "nodeId": node_id }))
         }
         "runtime_check" => Ok(json!(session::runtime_check())),
+        "integrations_check" => Ok(json!(session::integrations_check())),
         "session_reconcile" => {
             let session_id = args.get("sessionId").and_then(|v| v.as_str());
             session::reconcile_sessions(db_path, session_id)
@@ -394,6 +395,7 @@ pub fn run() {
             commands::workspace_search,
             commands::workspace_create_session,
             commands::runtime_check,
+            commands::integrations_check,
             commands::session_reconcile,
             commands::session_send,
             commands::session_queue_message,

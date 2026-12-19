@@ -1,4 +1,6 @@
-use polv_core::{Board, Edge, Node, WorkspaceSnapshot, WORKSPACE_DEFAULT_NAME};
+use polv_core::{
+    Board, ContextSection, CoreError, Edge, Node, WorkspaceSnapshot, WORKSPACE_DEFAULT_NAME,
+};
 pub use rusqlite::Connection;
 use rusqlite::{params, OptionalExtension};
 use std::collections::BTreeMap;
@@ -595,6 +597,157 @@ pub fn find_node_by_title(conn: &Connection, title: &str) -> StoreResult<Option<
     let mut stmt = conn.prepare("SELECT id FROM nodes WHERE title = ?1 LIMIT 1")?;
     let id = stmt.query_row(params![title], |r| r.get(0)).optional()?;
     Ok(id)
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+pub struct CliTask {
+    pub id: String,
+    pub project: String,
+    pub title: String,
+    pub goal: String,
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+pub struct CliEvidence {
+    pub section: String,
+    pub name: String,
+    pub bytes: i64,
+    pub source: String,
+}
+
+pub fn cli_bind_task(path: &Path, session: &str, task: &CliTask) -> StoreResult<()> {
+    let mut conn = open(path)?;
+    let tx = conn.transaction()?;
+    tx.execute(
+        "INSERT OR IGNORE INTO cli_tasks(id, project, title, goal) VALUES (?1, ?2, ?3, ?4)",
+        params![task.id, task.project, task.title, task.goal],
+    )?;
+    let saved_project: String = tx.query_row(
+        "SELECT project FROM cli_tasks WHERE id = ?1",
+        params![task.id],
+        |r| r.get(0),
+    )?;
+    if saved_project != task.project {
+        return Err(CoreError::Invalid("Tarefa de outro projeto.".into()).into());
+    }
+    tx.execute(
+        "INSERT OR REPLACE INTO cli_bindings(session, task) VALUES (?1, ?2)",
+        params![session, task.id],
+    )?;
+    tx.commit()?;
+    Ok(())
+}
+
+pub fn cli_task(conn: &Connection, session: &str) -> StoreResult<Option<CliTask>> {
+    conn.query_row(
+        "SELECT t.id, t.project, t.title, t.goal
+         FROM cli_tasks t JOIN cli_bindings b ON b.task = t.id
+         WHERE b.session = ?1",
+        params![session],
+        |r| {
+            Ok(CliTask {
+                id: r.get(0)?,
+                project: r.get(1)?,
+                title: r.get(2)?,
+                goal: r.get(3)?,
+            })
+        },
+    )
+    .optional()
+    .map_err(Into::into)
+}
+
+pub fn cli_sections(conn: &Connection, task_id: &str) -> StoreResult<Vec<ContextSection>> {
+    let mut stmt = conn.prepare("SELECT body FROM cli_sections WHERE task = ?1 ORDER BY rowid")?;
+    let rows = stmt.query_map(params![task_id], |r| r.get::<_, String>(0))?;
+    let mut out = Vec::new();
+    for row in rows {
+        let body = row?;
+        out.push(serde_json::from_str::<ContextSection>(&body)?);
+    }
+    Ok(out)
+}
+
+pub fn cli_apply_sections(
+    conn: &mut Connection,
+    session: &str,
+    task: &CliTask,
+    sections: &[ContextSection],
+) -> StoreResult<usize> {
+    let tx = conn.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
+    let mut added = 0usize;
+    for section in sections {
+        let body = serde_json::to_string(section)?;
+        let changed = tx.execute(
+            "INSERT OR IGNORE INTO cli_sections(task, id, body, source) VALUES (?1, ?2, ?3, ?4)",
+            params![task.id, section.id, body, session],
+        )?;
+        if changed > 0 {
+            added += 1;
+        } else {
+            let same: Option<i64> = tx
+                .query_row(
+                    "SELECT 1 FROM cli_sections WHERE task = ?1 AND id = ?2 AND body = ?3",
+                    params![task.id, section.id, body],
+                    |r| r.get(0),
+                )
+                .optional()?;
+            if same.is_none() {
+                return Err(CoreError::Invalid(format!(
+                    "Conflito na seção {}. Nenhuma seção foi gravada.",
+                    section.id
+                ))
+                .into());
+            }
+        }
+    }
+    tx.commit()?;
+    Ok(added)
+}
+
+pub fn cli_attach_evidence(
+    conn: &mut Connection,
+    task_id: &str,
+    section_id: &str,
+    name: &str,
+    data: &[u8],
+    source: &str,
+) -> StoreResult<()> {
+    let exists: Option<i64> = conn
+        .query_row(
+            "SELECT 1 FROM cli_sections WHERE task = ?1 AND id = ?2",
+            params![task_id, section_id],
+            |r| r.get(0),
+        )
+        .optional()?;
+    if exists.is_none() {
+        return Err(CoreError::Invalid("Seção ausente na tarefa ativa.".into()).into());
+    }
+    conn.execute(
+        "INSERT INTO cli_evidence(task, section, name, data, source) VALUES (?1, ?2, ?3, ?4, ?5)",
+        params![task_id, section_id, name, data, source],
+    )?;
+    Ok(())
+}
+
+pub fn cli_evidence(conn: &Connection, task_id: &str) -> StoreResult<Vec<CliEvidence>> {
+    let mut stmt = conn.prepare(
+        "SELECT section, name, length(data) AS bytes, source
+         FROM cli_evidence WHERE task = ?1 ORDER BY rowid",
+    )?;
+    let rows = stmt.query_map(params![task_id], |r| {
+        Ok(CliEvidence {
+            section: r.get(0)?,
+            name: r.get(1)?,
+            bytes: r.get(2)?,
+            source: r.get(3)?,
+        })
+    })?;
+    let mut out = Vec::new();
+    for row in rows {
+        out.push(row?);
+    }
+    Ok(out)
 }
 
 #[cfg(test)]

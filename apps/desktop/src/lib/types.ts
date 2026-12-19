@@ -158,6 +158,31 @@ export interface Edge {
   type: RelationType;
 }
 
+export interface HarnessStatus {
+  id: string;
+  name: string;
+  mark: string;
+  connected: boolean;
+  detail: string;
+  models: string[];
+}
+
+export interface IntegrationStatus {
+  harnesses: HarnessStatus[];
+  usage: { limits?: unknown; stats?: unknown } | null;
+  usageError?: string | null;
+}
+
+export interface WorkspaceExport {
+  format: "polv-workspace";
+  version: 1;
+  exportedAt: string;
+  workspaceName: string;
+  boards: Record<string, Board>;
+  nodes: PolvNode[];
+  edges: Edge[];
+}
+
 export interface WorkspaceSnapshot {
   workspaceName: string;
   onboarded: boolean;

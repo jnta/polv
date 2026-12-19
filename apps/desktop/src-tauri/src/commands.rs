@@ -37,6 +37,7 @@ command!(workspace_move_deliverable);
 command!(workspace_search);
 command!(workspace_create_session);
 command!(runtime_check);
+command!(integrations_check);
 command!(session_reconcile);
 command!(session_send);
 command!(session_queue_message);

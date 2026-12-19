@@ -680,6 +680,113 @@ pub fn import_workspace(value: &Value) -> CoreResult<WorkspaceSnapshot> {
     })
 }
 
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+pub struct ContextSection {
+    pub id: String,
+    pub title: String,
+    pub checks: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub note: Option<String>,
+}
+
+pub fn validate_context_section(value: &Value) -> CoreResult<ContextSection> {
+    let obj = value
+        .as_object()
+        .ok_or_else(|| CoreError::Invalid("Seções inválidas. Consulte polv --help.".into()))?;
+    let allowed = ["id", "title", "checks", "note"];
+    if obj.keys().any(|k| !allowed.contains(&k.as_str())) {
+        return Err(CoreError::Invalid(
+            "Seções inválidas. Consulte polv --help.".into(),
+        ));
+    }
+    let id = obj
+        .get("id")
+        .and_then(|v| v.as_str())
+        .ok_or_else(|| CoreError::Invalid("Seções inválidas. Consulte polv --help.".into()))?;
+    let id_ok = !id.is_empty()
+        && id.len() <= 64
+        && id
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-');
+    if !id_ok {
+        return Err(CoreError::Invalid(
+            "Seções inválidas. Consulte polv --help.".into(),
+        ));
+    }
+    let title = obj
+        .get("title")
+        .and_then(|v| v.as_str())
+        .filter(|t| !t.trim().is_empty())
+        .ok_or_else(|| CoreError::Invalid("Seções inválidas. Consulte polv --help.".into()))?
+        .to_string();
+    let checks_val = obj
+        .get("checks")
+        .and_then(|v| v.as_array())
+        .ok_or_else(|| CoreError::Invalid("Seções inválidas. Consulte polv --help.".into()))?;
+    let mut checks = Vec::with_capacity(checks_val.len());
+    for check in checks_val {
+        let text = check
+            .as_str()
+            .filter(|t| !t.trim().is_empty())
+            .ok_or_else(|| CoreError::Invalid("Seções inválidas. Consulte polv --help.".into()))?;
+        checks.push(text.to_string());
+    }
+    let note = match obj.get("note") {
+        None => None,
+        Some(Value::String(text)) => Some(text.clone()),
+        Some(_) => {
+            return Err(CoreError::Invalid(
+                "Seções inválidas. Consulte polv --help.".into(),
+            ))
+        }
+    };
+    Ok(ContextSection {
+        id: id.to_string(),
+        title,
+        checks,
+        note,
+    })
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct BoardTemplate {
+    pub id: String,
+    pub name: String,
+    pub description: String,
+    pub layout: String,
+}
+
+pub fn board_templates() -> Vec<BoardTemplate> {
+    vec![
+        BoardTemplate {
+            id: "blank".into(),
+            name: "Canvas livre".into(),
+            description: "Board vazio para organizar nodes livremente.".into(),
+            layout: "canvas".into(),
+        },
+        BoardTemplate {
+            id: "kanban".into(),
+            name: "Kanban".into(),
+            description: "Cria um quadro Kanban com três colunas.".into(),
+            layout: "kanban".into(),
+        },
+        BoardTemplate {
+            id: "list".into(),
+            name: "Lista de itens".into(),
+            description: "Cria uma lista com itens e checkbox.".into(),
+            layout: "list".into(),
+        },
+    ]
+}
+
+pub fn board_template(id: &str) -> CoreResult<BoardTemplate> {
+    board_templates()
+        .into_iter()
+        .find(|t| t.id == id)
+        .ok_or_else(|| CoreError::NotFound(format!("template {id}")))
+}
+
 pub fn validate_title(title: &str) -> CoreResult<()> {
     if title.trim().is_empty() {
         return Err(CoreError::Invalid("O título não pode ficar vazio.".into()));

@@ -608,3 +608,13 @@
   gap: 10px;
   padding: 28px;
 }
+
+.settingsActive {
+  background: var(--lq-brand-lavender);
+  color: var(--lq-primary-bg);
+  border-color: transparent;
+}
+
+.settingsActive:hover {
+  background: color-mix(in srgb, var(--lq-brand-lavender) 88%, var(--lq-surface));
+}

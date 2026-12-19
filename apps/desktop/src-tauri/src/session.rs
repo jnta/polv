@@ -397,6 +397,10 @@ fn reconcile_run(
     Ok(Some(snapshot))
 }
 
+pub fn integrations_check() -> polv_agents::IntegrationStatus {
+    polv_agents::integrations_check()
+}
+
 pub fn runtime_check() -> RuntimeInfo {
     polv_agents::runtime_info()
 }

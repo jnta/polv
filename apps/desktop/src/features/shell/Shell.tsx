@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import logoCream from "../../assets/logos/liquen-logo-cream.svg";
 import symbolCream from "../../assets/logos/liquen-symbol-cream.svg";
 import { FirstBoardDialog } from "../../components/FirstBoardDialog";
@@ -8,6 +8,7 @@ import { t } from "../../i18n/ptBR";
 import { useWorkspace } from "../../store/workspace";
 import { CanvasView } from "../canvas/CanvasView";
 import { MemoryPage } from "../memory/MemoryPage";
+import { SettingsPage } from "../settings/SettingsPage";
 import styles from "./Shell.module.css";
 
 export function Shell() {
@@ -20,6 +21,8 @@ export function Shell() {
   const openNewSession = useWorkspace((s) => s.openNewSession);
   const [boardDialogOpen, setBoardDialogOpen] = useState(false);
   const [railOpen, setRailOpen] = useState(false);
+  const returnViewRef = useRef("global");
+  const settingsBtnRef = useRef<HTMLButtonElement>(null);
 
   const boards = useMemo(
     () => (snapshot ? Object.values(snapshot.boards).sort((a, b) => a.y - b.y || a.x - b.x) : []),
@@ -153,11 +156,18 @@ export function Shell() {
             {snapshot.workspaceName}
           </span>
           <button
+            ref={settingsBtnRef}
             type="button"
-            className="iconBtn"
+            data-nav="settings"
+            className={`iconBtn ${view === "settings" ? styles.settingsActive : ""}`}
             aria-label={t("shell.settings")}
             title={t("shell.settings")}
-            disabled
+            aria-current={view === "settings" ? "page" : undefined}
+            onClick={() => {
+              if (view !== "settings") returnViewRef.current = view;
+              setView("settings");
+              setRailOpen(false);
+            }}
           >
             <Icon name="settings" size={18} />
           </button>
@@ -174,7 +184,9 @@ export function Shell() {
       ) : null}
 
       <div className={styles.main}>
-        {view !== "memory" ? <h1 className="srOnly">{t("shell.appTitle")}</h1> : null}
+        {view !== "memory" && view !== "settings" ? (
+          <h1 className="srOnly">{t("shell.appTitle")}</h1>
+        ) : null}
         <div className={styles.mobileTopbar}>
           <button
             type="button"
@@ -188,7 +200,11 @@ export function Shell() {
           <span className={styles.mobileTitle}>
             {activeBoard?.name ??
               activePhase?.name ??
-              (view === "memory" ? "Memória" : t("shell.global"))}
+              (view === "memory"
+                ? "Memória"
+                : view === "settings"
+                  ? "Configurações"
+                  : t("shell.global"))}
           </span>
         </div>
 
@@ -196,6 +212,13 @@ export function Shell() {
 
         {view === "memory" ? (
           <MemoryPage />
+        ) : view === "settings" ? (
+          <SettingsPage
+            onBack={() => {
+              setView(returnViewRef.current || "global");
+              requestAnimationFrame(() => settingsBtnRef.current?.focus());
+            }}
+          />
         ) : view === "global" && boards.length === 0 ? (
           <div className={styles.emptyWrap}>
             <div className={styles.emptyState}>

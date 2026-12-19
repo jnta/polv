@@ -1,6 +1,12 @@
 import { create } from "zustand";
 import { invoke } from "../lib/ipc";
-import type { Edge, PolvNode, RelationType, WorkspaceSnapshot } from "../lib/types";
+import type {
+  Edge,
+  PolvNode,
+  RelationType,
+  WorkspaceExport,
+  WorkspaceSnapshot,
+} from "../lib/types";
 
 export interface ToastState {
   id: number;
@@ -57,6 +63,10 @@ export interface WorkspaceStore {
   confirm: ConfirmState | null;
   pendingFocusNode: string | null;
   load: () => Promise<void>;
+  refresh: () => Promise<void>;
+  exportWorkspace: () => Promise<WorkspaceExport>;
+  importWorkspace: (data: unknown) => Promise<void>;
+  resetWorkspace: () => Promise<void>;
   updateWorkspaceName: (name: string) => Promise<void>;
   setOnboarded: (value: boolean) => Promise<void>;
   loadExample: () => Promise<void>;
@@ -197,6 +207,51 @@ export const useWorkspace = create<WorkspaceStore>((set, get) => ({
     } catch (err) {
       set({ loading: false, loadError: err instanceof Error ? err.message : "Falha ao carregar" });
     }
+  },
+
+  refresh: async () => {
+    try {
+      const snapshot = await invoke<WorkspaceSnapshot>("workspace_load");
+      set({ snapshot });
+    } catch {
+      // Mantém o snapshot atual se a leitura local falhar temporariamente.
+    }
+  },
+
+  exportWorkspace: () => invoke<WorkspaceExport>("workspace_export"),
+
+  importWorkspace: async (data) => {
+    const snapshot = await invoke<WorkspaceSnapshot>("workspace_import", { data });
+    set({
+      snapshot,
+      view: "global",
+      selected: [],
+      focusId: null,
+      roomTaskId: null,
+      roomReturnTaskId: null,
+      searchOpen: false,
+      newSessionRequest: null,
+      filters: { ...DEFAULT_FILTER },
+      tool: "select",
+    });
+    get().showToast("Backup importado neste dispositivo.");
+  },
+
+  resetWorkspace: async () => {
+    const snapshot = await invoke<WorkspaceSnapshot>("workspace_reset");
+    set({
+      snapshot,
+      view: "global",
+      selected: [],
+      focusId: null,
+      roomTaskId: null,
+      roomReturnTaskId: null,
+      searchOpen: false,
+      newSessionRequest: null,
+      filters: { ...DEFAULT_FILTER },
+      tool: "select",
+    });
+    get().showToast("Dados locais apagados. O onboarding foi reaberto.");
   },
 
   updateWorkspaceName: async (name) => {

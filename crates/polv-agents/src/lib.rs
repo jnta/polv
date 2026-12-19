@@ -471,6 +471,19 @@ pub fn integration_status() -> IntegrationStatus {
     }
 }
 
+pub fn integrations_check() -> IntegrationStatus {
+    let mut status = integration_status();
+    match usage_data() {
+        Ok(usage) => {
+            status.usage = Some(json!({"limits": usage.limits, "stats": usage.stats}));
+        }
+        Err(err) => {
+            status.usage_error = Some(err.to_string());
+        }
+    }
+    status
+}
+
 pub fn permission_rules() -> Value {
     json!([
         {"action": "*", "resource": "*", "effect": "deny"},
