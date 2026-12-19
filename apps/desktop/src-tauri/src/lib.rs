@@ -126,6 +126,12 @@ pub fn dispatch(db_path: &Path, command: &str, args: Value) -> Result<Value, Api
             })?;
             Ok(json!({ "snapshot": snap, "nodeId": node_id }))
         }
+        "workspace_search" => {
+            let query = args.get("query").and_then(|v| v.as_str()).unwrap_or("");
+            let conn = polv_store::open(db_path).map_err(ApiError::from)?;
+            let ids = polv_store::search_node_ids(&conn, query).map_err(ApiError::from)?;
+            Ok(json!({ "ids": ids }))
+        }
         "workspace_export" => {
             let snap = load_snapshot(db_path)?;
             let export = polv_core::export_snapshot(&snap);
@@ -243,6 +249,26 @@ pub fn dispatch(db_path: &Path, command: &str, args: Value) -> Result<Value, Api
             })?;
             Ok(json!({ "snapshot": snap, "nodeId": node_id }))
         }
+        "workspace_create_session" => {
+            let board = args.get("board").and_then(|v| v.as_str()).unwrap_or("");
+            let phase = args.get("phase").and_then(|v| v.as_str());
+            let title = args.get("title").and_then(|v| v.as_str()).unwrap_or("");
+            let context: Vec<String> = args
+                .get("context")
+                .cloned()
+                .map(serde_json::from_value)
+                .transpose()
+                .map_err(|e| ApiError::new("invalid", format!("Contexto inválido: {e}")))?
+                .unwrap_or_default();
+            let x = args.get("x").and_then(|v| v.as_f64()).unwrap_or(24.0);
+            let y = args.get("y").and_then(|v| v.as_f64()).unwrap_or(130.0);
+            let mut node_id = String::new();
+            let snap = update_snapshot(db_path, |s| {
+                node_id = polv_core::create_session(s, board, phase, title, &context, x, y)?;
+                Ok(())
+            })?;
+            Ok(json!({ "snapshot": snap, "nodeId": node_id }))
+        }
         "workspace_update_node" => {
             let id = args.get("id").and_then(|v| v.as_str()).unwrap_or("");
             let patch = args.get("patch").cloned().unwrap_or(serde_json::json!({}));
@@ -339,6 +365,8 @@ pub fn run() {
             commands::workspace_delete_edge,
             commands::workspace_create_context,
             commands::workspace_move_deliverable,
+            commands::workspace_search,
+            commands::workspace_create_session,
         ])
         .run(tauri::generate_context!())
         .expect("erro ao iniciar Polv");

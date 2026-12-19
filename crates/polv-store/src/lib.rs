@@ -322,6 +322,47 @@ mod tests {
         assert!(ids.contains(&"rm-idempotency".to_string()));
         let ids2 = search_node_ids(&conn, "IDEMPOTÊNCIA").unwrap();
         assert_eq!(ids2, ids);
+        let ids3 = search_node_ids(&conn, "cotacao").unwrap();
+        assert!(ids3.contains(&"task-cotacao".to_string()));
+        assert!(search_node_ids(&conn, "zzzz-inexistente")
+            .unwrap()
+            .is_empty());
+        let accented = search_node_ids(&conn, "cotacao").unwrap();
+        assert!(accented.contains(&"task-cotacao".to_string()));
+        let body_hit = search_node_ids(&conn, "frete").unwrap();
+        assert!(body_hit.contains(&"note-research".to_string()));
+        let missing = search_node_ids(&conn, "termo-inexistente-xyz").unwrap();
+        assert!(missing.is_empty());
+    }
+
+    #[test]
+    fn search_reflects_snapshot_replacement_and_reset() {
+        let dir = tempdir().unwrap();
+        let path = dir.path().join("polv.sqlite");
+        save_snapshot(&path, &example_snapshot()).unwrap();
+        let mut replaced = polv_core::WorkspaceSnapshot {
+            workspace_name: "Novo".into(),
+            onboarded: true,
+            boards: Default::default(),
+            nodes: Vec::new(),
+            edges: Vec::new(),
+            preferences: Default::default(),
+        };
+        let board_id = create_board(&mut replaced, "Vazio", "blank").unwrap();
+        let node_id = polv_core::create_node_at(
+            &mut replaced,
+            "note",
+            &board_id,
+            None,
+            "Termo único Aurora",
+            [0.0, 0.0, 100.0, 100.0],
+        )
+        .unwrap();
+        replaced.nodes[0].set("text", serde_json::json!("conteúdo azul"));
+        save_snapshot(&path, &replaced).unwrap();
+        let conn = open(&path).unwrap();
+        assert!(search_node_ids(&conn, "idempotencia").unwrap().is_empty());
+        assert_eq!(search_node_ids(&conn, "aurora").unwrap(), vec![node_id]);
     }
 
     #[test]

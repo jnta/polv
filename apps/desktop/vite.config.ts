@@ -17,5 +17,6 @@ export default defineConfig({
     setupFiles: ["./src/test/setup.ts"],
     include: ["src/**/*.test.{ts,tsx}"],
     css: true,
+    environmentOptions: { jsdom: { url: "http://localhost/" } },
   },
 });

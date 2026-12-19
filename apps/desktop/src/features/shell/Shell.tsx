@@ -7,6 +7,7 @@ import { SystemBanners } from "../../components/SystemBanners";
 import { t } from "../../i18n/ptBR";
 import { useWorkspace } from "../../store/workspace";
 import { CanvasView } from "../canvas/CanvasView";
+import { MemoryPage } from "../memory/MemoryPage";
 import styles from "./Shell.module.css";
 
 export function Shell() {
@@ -15,6 +16,8 @@ export function Shell() {
   const setView = useWorkspace((s) => s.setView);
   const loadExample = useWorkspace((s) => s.loadExample);
   const setPreference = useWorkspace((s) => s.setPreference);
+  const openSearch = useWorkspace((s) => s.openSearch);
+  const openNewSession = useWorkspace((s) => s.openNewSession);
   const [boardDialogOpen, setBoardDialogOpen] = useState(false);
   const [railOpen, setRailOpen] = useState(false);
 
@@ -83,19 +86,20 @@ export function Shell() {
           <button
             type="button"
             className={styles.railBtn}
-            disabled
-            title="Disponível na fatia S7"
+            title={t("shell.search")}
             aria-label={t("shell.search")}
+            onClick={() => openSearch()}
           >
             <Icon name="search" size={18} />
             <span className={styles.railText}>{t("shell.search")}</span>
           </button>
           <button
             type="button"
-            className={styles.railBtn}
-            disabled
-            title="Disponível na fatia S7"
+            className={`${styles.railBtn} ${view === "memory" ? styles.active : ""}`}
+            title={t("shell.memory")}
             aria-label={t("shell.memory")}
+            aria-current={view === "memory" ? "page" : undefined}
+            onClick={() => selectView("memory")}
           >
             <Icon name="book" size={18} />
             <span className={styles.railText}>{t("shell.memory")}</span>
@@ -136,6 +140,7 @@ export function Shell() {
           disabled={boards.length === 0}
           title={boards.length === 0 ? t("shell.sessionDisabled") : t("shell.newSession")}
           aria-label={boards.length === 0 ? t("shell.sessionDisabled") : t("shell.newSession")}
+          onClick={() => openNewSession()}
         >
           <Icon name="sparkle" size={16} />
           <span className={styles.railText}>{t("shell.newSession")}</span>
@@ -169,7 +174,7 @@ export function Shell() {
       ) : null}
 
       <div className={styles.main}>
-        <h1 className="srOnly">{t("shell.appTitle")}</h1>
+        {view !== "memory" ? <h1 className="srOnly">{t("shell.appTitle")}</h1> : null}
         <div className={styles.mobileTopbar}>
           <button
             type="button"
@@ -181,13 +186,17 @@ export function Shell() {
           </button>
           <img className={styles.brandLogo} src={logoCream} alt={t("onboarding.brandAlt")} />
           <span className={styles.mobileTitle}>
-            {activeBoard?.name ?? activePhase?.name ?? t("shell.global")}
+            {activeBoard?.name ??
+              activePhase?.name ??
+              (view === "memory" ? "Memória" : t("shell.global"))}
           </span>
         </div>
 
         <SystemBanners />
 
-        {view === "global" && boards.length === 0 ? (
+        {view === "memory" ? (
+          <MemoryPage />
+        ) : view === "global" && boards.length === 0 ? (
           <div className={styles.emptyWrap}>
             <div className={styles.emptyState}>
               <span className={styles.emptyIcon}>

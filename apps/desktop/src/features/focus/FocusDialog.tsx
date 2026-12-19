@@ -739,7 +739,8 @@ export function FocusDialog() {
     requestAnimationFrame(() => {
       const target =
         document.querySelector<HTMLElement>(`.polvNode[data-node-id="${id}"] .polvExpandBtn`) ??
-        document.getElementById("stage");
+        document.getElementById("stage") ??
+        document.querySelector<HTMLElement>("[data-memory-heading]");
       target?.focus();
     });
   }

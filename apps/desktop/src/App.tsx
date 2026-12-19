@@ -3,6 +3,8 @@ import { ConfirmDialog } from "./components/ConfirmDialog";
 import { ToastRegion } from "./components/ToastRegion";
 import { FocusDialog } from "./features/focus/FocusDialog";
 import { Onboarding } from "./features/onboarding/Onboarding";
+import { SearchPalette } from "./features/search/SearchPalette";
+import { NewSessionWizard } from "./features/session/NewSessionWizard";
 import { Shell } from "./features/shell/Shell";
 import { t } from "./i18n/ptBR";
 import { useWorkspace } from "./store/workspace";
@@ -19,6 +21,37 @@ export default function App() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      const state = useWorkspace.getState();
+      if (!state.snapshot?.onboarded) return;
+      const target = event.target as HTMLElement | null;
+      const typing = Boolean(
+        target &&
+          (target.closest("input, textarea, select, [contenteditable='true']") ||
+            target.getAttribute("role") === "textbox"),
+      );
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        state.openSearch();
+        return;
+      }
+      if (
+        event.key === "/" &&
+        !event.metaKey &&
+        !event.ctrlKey &&
+        !event.altKey &&
+        !typing &&
+        !document.querySelector('[role="dialog"]')
+      ) {
+        event.preventDefault();
+        state.openSearch();
+      }
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   useEffect(() => {
     if (typeof navigator !== "undefined" && navigator.onLine === false) setOffline(true);
@@ -102,6 +135,8 @@ export default function App() {
     <>
       {snapshot.onboarded ? <Shell /> : <Onboarding />}
       <FocusDialog />
+      <SearchPalette />
+      <NewSessionWizard />
       <ConfirmDialog />
       <ToastRegion />
     </>

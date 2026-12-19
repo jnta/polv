@@ -21,6 +21,14 @@ export interface ConfirmState {
   openerId?: string;
 }
 
+export interface NewSessionRequest {
+  id: number;
+  step: number;
+  scope: string | null;
+  contextIds: string[];
+  suggestedTitle?: string;
+}
+
 export interface FilterState {
   quick: string;
   tag: string | null;
@@ -38,6 +46,9 @@ export interface WorkspaceStore {
   selected: string[];
   focusId: string | null;
   roomTaskId: string | null;
+  searchOpen: boolean;
+  searchSeed: string;
+  newSessionRequest: NewSessionRequest | null;
   filters: FilterState;
   relationFilter: RelationType[];
   tool: "select" | "hand";
@@ -82,6 +93,21 @@ export interface WorkspaceStore {
   clearSelection: () => void;
   setFocusId: (id: string | null) => void;
   setRoomTaskId: (id: string | null) => void;
+  openSearch: (initial?: string) => void;
+  closeSearch: () => void;
+  openNewSession: (opts?: {
+    step?: number;
+    scope?: string | null;
+    contextIds?: string[];
+    suggestedTitle?: string;
+  }) => void;
+  closeNewSession: () => void;
+  createSession: (input: {
+    board: string;
+    phase: string | null;
+    title: string;
+    context: string[];
+  }) => Promise<string>;
   setFilter: (patch: Partial<FilterState>) => void;
   clearFilter: () => void;
   toggleRelation: (rel: RelationType) => void;
@@ -119,6 +145,9 @@ export const useWorkspace = create<WorkspaceStore>((set, get) => ({
   selected: [],
   focusId: null,
   roomTaskId: null,
+  searchOpen: false,
+  searchSeed: "",
+  newSessionRequest: null,
   filters: { ...DEFAULT_FILTER },
   relationFilter: ["context", "reference", "depends", "produces", "evaluates"],
   tool: "select",
@@ -279,11 +308,106 @@ export const useWorkspace = create<WorkspaceStore>((set, get) => ({
     return res.nodeId;
   },
 
-  setView: (view) => set({ view, focusId: null, roomTaskId: null }),
+  setView: (view) =>
+    set({
+      view,
+      focusId: null,
+      roomTaskId: null,
+      searchOpen: false,
+      newSessionRequest: null,
+    }),
   selectNodes: (ids) => set({ selected: ids }),
   clearSelection: () => set({ selected: [] }),
-  setFocusId: (id) => set({ focusId: id, roomTaskId: null }),
-  setRoomTaskId: (id) => set({ roomTaskId: id, focusId: null }),
+  setFocusId: (id) => set({ focusId: id, roomTaskId: null, searchOpen: false }),
+  setRoomTaskId: (id) => set({ roomTaskId: id, focusId: null, searchOpen: false }),
+  openSearch: (initial = "") =>
+    set({ searchOpen: true, searchSeed: initial, focusId: null, roomTaskId: null }),
+  closeSearch: () => set({ searchOpen: false }),
+  openNewSession: (opts) => {
+    const snapshot = get().snapshot;
+    const boards = snapshot
+      ? Object.values(snapshot.boards).sort((a, b) => a.y - b.y || a.x - b.x)
+      : [];
+    const dests: string[] = [];
+    for (const board of boards) {
+      if (board.layout !== "roadmap") dests.push(board.id);
+      for (const phase of board.phases ?? []) dests.push(phase.id);
+    }
+    let scope = opts?.scope ?? null;
+    if (scope && !dests.includes(scope)) scope = null;
+    if (!scope) {
+      const active = currentScope(get().view, snapshot);
+      scope = active && dests.includes(active) ? active : (dests[0] ?? null);
+    }
+    const contextIds = (opts?.contextIds ?? []).filter((id) => {
+      const node = snapshot?.nodes.find((n) => n.id === id);
+      if (!node || !scope) return false;
+      const nodeScope = node.board === "phase" ? (node.phase ?? "") : node.board;
+      return nodeScope === scope;
+    });
+    set({
+      newSessionRequest: {
+        id: Date.now(),
+        step: opts?.step ?? 1,
+        scope,
+        contextIds,
+        suggestedTitle: opts?.suggestedTitle,
+      },
+      focusId: null,
+      roomTaskId: null,
+      searchOpen: false,
+      confirm: null,
+    });
+  },
+  closeNewSession: () => set({ newSessionRequest: null }),
+  createSession: async (input) => {
+    const snapshot = get().snapshot;
+    if (!snapshot) throw new Error("Workspace indisponível.");
+    let width = 900;
+    let height = 640;
+    if (input.board === "phase" && input.phase) {
+      for (const board of Object.values(snapshot.boards)) {
+        if ((board.phases ?? []).some((p) => p.id === input.phase)) {
+          width = board.w;
+          height = board.h;
+          break;
+        }
+      }
+    } else if (snapshot.boards[input.board]) {
+      width = snapshot.boards[input.board].w;
+      height = snapshot.boards[input.board].h;
+    }
+    const x = Math.max(24, Math.round((width - 305) / 2));
+    const y = Math.max(130, Math.round((height - 300) / 2));
+    const res = await invoke<{ snapshot: WorkspaceSnapshot; nodeId: string }>(
+      "workspace_create_session",
+      {
+        board: input.board,
+        phase: input.phase,
+        title: input.title,
+        context: input.context,
+        x,
+        y,
+      },
+    );
+    const view = input.board === "phase" && input.phase ? `phase:${input.phase}` : input.board;
+    set({
+      snapshot: res.snapshot,
+      view,
+      selected: [res.nodeId],
+      focusId: res.nodeId,
+      roomTaskId: null,
+      newSessionRequest: null,
+      pendingFocusNode: res.nodeId,
+      filters: { ...DEFAULT_FILTER },
+    });
+    get().showToast(
+      input.context.length
+        ? `Sessão criada com ${input.context.length} ${input.context.length === 1 ? "fonte" : "fontes"} de contexto.`
+        : "Nova sessão criada.",
+    );
+    return res.nodeId;
+  },
   setFilter: (patch) => set((s) => ({ filters: { ...s.filters, ...patch } })),
   clearFilter: () => set({ filters: { ...DEFAULT_FILTER }, selected: [] }),
   toggleRelation: (rel) =>

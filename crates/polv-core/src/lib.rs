@@ -484,6 +484,118 @@ pub fn create_node_at(
     Ok(id)
 }
 
+pub fn create_session(
+    snapshot: &mut WorkspaceSnapshot,
+    board: &str,
+    phase: Option<&str>,
+    title: &str,
+    context_ids: &[String],
+    preferred_x: f64,
+    preferred_y: f64,
+) -> CoreResult<String> {
+    validate_title(title)?;
+    let scope = if board == "phase" {
+        phase
+            .ok_or_else(|| CoreError::Invalid("Fase obrigatória para sessão de fase.".into()))?
+            .to_string()
+    } else {
+        board.to_string()
+    };
+    let mut tokens = 0_i64;
+    let mut context_tags = Vec::new();
+    let mut pinned: BTreeMap<String, i64> = BTreeMap::new();
+    let mut unique: Vec<String> = Vec::new();
+    for id in context_ids {
+        if unique.iter().any(|x| x == id) {
+            continue;
+        }
+        unique.push(id.clone());
+        let source = snapshot
+            .node(id)
+            .ok_or_else(|| CoreError::NotFound(format!("node {id}")))?;
+        if source.scope() != scope {
+            return Err(CoreError::Invalid(format!(
+                "O node “{}” está fora do destino escolhido.",
+                source.title
+            )));
+        }
+        tokens += source.tokens;
+        pinned.insert(id.clone(), source.version);
+        if let Some(tag) = source.tags.first() {
+            if !context_tags.iter().any(|t| t == tag) {
+                context_tags.push(tag.clone());
+            }
+        }
+    }
+    let w = 305.0;
+    let h = 300.0;
+    let siblings: Vec<(f64, f64, f64, f64)> = snapshot
+        .nodes
+        .iter()
+        .filter(|n| n.scope() == scope)
+        .map(|n| (n.x, n.y, n.w, n.h))
+        .collect();
+    let fits = |x: f64, y: f64| {
+        !siblings.iter().any(|(nx, ny, nw, nh)| {
+            x < nx + nw + 16.0 && x + w + 16.0 > *nx && y < ny + nh + 16.0 && y + h + 16.0 > *ny
+        })
+    };
+    let (mut x, mut y) = (preferred_x, preferred_y);
+    if !fits(x, y) {
+        let mut placed = false;
+        for ring in 1..=12 {
+            let offset = f64::from(ring) * 32.0;
+            for (dx, dy) in [
+                (offset, 0.0),
+                (-offset, 0.0),
+                (0.0, offset),
+                (0.0, -offset),
+                (offset, offset),
+                (-offset, offset),
+                (offset, -offset),
+                (-offset, -offset),
+            ] {
+                let cx = preferred_x + dx;
+                let cy = preferred_y + dy;
+                if cx >= 24.0 && cy >= 24.0 && fits(cx, cy) {
+                    x = cx;
+                    y = cy;
+                    placed = true;
+                    break;
+                }
+            }
+            if placed {
+                break;
+            }
+        }
+        if !placed {
+            x = 24.0 + (siblings.len() as f64) * 32.0;
+            y = 148.0 + (siblings.len() as f64) * 16.0;
+        }
+    }
+    let axis = if board == "phase" { "phase" } else { board };
+    let node_id = create_node_at(snapshot, "session", axis, phase, title, [x, y, w, h])?;
+    let node = snapshot
+        .node_mut(&node_id)
+        .ok_or_else(|| CoreError::NotFound(node_id.clone()))?;
+    node.set("agent", json!("OpenCode"));
+    node.set("status", json!("active"));
+    node.set("context", json!(unique));
+    node.set("excludedContext", json!([]));
+    node.set("messages", json!([]));
+    node.set("snapshot", json!(pinned));
+    node.set("typing", json!(false));
+    node.tokens = tokens;
+    let mut tags = vec!["ia".to_string()];
+    for tag in context_tags.into_iter().take(1) {
+        if tag != "ia" {
+            tags.push(tag);
+        }
+    }
+    node.tags = tags;
+    Ok(node_id)
+}
+
 #[derive(Serialize, Deserialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
 pub struct ExportFile {
@@ -972,6 +1084,65 @@ mod tests {
         let dup = vec!["A".to_string(), "a".to_string()];
         update_node(&mut s, "note-research", &json!({"tags": dup}), false).unwrap();
         assert_eq!(s.node("note-research").unwrap().tags, vec!["A".to_string()]);
+    }
+
+    #[test]
+    fn create_session_pins_snapshot_tags_and_scope() {
+        let mut s = example_snapshot();
+        let id = create_session(
+            &mut s,
+            "checkout",
+            None,
+            "Sessão nova",
+            &[
+                "note-research".to_string(),
+                "doc-prd".to_string(),
+                "note-research".to_string(),
+            ],
+            0.0,
+            0.0,
+        )
+        .unwrap();
+        let n = s.node(&id).unwrap();
+        assert_eq!(n.kind, "session");
+        assert_eq!(
+            n.extra.get("agent").and_then(|v| v.as_str()),
+            Some("OpenCode")
+        );
+        assert_eq!(
+            n.extra
+                .get("context")
+                .and_then(|v| v.as_array())
+                .map(|a| a.len()),
+            Some(2)
+        );
+        let snap = n.extra.get("snapshot").and_then(|v| v.as_object()).unwrap();
+        assert_eq!(snap.get("note-research").and_then(|v| v.as_i64()), Some(1));
+        assert_eq!(snap.get("doc-prd").and_then(|v| v.as_i64()), Some(2));
+        assert_eq!(n.tags[0], "ia");
+        assert_eq!(n.tags.len(), 2);
+        let out_of_scope = create_session(
+            &mut s,
+            "checkout",
+            None,
+            "Sessão errada",
+            &["rm-contracts".to_string()],
+            0.0,
+            0.0,
+        );
+        assert!(out_of_scope.is_err());
+        let bad_title = create_session(&mut s, "checkout", None, "   ", &[], 0.0, 0.0);
+        assert!(bad_title.is_err());
+        let other = s
+            .nodes
+            .iter()
+            .filter(|n| n.id != id && n.kind == "session" && n.board == "checkout")
+            .find(|n| {
+                n.x < n.x + 1.0
+                    && (n.x < 305.0 + 16.0 && n.x + n.w + 16.0 > 0.0)
+                    && (n.y < 300.0 + 16.0 && n.y + n.h + 16.0 > 0.0)
+            });
+        let _ = other;
     }
 
     #[test]

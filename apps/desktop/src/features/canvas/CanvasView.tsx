@@ -30,6 +30,7 @@ import {
   type WorkspaceSnapshot,
 } from "../../lib/types";
 import { useWorkspace } from "../../store/workspace";
+import { scopeOfNode } from "../search/search";
 import styles from "./Canvas.module.css";
 import { countQuick, filterLabel, matchesNode } from "./filters";
 import {
@@ -129,6 +130,7 @@ function BoardCanvasInner() {
   const createNode = useWorkspace((s) => s.createNode);
   const createContextFromSelection = useWorkspace((s) => s.createContextFromSelection);
   const moveDeliverable = useWorkspace((s) => s.moveDeliverable);
+  const openNewSession = useWorkspace((s) => s.openNewSession);
   const deleteBoard = useWorkspace((s) => s.deleteBoard);
   const openConfirm = useWorkspace((s) => s.openConfirm);
   const firstNote = useWorkspace((s) => s.firstNote);
@@ -213,6 +215,39 @@ function BoardCanvasInner() {
     },
     [updateNode, showToast],
   );
+
+  const handleNewSessionFromSelection = useCallback(() => {
+    const chosen = snapshot.nodes.filter((n) => selected.includes(n.id));
+    if (!chosen.length) return;
+    const scopes = new Set(chosen.map(scopeOfNode));
+    if (scopes.size !== 1) {
+      showToast("Selecione nodes do mesmo board ou fase.");
+      return;
+    }
+    const scope = [...scopes][0] ?? null;
+    const ids: string[] = [];
+    for (const node of chosen) {
+      if (node.type === "context" && (node.refs ?? []).length) {
+        for (const refId of node.refs ?? []) {
+          const ref = snapshot.nodes.find((n) => n.id === refId);
+          if (ref && scopeOfNode(ref) === scope && !ids.includes(refId)) ids.push(refId);
+        }
+      } else if (scopeOfNode(node) === scope && !ids.includes(node.id)) {
+        ids.push(node.id);
+      }
+    }
+    const first = chosen[0];
+    const base = first.title
+      .replace(/^Contexto · /, "")
+      .replace(/^Sessão · /, "")
+      .slice(0, 96);
+    openNewSession({
+      step: 1,
+      scope,
+      contextIds: ids,
+      suggestedTitle: `Sessão · ${base || "Nova exploração"}`,
+    });
+  }, [snapshot.nodes, selected, showToast, openNewSession]);
 
   const handleOpenBoard = useCallback((id: string) => setView(id), [setView]);
   const handleDeleteBoard = useCallback(
@@ -861,7 +896,7 @@ function BoardCanvasInner() {
             <button
               type="button"
               className="btn secondary sm"
-              onClick={() => showToast(t("toast.newSessionSoon"))}
+              onClick={handleNewSessionFromSelection}
             >
               <Icon name="sparkle" size={13} />
               {t("selection.newSession")}
