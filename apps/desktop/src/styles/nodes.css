@@ -949,3 +949,119 @@
   line-height: 1.5;
   color: var(--lq-text-muted);
 }
+
+/* Interactive containers */
+.polvContainerBody {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+  gap: 4px;
+}
+
+.colTitleBtn {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  font: inherit;
+  font-weight: 600;
+  color: var(--lq-text);
+  text-align: left;
+  min-height: 22px;
+}
+
+.colHeadRight {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.kIconBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--lq-text-muted);
+  flex: none;
+}
+
+.kIconBtn:hover {
+  background: var(--lq-neutral-bg);
+  color: var(--lq-text);
+}
+
+.kCardFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.kCardFoot .kIconBtn {
+  width: 18px;
+  height: 18px;
+}
+
+.polvKanbanCard {
+  role: button;
+  cursor: pointer;
+}
+
+.polvKanbanCard:focus-visible {
+  outline: 2px solid var(--lq-focus);
+  outline-offset: 1px;
+}
+
+.listAddForm {
+  flex: 1;
+  min-width: 0;
+}
+
+.listAddForm .input {
+  min-height: 30px;
+  padding: 5px 8px;
+  font-size: 11px;
+}
+
+.listLinkBtn {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  text-align: left;
+  font: inherit;
+  color: var(--lq-text);
+  cursor: pointer;
+}
+
+.listLinkBtn:hover {
+  text-decoration: underline;
+}
+
+.polvCheckbox {
+  padding: 0;
+  cursor: pointer;
+}
+
+button.polvCheckbox.checked {
+  background: var(--lq-focus);
+  border-color: var(--lq-focus);
+  color: var(--lq-brand-cream);
+}
+
+.polvResizeLine {
+  border-color: var(--lq-focus) !important;
+}
+
+.polvResizeHandle {
+  width: 10px !important;
+  height: 10px !important;
+  border-radius: 3px !important;
+  background: var(--lq-surface) !important;
+  border: 1.5px solid var(--lq-focus) !important;
+}

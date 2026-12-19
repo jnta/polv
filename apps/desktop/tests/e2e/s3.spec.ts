@@ -40,7 +40,7 @@ test("S3 filters intersect, preserve positions and clear restores", async ({ pag
 test("S3 selection bar creates context and relation", async ({ page, request }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Checkout", exact: true }).click();
-  await page.locator('.polvNode[data-node-id="note-research"]').click();
+  await page.locator('.polvNode[data-node-id="note-research"]').click({ modifiers: ["Shift"] });
   await expect(page.getByText("1 selecionados")).toBeVisible();
   await page.locator('.polvNode[data-node-id="doc-prd"]').click({ modifiers: ["Shift"] });
   await expect(page.getByText("2 selecionados")).toBeVisible();
@@ -48,8 +48,9 @@ test("S3 selection bar creates context and relation", async ({ page, request }) 
   await page.getByRole("button", { name: "Criar contexto" }).click();
   await expect(page.getByText("Contexto criado com 2 fontes.")).toBeVisible();
   await expect(page.locator(".polvNode")).toHaveCount(11);
+  await page.getByRole("button", { name: "Limpar", exact: true }).last().click();
 
-  await page.locator('.polvNode[data-node-id="note-research"]').click();
+  await page.locator('.polvNode[data-node-id="note-research"]').click({ modifiers: ["Shift"] });
   await page.locator('.polvNode[data-node-id="doc-prd"]').click({ modifiers: ["Shift"] });
   await page.getByRole("button", { name: "Relacionar", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Relacionar nodes" })).toBeVisible();

@@ -1,5 +1,12 @@
 import type { Edge, EdgeProps, NodeProps } from "@xyflow/react";
-import { BaseEdge, EdgeLabelRenderer, getBezierPath, Handle, Position } from "@xyflow/react";
+import {
+  BaseEdge,
+  EdgeLabelRenderer,
+  getBezierPath,
+  Handle,
+  NodeResizer,
+  Position,
+} from "@xyflow/react";
 import { Icon } from "../../components/Icon";
 import { t } from "../../i18n/ptBR";
 import {
@@ -13,6 +20,7 @@ import {
   type RelationType,
   TASK_STATE_LABEL,
 } from "../../lib/types";
+import { KanbanContainer, ListContainer } from "../containers/Containers";
 
 export interface NodeLookup {
   [id: string]: PolvNode | undefined;
@@ -46,6 +54,8 @@ export type PolvNodeData = {
   node: PolvNode;
   lookup: NodeLookup;
   onOpen: (node: PolvNode, event?: React.MouseEvent) => void;
+  onOpenNode: (id: string) => void;
+  onResize: (id: string, w: number, h: number) => void;
 };
 
 function TypeKicker({ node }: { node: PolvNode }) {
@@ -289,101 +299,8 @@ function ArtifactBody({ node }: { node: PolvNode }) {
   );
 }
 
-function KanbanBody({ node, lookup }: { node: PolvNode; lookup: NodeLookup }) {
-  const columns = node.columns ?? [];
-  return (
-    <>
-      <div className="polvContainerHead">
-        <div className="polvNodeTitleRow">
-          <TypeKicker node={node} />
-          <span className="polvNodeSub">
-            {columns.length} {columns.length === 1 ? "coluna" : "colunas"}
-          </span>
-        </div>
-        <TagsPreview tags={node.tags ?? []} />
-      </div>
-      <div className="polvKanbanTitle">{node.title}</div>
-      <div className="polvKanbanCols">
-        {columns.map((col) => (
-          <div className="polvKanbanCol" key={col.id}>
-            <div className="polvKanbanColHead">
-              <span>{col.title}</span>
-              <span className="colCount">{col.refs.length}</span>
-            </div>
-            <div className="polvKanbanCards">
-              {col.refs.map((id) => {
-                const ref = lookup[id];
-                return (
-                  <div className="polvKanbanCard" key={id}>
-                    <strong>{ref?.title ?? id}</strong>
-                    <small>
-                      {ref ? t(`nodeType.${ref.type}` as Parameters<typeof t>[0]) : "Node"}
-                    </small>
-                  </div>
-                );
-              })}
-            </div>
-            <button type="button" className="polvContainerAdd nodrag" tabIndex={-1}>
-              + Card
-            </button>
-          </div>
-        ))}
-      </div>
-      <div className="polvKanbanFoot">
-        <button type="button" className="polvContainerAdd nodrag" tabIndex={-1}>
-          + Nova coluna
-        </button>
-        <span className="polvMetaMono">Arraste cards ou use ← → para mover</span>
-      </div>
-    </>
-  );
-}
-
-function ListBody({ node, lookup }: { node: PolvNode; lookup: NodeLookup }) {
-  const items = node.items ?? [];
-  const done = items.filter((i) => i.checked).length;
-  return (
-    <>
-      <div className="polvContainerHead">
-        <div className="polvNodeTitleRow">
-          <TypeKicker node={node} />
-          <span className="polvNodeSub">
-            {done}/{items.length} itens
-          </span>
-        </div>
-        <TagsPreview tags={node.tags ?? []} />
-      </div>
-      <div className="polvKanbanTitle">{node.title}</div>
-      <div className="polvListRows">
-        {items.slice(0, 6).map((item) => {
-          const linked = item.nodeId ? lookup[item.nodeId] : null;
-          return (
-            <div className="polvListRow" key={item.id}>
-              <span className={`polvCheckbox ${item.checked ? "checked" : ""}`} aria-hidden="true">
-                {item.checked ? <Icon name="check" size={10} /> : null}
-              </span>
-              <span className="polvListRowText">{item.text || linked?.title || "Item"}</span>
-              {linked ? (
-                <span className="polvListType">
-                  {t(`nodeType.${linked.type}` as Parameters<typeof t>[0])}
-                </span>
-              ) : null}
-            </div>
-          );
-        })}
-      </div>
-      <div className="polvListFoot">
-        <span className="polvAddItem">Adicionar item…</span>
-        <button type="button" className="polvLinkBtn nodrag" tabIndex={-1}>
-          Vincular node
-        </button>
-      </div>
-    </>
-  );
-}
-
 export function PolvNodeView({ data, selected }: NodeProps) {
-  const { node, lookup, onOpen } = data as unknown as PolvNodeData;
+  const { node, lookup, onOpen, onOpenNode, onResize } = data as unknown as PolvNodeData;
   const styleClass = `polvNode polvNode-${node.type} ${selected ? "selected" : ""}`;
   return (
     <div
@@ -407,6 +324,18 @@ export function PolvNodeView({ data, selected }: NodeProps) {
       role="group"
       aria-label={`${t(`nodeType.${node.type}` as Parameters<typeof t>[0])}: ${node.title}`}
     >
+      {node.type === "kanban" || node.type === "list" ? (
+        <NodeResizer
+          minWidth={node.type === "kanban" ? 360 : 260}
+          minHeight={node.type === "kanban" ? 260 : 220}
+          isVisible={Boolean(selected)}
+          lineClassName="polvResizeLine"
+          handleClassName="polvResizeHandle"
+          onResizeEnd={(_event, params) => {
+            onResize(node.id, Math.round(params.width), Math.round(params.height));
+          }}
+        />
+      ) : null}
       <Handle
         type="target"
         position={Position.Left}
@@ -443,8 +372,12 @@ export function PolvNodeView({ data, selected }: NodeProps) {
         {node.type === "task" ? <TaskBody node={node} /> : null}
         {node.type === "approval" ? <ApprovalBody node={node} /> : null}
         {node.type === "artifact" ? <ArtifactBody node={node} /> : null}
-        {node.type === "kanban" ? <KanbanBody node={node} lookup={lookup} /> : null}
-        {node.type === "list" ? <ListBody node={node} lookup={lookup} /> : null}
+        {node.type === "kanban" ? (
+          <KanbanContainer node={node} lookup={lookup} onOpenNode={onOpenNode} />
+        ) : null}
+        {node.type === "list" ? (
+          <ListContainer node={node} lookup={lookup} onOpenNode={onOpenNode} />
+        ) : null}
       </div>
       <button
         type="button"

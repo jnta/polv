@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { ConfirmDialog } from "./components/ConfirmDialog";
 import { ToastRegion } from "./components/ToastRegion";
+import { FocusDialog } from "./features/focus/FocusDialog";
 import { Onboarding } from "./features/onboarding/Onboarding";
 import { Shell } from "./features/shell/Shell";
 import { t } from "./i18n/ptBR";
@@ -44,6 +45,7 @@ export default function App() {
   return (
     <>
       {snapshot.onboarded ? <Shell /> : <Onboarding />}
+      <FocusDialog />
       <ConfirmDialog />
       <ToastRegion />
     </>

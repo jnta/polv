@@ -117,6 +117,8 @@ function BoardCanvasInner() {
   const tool = useWorkspace((s) => s.tool);
   const selectNodes = useWorkspace((s) => s.selectNodes);
   const clearSelection = useWorkspace((s) => s.clearSelection);
+  const setFocusId = useWorkspace((s) => s.setFocusId);
+  const setRoomTaskId = useWorkspace((s) => s.setRoomTaskId);
   const setFilter = useWorkspace((s) => s.setFilter);
   const clearFilter = useWorkspace((s) => s.clearFilter);
   const toggleRelation = useWorkspace((s) => s.toggleRelation);
@@ -180,11 +182,34 @@ function BoardCanvasInner() {
       if (event && (event.shiftKey || event.metaKey || event.ctrlKey)) {
         const cur = useWorkspace.getState().selected;
         selectNodes(cur.includes(node.id) ? cur.filter((id) => id !== node.id) : [...cur, node.id]);
-      } else {
-        selectNodes([node.id]);
+        return;
       }
+      selectNodes([node.id]);
+      if (node.type === "task") setRoomTaskId(node.id);
+      else setFocusId(node.id);
     },
-    [selectNodes],
+    [selectNodes, setFocusId, setRoomTaskId],
+  );
+
+  const handleOpenNodeById = useCallback(
+    (id: string) => {
+      const target = lookup[id];
+      if (!target) return;
+      selectNodes([id]);
+      if (target.type === "task") setRoomTaskId(id);
+      else setFocusId(id);
+    },
+    [lookup, selectNodes, setFocusId, setRoomTaskId],
+  );
+
+  const updateNode = useWorkspace((s) => s.updateNode);
+  const handleResizeNode = useCallback(
+    (id: string, w: number, h: number) => {
+      void updateNode(id, { w, h }, false).catch((err) => {
+        showToast(err instanceof Error ? err.message : t("error.generic"));
+      });
+    },
+    [updateNode, showToast],
   );
 
   const handleOpenBoard = useCallback((id: string) => setView(id), [setView]);
@@ -281,6 +306,8 @@ function BoardCanvasInner() {
       node,
       lookup,
       onOpen: handleOpenNode,
+      onOpenNode: handleOpenNodeById,
+      onResize: handleResizeNode,
     });
     const positionOf = (n: PolvNode) => {
       if (n.board === "phase") return { x: n.x, y: n.y };
@@ -450,6 +477,8 @@ function BoardCanvasInner() {
     activePhase,
     baseScopeNodes,
     handleOpenNode,
+    handleOpenNodeById,
+    handleResizeNode,
     handleOpenBoard,
     handleDeleteBoard,
     handleOpenPhase,

@@ -251,6 +251,7 @@ p {
   box-shadow: var(--lq-shadow-popover);
   font-size: var(--lq-font-ui);
   font-weight: 500;
+  pointer-events: auto;
 }
 
 .toastAction {
@@ -376,4 +377,36 @@ p {
     transition-duration: 0.001ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+.resultItem {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 8px;
+  border: 1px solid transparent;
+  border-radius: var(--lq-radius-8);
+  background: transparent;
+  color: var(--lq-text);
+  text-align: left;
+}
+
+.resultItem:hover,
+.resultItem:focus-visible {
+  background: var(--lq-neutral-bg);
+  border-color: var(--lq-border);
+}
+
+.resultIcon {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--lq-neutral-bg);
+  color: var(--lq-text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
 }

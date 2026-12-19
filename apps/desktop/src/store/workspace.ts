@@ -35,6 +35,7 @@ export interface WorkspaceStore {
   view: string;
   selected: string[];
   focusId: string | null;
+  roomTaskId: string | null;
   filters: FilterState;
   relationFilter: RelationType[];
   tool: "select" | "hand";
@@ -78,6 +79,7 @@ export interface WorkspaceStore {
   selectNodes: (ids: string[]) => void;
   clearSelection: () => void;
   setFocusId: (id: string | null) => void;
+  setRoomTaskId: (id: string | null) => void;
   setFilter: (patch: Partial<FilterState>) => void;
   clearFilter: () => void;
   toggleRelation: (rel: RelationType) => void;
@@ -109,6 +111,7 @@ export const useWorkspace = create<WorkspaceStore>((set, get) => ({
   view: "global",
   selected: [],
   focusId: null,
+  roomTaskId: null,
   filters: { ...DEFAULT_FILTER },
   relationFilter: ["context", "reference", "depends", "produces", "evaluates"],
   tool: "select",
@@ -261,10 +264,11 @@ export const useWorkspace = create<WorkspaceStore>((set, get) => ({
     return res.nodeId;
   },
 
-  setView: (view) => set({ view, focusId: null }),
+  setView: (view) => set({ view, focusId: null, roomTaskId: null }),
   selectNodes: (ids) => set({ selected: ids }),
   clearSelection: () => set({ selected: [] }),
-  setFocusId: (id) => set({ focusId: id }),
+  setFocusId: (id) => set({ focusId: id, roomTaskId: null }),
+  setRoomTaskId: (id) => set({ roomTaskId: id, focusId: null }),
   setFilter: (patch) => set((s) => ({ filters: { ...s.filters, ...patch } })),
   clearFilter: () => set({ filters: { ...DEFAULT_FILTER }, selected: [] }),
   toggleRelation: (rel) =>
