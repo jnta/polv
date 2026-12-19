@@ -1,6 +1,33 @@
 # Polv — PRD do MVP
 
-**Versão 2.2 · Polv, navegação e containers Kanban/Lista · 17/12/2026**
+**Versão 2.4 · Stack Tauri/React confirmada e plano aprovado · 19/12/2026**
+
+## Mudanças da versão 2.4
+
+- **Stack confirmada:** após avaliar o **Rune**, a stack do MVP foi mantida em
+  **Tauri 2 + React 19 + TypeScript + Vite** com backend Rust, **React Flow
+  (`@xyflow/react`)** como canvas, **Zustand**, **SQLite/FTS5** via
+  `rusqlite`, Markdown (`react-markdown`/`remark-gfm`) e OpenCode real. O Rune
+  fica registrado como avaliação em `DEV-PLAN.md` (substituído), sem adoção no
+  MVP.
+- **Plano aprovado:** `.specs/features/workspace-mvp/plan.md` (fatias S1–S11,
+  critérios EARS, decisões em `.specs/STATE.md` AD-001–AD-018) é o plano de
+  desenvolvimento vigente.
+
+## Mudanças da versão 2.3
+
+- **Stack:** a direção de stack passa a ser avaliada com **Rune**
+  (github.com/anomalyco/rune — framework de UI nativo em Rust, GPU, com
+  renderer, texto, layout e springs próprios), no lugar de Tauri 2 +
+  React/TS + React Flow/tldraw + Zustand + Tiptap + xterm.js. A adoção fica
+  condicionada ao **spike gate** da Fase 0 descrito em `DEV-PLAN.md`.
+- **Plano de desenvolvimento:** `DEV-PLAN.md` registra a análise de encaixe
+  com o design do `Workspace.html` v23 e o DS `ds-liquen` v0.4, a arquitetura
+  proposta (workspace Rust com domínio, store SQLite/FTS5, adaptador de
+  agentes, CLI, UI e app Rune), os critérios PASS/FAIL do spike e as fatias
+  A–D de entrega.
+- **Sem mudança de produto:** escopo, fluxos, telas, Design System e
+  critérios de validação do MVP permanecem os do PRD v2.2 e do design v23.
 
 ## Mudanças da versão 2.2
 
@@ -382,7 +409,8 @@ O template inicial **Roadmap de integrações** organiza fases em sequência:
 
 - Executor próprio e runtime universal.
 - Terminal, Browser, Repository, Factory e Integration SDK no primeiro recorte
-  (ficam para a fatia seguinte; a stack deve prever xterm/PTY).
+  (ficam para a fatia seguinte; o Rune já prevê `terminal-grid` e o terminal
+  usará PTY nativo em Rust).
 - Editor de código próprio, CRM, gerenciador completo de projetos, workflow
   builder, marketplace de integrações.
 - Colaboração multiplayer complexa e papéis avançados.
@@ -391,30 +419,27 @@ O template inicial **Roadmap de integrações** organiza fases em sequência:
 
 ## Stack e arquitetura
 
-Adotar a direção da nova stack, mantendo um spike comparativo antes de fechar a
-biblioteca de canvas:
+Stack confirmada para o MVP (19/12/2026; ver `.specs/STATE.md` AD-001–AD-018).
+O Rune foi avaliado em `DEV-PLAN.md` e não foi adotado neste ciclo:
 
 | Camada | Escolha |
 | --- | --- |
-| Desktop | Tauri 2 |
-| Frontend | React + TypeScript |
-| Canvas | React Flow vs tldraw — decidir em spike |
-| Estado | Zustand |
-| Persistência | SQLite |
-| Busca | SQLite FTS5 / BM25 |
-| Editor | Tiptap |
-| Terminal (fatia seguinte) | xterm.js + PTY nativo |
-| Backend local | Rust |
-| Agentes | ACP + adaptadores CLI (OpenCode primeiro) |
-| Ferramentas | CLI local primeiro; API/eventos; MCP depois |
-| Eventos | WebSocket / IPC |
-| Versionamento | Git quando aplicável |
-| Design System | Identidade Polv |
+| Desktop | Tauri 2 (Linux x86-64 primeiro; código portável para macOS/Windows) |
+| UI | React 19 + TypeScript + Vite; Radix UI + CSS Modules + tokens/fontes do DS (`ds-liquen` v0.4); Zustand |
+| Canvas | React Flow (`@xyflow/react`) com nodes/edges customizados e NodeResizer; tldraw rejeitado por licença de produção |
+| Estado | Estado de UI em Zustand; domínio e invariantes em `polv-core` (Rust) |
+| Persistência | SQLite (`rusqlite` bundled) + FTS5 (`unicode61 remove_diacritics`), migrações e artefatos em arquivo |
+| Editor | Markdown canônico em Nota/Documento; textarea estilizada + `react-markdown`/`remark-gfm` sem HTML cru |
+| Terminal (fatia seguinte) | PTY nativo em Rust + terminal no app (fora do MVP) |
+| Backend local | Rust (`polv-core`, `polv-store`, `polv-agents`) atrás de IPC Tauri tipado |
+| Agentes | OpenCode real local (descoberta, Basic auth, `/api/info`, `/api/model`, `/api/session`, `/api/event`, `wait`/`message`, permissões/forms, `usage/limits` e `session/stats`); sessões remotas isoladas por escopo/fingerprint de contexto em sandbox com `permissions` deny-all exceto `question` |
+| Ferramentas | CLI local `polv` (`polv-cli`) sobre o mesmo core/store, instalada no PATH pelo pacote Linux |
+| Eventos | IPC Tauri + eventos; SSE do OpenCode apenas como feedback ao vivo, com reconciliação por `wait`/`message` |
+| Versionamento | Git no repositório + versões/snapshots no SQLite/artefatos |
+| Design System | Identidade Polv (`ds-liquen` v0.4) como fonte de tokens/fontes/componentes |
 
-O spike deve comparar tldraw e React Flow com um node customizado interativo,
-canvas infinito, zoom/pan, seleção múltipla, acessibilidade, persistência,
-licença e empacotamento Linux. Hipótese inicial: tldraw para canvas livre com
-shapes ricos; React Flow se nodes estruturados e controle de grafo pesarem mais.
+O plano de desenvolvimento aprovado (fatias S1–S11, critérios, portas de mão
+única e decisões) está em `.specs/features/workspace-mvp/plan.md`.
 
 ## Primeiro protótipo visual
 
@@ -473,6 +498,9 @@ terminal ou Factory real é executado.
 3. Atualizar o protótipo visual no OpenDesign com rename Polv, navegação,
    selects, legenda, Sala da task e containers Kanban/Lista; no `Home.html`,
    alterar apenas os nomes. *(feito)*
-4. Rodar o spike tldraw vs React Flow e o esqueleto Tauri/Rust.
+4. Executar o plano aprovado em `.specs/features/workspace-mvp/plan.md`
+   (fatias S1–S11: onboarding, shell/canvas, nodes/foco, containers, estados,
+   busca/Memória, Sala da task, OpenCode real, Configurações/CLI e entrega
+   Linux) com testes, snapshots e acessibilidade por fatia.
 5. Validar sessões reais, permissões, snapshots de contexto e integração com a
    Factory/OFS em etapas posteriores.

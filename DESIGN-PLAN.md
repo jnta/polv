@@ -1,8 +1,8 @@
 # Plano de design do MVP — Polv (local first)
 
-> **Acompanhamento de execução.** Este é o painel oficial dos 8 blocos de design que faltam para fechar o MVP. Outras sessões devem atualizar os status, checklists e o registro de atividade aqui.
+> **Acompanhamento de execução.** Este é o painel oficial dos 8 blocos de design do MVP. O plano está fechado; o histórico de atividade permanece abaixo.
 
-- **Status geral:** 🟨 em andamento — Onda 0 não iniciada (0/8 blocos concluídos)
+- **Status geral:** ✅ concluído — 8/8 blocos · plano fechado (design do MVP entregue em 19/12/2026; iterações finais de escala e Configurações v23 registradas no histórico)
 - **Criado em:** 19/12/2026
 - **Última atualização:** 19/12/2026
 - **Escopo:** design (DS + protótipo). O desenvolvimento começa pela fatia A (ver `DESIGN.md` › Roteiro de implementação).
@@ -24,48 +24,48 @@
 | O quê | Onde |
 |---|---|
 | Workspace OpenDesign | `tvcdpnd26zekaj0tzizmth01` (porta 7456) |
-| Projeto produto | `c88ae36b-ef08-4a79-b9a6-c8a7a79d4cc3` — `Workspace.html` **v12**; `Home.html` legado fora do MVP |
-| Design System | `ds-liquen` — **v0.3**: `DESIGN.md`, `assets/tokens.*`, `colors_and_type.css`, 69 arquivos, 12 previews, auditoria 0/0 em 19/12/2026 |
-| Previews de base | `preview/node-screens.html`, `preview/task-room.html`, `preview/canvas-nodes.html` |
+| Projeto produto | `c88ae36b-ef08-4a79-b9a6-c8a7a79d4cc3` — `Workspace.html` **v23** (Configurações compactas em índice + folha única com ponto ideal na barra de uso; escala tipográfica reduzida); `Home.html` legado fora do MVP |
+| Design System | `ds-liquen` — **v0.4**: `DESIGN.md`, `assets/tokens.*`, `colors_and_type.css`, `ui_kits/workspace/` (kit vigente), tema claro único, 76 arquivos, 19 previews, 21 cards, auditoria 0/0 em 19/12/2026 |
+| Previews de base | `preview/onboarding.html`, `preview/node-screens.html`, `preview/task-room.html`, `preview/canvas-nodes.html` |
 | Auditoria | `python3 ~/.agents/skills/opendesign/scripts/contexto.py ds-liquen --auditar` |
 | PRD do produto | `PRD.md` v2.2 (deste repo) |
 | Plano anterior (executado) | `PLAN.md` (deste repo) |
 
-**Decisões fechadas (v0.3):** produto = Workspace espacial; **local first, single-user**; todas as funcionalidades do Workspace entram no MVP; multi-team em tempo real fica para o futuro (fora do MVP); `Home.html` e `ui_kits/app` são legado; pt-BR no MVP com i18n preparada; escala mínima `--lq-min-*`; estados com ícone + texto + cor; 320 px sem overflow.
+**Decisões fechadas (v0.3):** produto = Workspace espacial; **local first, single-user**; todas as funcionalidades do Workspace entram no MVP; multi-team em tempo real fica para o futuro (fora do MVP); `Home.html` e `ui_kits/app` são legado; pt-BR no MVP com i18n preparada; escala mínima `--lq-min-*`; estados com ícone + texto + cor; 320 px sem overflow. **Primeira execução (bloco #1, v13):** workspace único local com nome editável; onboarding em 1 tela com CTA principal + exemplo + pular; primeiro board em 1 passo (Canvas livre, Kanban, Lista).
 
 ## Painel de acompanhamento
 
 | # | Bloco | Onda | Status | Esforço | Destrava | Evidência (arquivo/versão) | Atualizado em |
 |---|---|---|---|---|---|---|---|
-| 1 | Primeira execução / onboarding | 0 | ⬜ | 2 d | Fatia A | — | — |
-| 4 | Estados de sistema | 0 | ⬜ | 2 d | A–D | — | — |
-| 7 | Formulário e conteúdo extremo | 0 | ⬜ | 2 d | A–D | — | — |
-| 5 | Exclusão + undo | 1 | ⬜ | 1–2 d | A/B | — | — |
-| 6 | Busca e Memória reais | 1 | ⬜ | 2–3 d | A | — | — |
-| 2 | Nova sessão | 1 | ⬜ | 2 d | C | — | — |
-| 3 | Configurações + modo escuro | 2 | ⬜ | 2–3 d | C/D | — | — |
-| 8 | Kit de componentes do Workspace | paralelo | ⬜ | 4–5 d | Handoff | — | — |
+| 1 | Primeira execução / onboarding | 0 | ✅ | 2 d | Fatia A | `preview/onboarding.html` (v5) · `DESIGN.md › Primeira execução` · `Workspace.html` v13 | 19/12/2026 |
+| 4 | Estados de sistema | 0 | ✅ | 2 d | A–D | `preview/system-states.html` (v1) · `DESIGN.md › Estados de sistema` · `Workspace.html` v14 | 19/12/2026 |
+| 7 | Formulário e conteúdo extremo | 0 | ✅ | 2 d | A–D | `preview/forms-extremes.html` (v1) · `DESIGN.md › Formulário e conteúdo extremo` · `Workspace.html` v15 | 19/12/2026 |
+| 5 | Exclusão + undo | 1 | ✅ | 1–2 d | A/B | `preview/confirm-undo.html` (v2) · `DESIGN.md › Ações destrutivas e undo` · `Workspace.html` v16 | 19/12/2026 |
+| 6 | Busca e Memória reais | 1 | ✅ | 2–3 d | A | `preview/search-memory.html` (v1) · `DESIGN.md › Busca e Memória` · `Workspace.html` v17 | 19/12/2026 |
+| 2 | Nova sessão | 1 | ✅ | 2 d | C | `preview/new-session.html` (v3) · `DESIGN.md › Nova sessão` · `Workspace.html` v18 | 19/12/2026 |
+| 3 | Configurações (tema claro único · compacta e minimalista) | 2 | ✅ | 2–3 d | C/D | `preview/settings.html` (v5) · `DESIGN.md › Configurações (v23 · bloco #3 · tema claro único — compacta e minimalista)` · `Workspace.html` v23 | 19/12/2026 |
+| 8 | Kit de componentes do Workspace | paralelo | ✅ | 4–5 d | Handoff | `ui_kits/workspace/index.html` (v2) + `README.md` · `DESIGN.md › Componentes do Workspace` · `Workspace.html` v20 | 19/12/2026 |
 
-**Progresso:** 0/8 concluídos · 0/8 em andamento · Onda atual: **Onda 0** · próximo passo: bloco **#1** (resolver D-01–D-03, D-10, D-13 antes de desenhar).
+**Progresso:** **8/8 concluídos** · 0/8 em andamento · **Onda 2 concluída · plano fechado** · revisão final e Definição de pronto verificadas em 19/12/2026 (regressão completa, auditoria 0/0). **Tema claro único (padrão): modo escuro descartado por decisão do usuário em 19/12/2026.**
 
-## Decisões pendentes
+## Decisões (pendentes e registradas)
 
-| ID | Bloco | Pergunta | Recomendação | Status |
-|---|---|---|---|---|
-| D-01 | #1 | Workspace local único por dispositivo (nome editável) ou múltiplos workspaces locais? | Único no MVP | aberta |
-| D-02 | #1 | Onboarding em 1 tela com CTA + pular, com opção “carregar workspace de exemplo”? | Sim, 1 tela | aberta |
-| D-03 | #1 | Primeiro board nasce de template (canvas livre, Kanban, Lista) ou canvas vazio? | Escolha de template em 1 passo | aberta |
-| D-04 | #2 | Contexto escolhido na criação da sessão já fixa snapshot inicial? | Sim | aberta |
-| D-05 | #2 | Onde o node `session` nasce no board? | Centro da viewport, com anti-colisão | aberta |
-| D-06 | #2 | Agente/modelo por sessão; o que acontece se o runtime estiver ausente? | Seleção por sessão; erro no diálogo com retry | aberta |
-| D-07 | #3 | Onde ficam as Configurações? | Ícone no rodapé da rail, junto ao workspace local | aberta |
-| D-08 | #3 | Exportar/importar dados locais entram no MVP? | Sim (backup/reset) | aberta |
-| D-09 | #3 | Validar modo escuro em todos os componentes antes de remover “proposto” do DS? | Sim, com tabela de contraste | aberta |
-| D-10 | #4 | Taxonomia toast × banner × diálogo e duração do toast | Toast 6–8 s para não crítico; erro bloqueante em diálogo | aberta |
-| D-11 | #5 | Quais ações confirmam × desfazem (por toast)? | Diálogo para irreversível/exclusão; undo para unlink/remoções leves | aberta |
-| D-12 | #6 | Escopo da busca e formato da Memória | Busca full-text local (título+texto+tags); Memória como página da rail | aberta |
-| D-13 | #7 | Limites de título/tags e regras de wrap/line-clamp | Título com wrap (sem corte) e clamp só em prévias; tags com “+N” | aberta |
-| D-14 | #8 | Formato do kit de componentes | Novo `ui_kits/workspace/` interativo + README; `ui_kits/app` legado | aberta |
+| ID | Bloco | Pergunta | Recomendação | Status | Decisão registrada |
+|---|---|---|---|---|---|
+| D-01 | #1 | Workspace local único por dispositivo (nome editável) ou múltiplos workspaces locais? | Único no MVP | fechada · 19/12 | Workspace único por dispositivo; nome padrão “Workspace local”, editável no topo do onboarding e persistido em `localStorage` (`polv.workspaceName`); sem seletor de workspaces no MVP. |
+| D-02 | #1 | Onboarding em 1 tela com CTA + pular, com opção “carregar workspace de exemplo”? | Sim, 1 tela | fechada · 19/12 | 1 tela de boas-vindas: CTA principal “Criar meu primeiro board” + secundário “Carregar workspace de exemplo” + saída discreta “Pular por agora”. |
+| D-03 | #1 | Primeiro board nasce de template (canvas livre, Kanban, Lista) ou canvas vazio? | Escolha de template em 1 passo | fechada · 19/12 | Um passo no diálogo: nome pré-preenchido + rádio-cartões Canvas livre (padrão), Kanban e Lista de itens; criar em 2 cliques com o padrão. |
+| D-04 | #2 | Contexto escolhido na criação da sessão já fixa snapshot inicial? | Sim | fechada · 19/12 | Ao criar a sessão, as versões atuais de cada item do contexto são gravadas em `snapshot` (mesmo vazio). O primeiro envio usa esse snapshot; mudanças posteriores acionam “fonte mudou”. |
+| D-05 | #2 | Onde o node `session` nasce no board? | Centro da viewport, com anti-colisão | fechada · 19/12 | Centro da viewport convertido em coordenadas do mundo do board/fase; se colidir (margem 16 px), testa anéis de 32 px e usa `findSpot` como fallback, limitado ao board/fase. Node selecionado e sessão aberta em foco. |
+| D-06 | #2 | Agente/modelo por sessão; o que acontece se o runtime estiver ausente? | Seleção por sessão; erro no diálogo com retry | fechada · 19/12 | Runtime + modelo escolhidos por sessão (OpenCode disponível; Claude Code e Codex simulam ausência). Disponibilidade por extenso (“disponível”/“não encontrado”). Criar com runtime ausente mantém o diálogo, mostra erro inline com Tentar de novo (foco no retry); o retry reconsulta e, quando encontra, atualiza o status e foca “Criar sessão”. |
+| D-07 | #3 | Onde ficam as Configurações? | Ícone no rodapé da rail, junto ao workspace local | fechada · 19/12 | Ícone de engrenagem no rodapé da rail, ao lado do workspace local (`aria-label="Configurações"`); abre página real `#settingsPage` com `aria-current="page"`; “Voltar ao workspace” devolve foco ao botão e preserva a vista. |
+| D-08 | #3 | Exportar/importar dados locais entram no MVP? | Sim (backup/reset) | fechada · 19/12 | Exportar gera `polv-workspace.json` (boards, nodes, edges, nome do workspace). Importar valida JSON (boards + nodes), substitui os dados e volta à visão global (ignora `theme` de backups antigos); arquivo inválido mantém os dados com erro inline. Resetar usa o diálogo de confirmação do bloco #5, limpa `polv.*` e reabre o onboarding. |
+| D-09 | #3 | Validar modo escuro em todos os componentes antes de remover “proposto” do DS? | Sim, com tabela de contraste | substituída · 19/12 (tema claro único) | Modo escuro descartado em 19/12/2026 por decisão de produto: o MVP usa **tema claro único (padrão)**. Configurações mostra “Claro (padrão)” estático, sem alternância; blocos `[data-theme="dark"]` e tokens `semantic.dark`/`components.node-dark` removidos de `colors_and_type.css`, `assets/tokens.css`, `assets/tokens.json`, previews, Identidade e kit; `system/kit.dark.html` e `system/tokens.dark.json` removidos; `color-scheme: light`; chave legada `polv.theme` limpa no carregamento. Tokens seguem em v0.4 (referência vigente, tema claro único). |
+| D-10 | #4 | Taxonomia toast × banner × diálogo e duração do toast | Toast 6–8 s para não crítico; erro bloqueante em diálogo | fechada · 19/12 | Toast 6,5 s (um por vez, `role=status`) para não crítico; banner persistente para offline/erro local com retry; diálogo para erro bloqueante com retry e fechamento seguro; skeleton só em carregamento inicial/busca; streaming com Cancelar/Tentar de novo. |
+| D-11 | #5 | Quais ações confirmam × desfazem (por toast)? | Diálogo para irreversível/exclusão; undo para unlink/remoções leves | fechada · 19/12 | Confirma (diálogo + foco inicial em Manter) para excluir node, excluir board e resetar dados locais. Desfaz (toast 7 s com Desfazer) para card/coluna do Kanban, item da Lista, critério, referência de Contexto, item de contexto da sessão/bandeja, documento/nota e conversa desvinculados da Task. Não precisa para filtro/seleção/marcação. Remoções nunca excluem o node. |
+| D-12 | #6 | Escopo da busca e formato da Memória | Busca full-text local (título+texto+tags); Memória como página da rail | fechada · 19/12 | Paleta `Ctrl/Cmd+K` (e `/`) com full-text local em título + texto + tags, normalização sem acento, filtros de tipo e board em interseção, até 5 recentes em `localStorage`, navegação ↑/↓/Enter/Esc e estados vazio/sem resultado/erro. Memória como página real da rail (não diálogo) com contextos reutilizáveis, sessões/snapshots, filtros (texto, board, só snapshot) e ações “Abrir” e “Nova sessão com contexto”. |
+| D-13 | #7 | Limites de título/tags e regras de wrap/line-clamp | Título com wrap (sem corte) e clamp só em prévias; tags com “+N” | fechada · 19/12 | Título até 120 caracteres com contador; wrap completo em foco/listas/cabeçalhos e clamp de 2 linhas só na prévia do canvas (texto integral em `title`/`aria-label`/foco). Tags até 12 por node, 24 caracteres, únicas; prévia 3 + “+N”, detalhe com todas. Listas/Kanban/documentos/conversas rolam em regiões próprias focáveis; números em `tabular-nums`/`Intl pt-BR`. |
+| D-14 | #8 | Formato do kit de componentes | Novo `ui_kits/workspace/` interativo + README; `ui_kits/app` legado | fechada · 19/12 | Kit vigente em `ui_kits/workspace/`: `index.html` interativo (9 seções: shell/rail, boards, controles, ferramentas/legenda, 9 nodes + arestas, foco + 8 telas de node, Sala, sobreposições, tokens) + `README.md` com inventário, anatomia, variantes, estados, tokens e acessibilidade. `ui_kits/app/` mantido como legado e sinalizado no README do app, SKILL, README do DS, índice e manifest. Tokens derivados de node ganharam bloco dark em `colors_and_type.css` (ordem corrigida: dark após `:root`) e `components.node-dark` em `tokens.json`. |
 
 ## Ondas e ordem
 
@@ -78,101 +78,115 @@
 
 ## Blocos detalhados
 
-### #1 · Primeira execução / onboarding — Onda 0 · ⬜
+### #1 · Primeira execução / onboarding — Onda 0 · ✅
 - **Escopo:** workspace vazio (sem boards), criação do primeiro board (canvas livre, Kanban, Lista ou exemplo), primeiro node, opção “carregar workspace de exemplo”.
-- **Decisões:** D-01, D-02, D-03.
+- **Decisões:** D-01, D-02, D-03 — fechadas em 19/12 (ver tabela acima).
 - **Entregáveis:**
-  - [ ] `preview/onboarding.html` no DS (estados zero → primeiro board → primeiro node)
-  - [ ] Seção “Primeira execução” no `DESIGN.md`
-  - [ ] Fluxo demonstrável no `Workspace.html` (próxima versão)
-  - [ ] `_ds_manifest.json`, `README.md` e `system/index.html` atualizados
-- **Pronto quando:** abre no estado zero com 1 CTA; cria board em ≤ 2 cliques; cria o primeiro node e ele aparece no canvas; exemplo carrega; teclado e 320 px ok.
-- **Progresso:** — · **Notas:** —
+  - [x] `preview/onboarding.html` no DS (estados zero → primeiro board → primeiro node), versão 5
+  - [x] Seção “Primeira execução” no `DESIGN.md` (decisões, tabela de estados, microcopy, acessibilidade)
+  - [x] Fluxo demonstrável no `Workspace.html` v13 (`?firstRun=1` força o onboarding; `?demo=1` abre o exemplo)
+  - [x] `_ds_manifest.json`, `README.md`, `system/index.html` e `SKILL.md` atualizados
+- **Pronto quando:** abre no estado zero com 1 CTA; cria board em ≤ 2 cliques; cria o primeiro node e ele aparece no canvas; exemplo carrega; teclado e 320 px ok. — **verificado:** 1 CTA focado ao abrir; “Criar meu primeiro board” → “Criar board” (2 cliques); “Criar primeira nota” cria nota selecionada e focada com toast/`aria-live`; “Carregar workspace de exemplo” abre os 3 boards; Tab/setas/Enter/Esc testados; 1440/390/320 sem overflow horizontal; auditoria do DS 0 erros / 0 avisos.
+- **Progresso:** ✅ concluído em 19/12/2026 · **Notas:** decisões D-01–D-03 registradas; o estado zero cobre workspace único com nome editável, diálogo de board em 1 passo, board vazio com CTA única, workspace vazio após “Pular por agora” e exemplo carregado. Evidências: `preview/onboarding.html` v5, `DESIGN.md › Primeira execução · onboarding (v13 · bloco #1)`, `Workspace.html` v13.
 
-### #4 · Estados de sistema — Onda 0 · ⬜
+### #4 · Estados de sistema — Onda 0 · ✅
 - **Escopo:** carregamento inicial (skeleton do canvas/rail), busca carregando, agente respondendo/streaming (cancelar + tentar de novo), erro local, erro de agente, offline (“dados locais continuam”), retry, vazio.
-- **Decisões:** D-10.
+- **Decisões:** D-10 — fechada em 19/12 (ver tabela acima).
 - **Entregáveis:**
-  - [ ] `preview/system-states.html` (matriz estado × componente)
-  - [ ] Seção “Estados de sistema” no `DESIGN.md` (anatomia + microcopy)
-  - [ ] Gatilhos de demonstração no `Workspace.html`
-- **Pronto quando:** matriz aprovada; todo estado tem ícone + texto; erro nunca só por cor; foco/teclado no retry; 320/1440.
-- **Progresso:** — · **Notas:** —
+  - [x] `preview/system-states.html` (matriz estado × componente), versão 1
+  - [x] Seção “Estados de sistema” no `DESIGN.md` (taxonomia, matriz, anatomia, microcopy e regras de foco/ARIA)
+  - [x] Gatilhos de demonstração no `Workspace.html` v14: botão **Estados do sistema** na rail (8 gatilhos), `?loading=1` para o skeleton inicial, banner offline também por eventos `online`/`offline`
+- **Pronto quando:** matriz aprovada; todo estado tem ícone + texto; erro nunca só por cor; foco/teclado no retry; 320/1440. — **verificado:** matriz e demos interativas em `preview/system-states.html` (busca carregando→resultados→vazio, offline/erro local com retry e foco no retry, streaming com Cancelar/Tentar de novo, diálogo bloqueante com foco inicial em Tentar de novo, toast 6,5 s, skeleton com `aria-busy`); no Workspace v14: erros inline na sessão/Sala, streaming com bolha parcial e cancelar, envio offline salva mensagem e mostra erro inline, retry volta a transmitir; 1440/390/320 sem overflow nem erros de console; auditoria do DS 0/0.
+- **Progresso:** ✅ concluído em 19/12/2026 · **Notas:** D-10 registrada (toast 6,5 s / banner persistente / diálogo bloqueante / skeleton só em carga inicial e busca); streaming atualiza só o texto da bolha (sem reconstruir o diálogo a cada tick) e o foco vai para Cancelar; abrir a demo em **Estados do sistema** na rail. Evidências: `preview/system-states.html` v1, `DESIGN.md › Estados de sistema (v14 · bloco #4)`, `Workspace.html` v14.
 
-### #7 · Formulário e conteúdo extremo — Onda 0 · ⬜
+### #7 · Formulário e conteúdo extremo — Onda 0 · ✅
 - **Escopo:** campos (default, hover, foco, preenchido, disabled, erro + mensagem, enviando, sucesso); validação inline + resumo; limites de título/tags; overflow: títulos 80–120 caracteres, 10+ tags (“+N”), listas 50+, kanban 20+ cards/coluna, documentos 10+ seções, 50+ mensagens, tokens/números grandes.
-- **Decisões:** D-13.
+- **Decisões:** D-13 — fechada em 19/12 (ver tabela acima).
 - **Entregáveis:**
-  - [ ] Regras de truncamento/wrap no `DESIGN.md`
-  - [ ] `preview/forms-extremes.html`
-  - [ ] Ajustes de CSS/estrutura no `Workspace.html`
-- **Pronto quando:** checklist de overflow sem clipping em 1440/390/320; todos os estados de campo visíveis; nenhum texto crítico escondido sem acesso.
-- **Progresso:** — · **Notas:** —
+  - [x] Regras de truncamento/wrap no `DESIGN.md` (tabela de estados de campo + checklist de overflow)
+  - [x] `preview/forms-extremes.html` (formulário interativo com validação/resumo/8 estados + checklist de extremos), versão 1
+  - [x] Ajustes de CSS/estrutura no `Workspace.html` v15: título da Nota e de containers em `textarea` autoexpansível (contador n/120, erro inline, commit bloqueado vazio), tags com “+N” (Nota de pesquisa com 7 tags → “+4”), `.listRows`/`.kanbanCols`/`.kanbanCards` com `tabindex=0` e rótulos, números de tokens em pt-BR/tabular
+- **Pronto quando:** checklist de overflow sem clipping em 1440/390/320; todos os estados de campo visíveis; nenhum texto crítico escondido sem acesso. — **verificado:** preview em 1440/390/320 sem rolagem horizontal da página nem erros de console; resumo de erros (2 itens, foco no resumo, âncora leva ao campo), 12 tags com limite/duplicata inline, prévia “3 + +9”, enviando (“Salvando…”, desabilitado, `aria-busy`) → sucesso em `role=status`; extremos: 50 itens, 66 cards (22×3), 12 seções, 52 mensagens, todos com rolagem interna real (scrollHeight > clientHeight) e regiões focáveis; no Workspace v15: título de 106 caracteres quebra em 2 linhas no foco (altura 58 px), contador 106/120, vazio bloqueia commit com erro inline e foco; tags “+4”; lista/Kanban com `tabindex=0`; 320/390 sem overflow.
+- **Progresso:** ✅ concluído em 19/12/2026 · **Notas:** D-13 registrada; o limite de 120 caracteres vale para títulos editáveis e o texto integral permanece acessível em todas as prévias. Evidências: `preview/forms-extremes.html` v1, `DESIGN.md › Formulário e conteúdo extremo (v15 · bloco #7)`, `Workspace.html` v15.
 
-### #5 · Exclusão + undo — Onda 1 · ⬜
+### #5 · Exclusão + undo — Onda 1 · ✅
 - **Escopo:** inventário de ações destrutivas (excluir node/board, remover coluna/card/item, desvincular doc/chat, remover critério/contexto, resetar dados locais) e matriz **confirma / desfaz / não precisa**; diálogo de confirmação (título, consequência, ação destrutiva, cancelar, foco inicial seguro e retorno de foco); toast de undo (6–8 s).
-- **Decisões:** D-11.
+- **Decisões:** D-11 — fechada em 19/12 (ver tabela acima).
 - **Entregáveis:**
-  - [ ] `preview/confirm-undo.html` (diálogo + toast com undo + matriz)
-  - [ ] Seção “Ações destrutivas e undo” no `DESIGN.md`
-  - [ ] Estrutura/classes no `Workspace.html`
-- **Pronto quando:** toda ação destrutiva classificada; undo funcional nas reversíveis; confirmação cobre irreversíveis; copy sem culpar.
-- **Progresso:** — · **Notas:** —
+  - [x] `preview/confirm-undo.html` (diálogo nativo interativo + toast com Desfazer 7 s e barra de tempo + matriz de 12 ações), versão 2
+  - [x] Seção “Ações destrutivas e undo” no `DESIGN.md` (decisão, matriz, anatomia, undo, copy sem culpar, acessibilidade)
+  - [x] Estrutura/classes e comportamento no `Workspace.html` v16: `.confirmDialog`/`openConfirmDialog` (foco inicial em Manter, Esc/backdrop, retorno de foco), `Excluir` no foco e na Sala, `Excluir board` na vista do board, `showUndoToast` 7 s, remoção de critério com botão próprio
+- **Pronto quando:** toda ação destrutiva classificada; undo funcional nas reversíveis; confirmação cobre irreversíveis; copy sem culpar. — **verificado:** preview em 1440/390/320 sem overflow nem erros de console; diálogo abre com foco em “Manter nota”, Esc/Manter fecham e devolvem foco ao botão de origem, “Excluir nota” remove a nota e atualiza status; toast de undo restaura a referência e expira em 7 s mantendo a remoção. No Workspace v16: excluir nota → confirmação com título/consequência, Esc devolve foco a `Excluir`, confirmar remove o node (24→23 nodes, sem undo); undo validado em item da Lista, card do Kanban, referência de Contexto, documento/critério/conversa da Task (todos restauram); excluir board “Checkout” confirma, remove o board (3→2) e volta à visão global; auditoria do DS 0/0.
+- **Progresso:** ✅ concluído em 19/12/2026 · **Notas:** D-11 registrada; undo usa toast de 7 s (`role=status`, botão Desfazer na ordem de Tab, sem roubar foco) e só há um undo pendente por vez; reset de dados locais será ligado ao mesmo diálogo no bloco #3. Evidências: `preview/confirm-undo.html` v2, `DESIGN.md › Ações destrutivas e undo (v16 · bloco #5)`, `Workspace.html` v16.
 
-### #6 · Busca e Memória reais — Onda 1 · ⬜
+### #6 · Busca e Memória reais — Onda 1 · ✅
 - **Escopo:** busca como paleta (`Ctrl+K`) com full-text em título/texto/tags, filtros por tipo/board, recentes, atalhos, estado vazio/sem resultado/erro; Memória de contextos como página real: contextos reutilizáveis, sessões e snapshots, filtros, ações (abrir node, nova sessão com contexto).
-- **Decisões:** D-12.
+- **Decisões:** D-12 — fechada em 19/12 (ver tabela acima).
 - **Entregáveis:**
-  - [ ] `preview/search-memory.html`
-  - [ ] Seção “Busca e Memória” no `DESIGN.md` (atalhos e estados)
-  - [ ] Tela real de Memória + busca ampliada no `Workspace.html`
-- **Pronto quando:** busca abre e leva ao node só pelo teclado; estados vazios/erro; memória navegável com filtros e ações.
-- **Progresso:** — · **Notas:** —
+  - [x] `preview/search-memory.html` (paleta interativa + página de Memória + tabela de atalhos/estados), versão 1
+  - [x] Seção “Busca e Memória” no `DESIGN.md` (decisão, paleta, atalhos, estados, página, acessibilidade)
+  - [x] Tela real de Memória + busca ampliada no `Workspace.html` v17: paleta `Ctrl/Cmd+K` com normalização NFD, filtros próprios de tipo/board, recentes em `localStorage`, trecho com `<mark>`, estados vazio/sem resultado/erro; Memória como `<main id="memoryPage">` com filtros e ações
+- **Pronto quando:** busca abre e leva ao node só pelo teclado; estados vazios/erro; memória navegável com filtros e ações. — **verificado:** preview em 1440/390/320 sem overflow nem erros; `Ctrl+K` foca o campo, “idempotencia” (sem acento) encontra “Modelo de idempotência” com trecho destacado, `↑/↓/Enter` abre, recentes registram/limpam, filtros tipo+board em interseção, vazio com “Limpar filtros”, erro com foco em “Tentar de novo”. No Workspace v17: `Ctrl+K` foca a paleta, `↑/↓/Enter` abre o node pelo teclado (diálogo fecha), `Esc` fecha a paleta mesmo em `input type=search`; recentes reaparecem ao reabrir; filtro tipo=Sessão reduz para 2; erro do demo recupera no retry; Memória abre pela rail (foco no h1, canvas oculto, `aria-current="page"`), filtro “checkout” → 3 linhas, “Só sessões com snapshot” → 1, board Roadmap → 2, limpar → 5; “Nova sessão com contexto” cria a sessão (24→25 nodes), fecha a Memória e abre a sessão; “Abrir contexto” mantém a Memória visível ao fechar; auditoria do DS 0/0.
+- **Progresso:** ✅ concluído em 19/12/2026 · **Notas:** D-12 registrada; a Memória agora é página real (o antigo diálogo foi removido); o atalho `Ctrl/Cmd+K` continua disponível em qualquer tela e a paleta também lista recentes quando vazia. Evidências: `preview/search-memory.html` v1, `DESIGN.md › Busca e Memória (v17 · bloco #6)`, `Workspace.html` v17.
 
-### #2 · Nova sessão — Onda 1 · ⬜
+### #2 · Nova sessão — Onda 1 · ✅
 - **Escopo:** fluxo pelo rail e pela seleção de nodes: destino (board/fase) → contexto (chips com remover) → agente/modelo (runtime local) → criar. O node `session` nasce no board com snapshot inicial e abre a tela da Sessão.
-- **Decisões:** D-04, D-05, D-06.
+- **Decisões:** D-04, D-05, D-06 — fechadas em 19/12 (ver tabela acima).
 - **Entregáveis:**
-  - [ ] `preview/new-session.html`
-  - [ ] Seção “Nova sessão” no `DESIGN.md`
-  - [ ] Diálogo/fluxo no `Workspace.html` (estados vazio, criando, erro/agente ausente)
-- **Pronto quando:** criar em ≤ 3 interações pelo rail; seleção pré-preenche contexto; erro/agente ausente tratado; node aparece no board certo e abre a sessão.
-- **Progresso:** — · **Notas:** —
+  - [x] `preview/new-session.html` (palco + wizard interativo: rail, seleção pré-preenchida, adicionar/remover contexto, erro de runtime + retry, criação com snapshot e anti-colisão), versão 3
+  - [x] Seção “Nova sessão” no `DESIGN.md` (decisões, fluxo em 3 passos, comportamento, acessibilidade)
+  - [x] Diálogo/fluxo no `Workspace.html` v18 (`openNewSessionDialog`/`submitNewSessionForm`/`createSessionFromWizard`): rail, seleção, Memória → passo 2; snapshot inicial; posicionamento no centro com anti-colisão; runtime ausente com retry
+- **Pronto quando:** criar em ≤ 3 interações pelo rail; seleção pré-preenche contexto; erro/agente ausente tratado; node aparece no board certo e abre a sessão. — **verificado:** preview em 1440/390/320 sem overflow nem erros; rail → passo 1 (foco no rádio de destino) → passo 2 (vazio → adicionar Contexto expande 2 fontes; remover; adicionar) → passo 3 (Claude Code “não encontrado” → erro inline com foco em “Tentar de novo” → retry marca disponível e foca “Criar sessão” → cria; nó aparece no palco sem sobrepor e com snapshot ativo); seleção pré-preenche 2 chips e título “Sessão · Pesquisa de checkout”. No Workspace v18: wizard pelo rail cria “Sessão · Teste do wizard” com Claude Code após retry, snapshot “Snapshot ativo · ≈ 960 tokens”, toast de criação, 0 sobreposições com outros nodes; seleção (2 nodes) pré-preenche 2 chips e título; destino “Roadmap · Fundação” cria em `phase:0` (sub-canvas) com snapshot vazio; Memória → “Nova sessão com contexto” abre no passo 2 com 2 chips e título do contexto e cria a sessão (24→25 nodes); 320 px sem overflow; auditoria do DS 0/0.
+- **Progresso:** ✅ concluído em 19/12/2026 · **Notas:** D-04–D-06 registradas; o antigo `createSessionFromSelection` deixou de ser usado pelos gatilhos (rail/seleção/Memória) e o fluxo único é o wizard de 3 passos. O snapshot inicial é fixado mesmo com contexto vazio. Evidências: `preview/new-session.html` v3, `DESIGN.md › Nova sessão (v18 · bloco #2)`, `Workspace.html` v18.
 
-### #3 · Configurações + modo escuro — Onda 2 · ⬜
-- **Escopo:** Configurações: tema (claro/escuro/sistema), idioma (pt-BR no MVP, i18n pronta), atalhos (lista), dados locais (exportar/importar, resetar com confirmação), versão/sobre. Validação do modo escuro em todos os componentes e previews (contraste AA, foco, estados sem cor exclusiva) e remoção do “proposto / requires validation” do DS só com evidência.
-- **Decisões:** D-07, D-08, D-09.
+### #3 · Configurações (tema claro único) — Onda 2 · ✅
+- **Escopo:** Configurações: aparência em tema claro único (padrão), idioma (pt-BR no MVP, i18n pronta), atalhos (lista), dados locais (exportar/importar, resetar com confirmação), versão/sobre. O modo escuro chegou a ser validado em 19/12/2026 e foi **descartado por decisão do usuário** no mesmo dia; os tokens e blocos dark saíram do DS, dos previews, do kit e do Workspace.
+- **Decisões:** D-07 e D-08 fechadas em 19/12; D-09 substituída (tema claro único — ver tabela acima).
 - **Entregáveis:**
-  - [ ] `preview/settings.html`
-  - [ ] Seção “Configurações” + tabela de contraste do dark no `DESIGN.md`
-  - [ ] Toggle de tema demonstrável no `Workspace.html`
-- **Pronto quando:** todos os componentes aprovados em dark; preferência persiste localmente; trocar tema não perde estado; 320 px.
-- **Progresso:** — · **Notas:** —
+  - [x] `preview/settings.html` v2: página de Configurações com tema claro único, amostra de componentes, dados locais interativos com exportar/importar/resetar, 12 atalhos e Sobre
+  - [x] Seção “Configurações (v20 · bloco #3 · tema claro único)” no `DESIGN.md` (D-07–D-09, página, validação do tema claro)
+  - [x] Página de Configurações no `Workspace.html` v20: engrenagem no rodapé da rail, Aparência estática “Claro (padrão)”, exportar/importar JSON (sem tema), reset com confirmação, atalhos e Sobre; `data-theme`/`polv.theme` removidos e legado limpo
+  - [x] DS v0.4 tema claro único: tokens/blocos dark removidos (CSS, JSON, Identidade, 9 previews, kit, sistem kit/tokens dark excluídos); `system/index.html`, `_ds_manifest.json`, `README.md` e `SKILL.md` atualizados
+- **Pronto quando:** tema claro único aplicado em tudo, sem alternância de tema; Configurações funcional; 320 px. — **verificado:** `preview/settings.html` v2 em 1440/390/320 sem overflow nem erros; sem rádios/tabela dark; amostra de componentes no claro; exportar/importar válido (JSON sem `theme`) e inválido (erro inline mantém dados); reset com foco inicial em “Manter dados”, Esc devolve foco e confirmação zera os dados. No `Workspace.html` v20: Configurações abre pelo ícone da rail (foco no h1, canvas/filtros ocultos), não há controles de tema, `data-theme` ausente e `color-scheme: light`; exportou `polv-workspace.json` (3 boards/24 nodes, sem tema), importou backup antigo com `theme:'dark'` ignorando-o (1 board/1 node, nome “Workspace importado”, `data-theme` continua ausente), recusou JSON inválido sem alterar dados, reset com confirmação reabriu o onboarding com `polv.*` vazio; `polv.theme` legado é limpo no carregamento; 320 px sem overflow; auditoria do DS 0/0.
+- **Progresso:** ✅ concluído em 19/12/2026 (atualizado para tema claro único) · **Notas:** D-07–D-09 registradas; D-09 substituída — dark descartado, tokens seguem em v0.4 como referência do tema claro. Evidências: `preview/settings.html` v2, `DESIGN.md › Configurações (v20 · bloco #3 · tema claro único)`, `Workspace.html` v20, `colors_and_type.css`, `assets/tokens.*`.
 
-### #8 · Kit de componentes do Workspace — paralelo · ⬜
+### #8 · Kit de componentes do Workspace — paralelo · ✅
 - **Escopo:** inventário (rail/shell, boards, filtros/selects/chips, toolbar/zoom, legenda, os 9 cards de node + arestas, diálogo de foco e as 8 telas de node, Sala da task, pickers, bandejas, toasts, menus) com anatomia, tokens, variantes e estados (incluindo #4, #5 e #7).
-- **Decisões:** D-14.
+- **Decisões:** D-14 — fechada em 19/12 (kit vigente em `ui_kits/workspace/`; `ui_kits/app/` legado).
 - **Entregáveis:**
-  - [ ] Inventário de componentes (primeiro passo ainda na Onda 0)
-  - [ ] `ui_kits/workspace/` (index + components + README) **ou** preview interativo equivalente
-  - [ ] Seção “Componentes do Workspace” no `DESIGN.md`
-  - [ ] `_ds_manifest.json` + `system/index.html` atualizados
-- **Pronto quando:** todos os componentes principais cobertos com variantes/estados; dev encontra cada componente a partir do `DESIGN.md`; auditoria 0/0.
-- **Progresso:** — · **Notas:** —
+  - [x] Inventário de componentes (11 grupos no `DESIGN.md › Componentes do Workspace` + inventário detalhado no `ui_kits/workspace/README.md`)
+  - [x] `ui_kits/workspace/index.html` (v2, interativo, tema claro único, 9 seções com âncoras e demos de select por teclado, legenda, toast 6,5 s e undo 7 s) + `ui_kits/workspace/README.md` (estrutura, uso, inventário, acessibilidade, notas)
+  - [x] Seção “Componentes do Workspace” no `DESIGN.md` (D-14, inventário, acessibilidade e validação do kit)
+  - [x] `_ds_manifest.json` (21 cards, card `ui_kits/workspace/index.html` no grupo UI kit; app marcado como legado) + `system/index.html` (v13) + `README.md` + `SKILL.md` atualizados
+- **Pronto quando:** todos os componentes principais cobertos com variantes/estados; dev encontra cada componente a partir do `DESIGN.md`; auditoria 0/0. — **verificado:** 12 nodes no catálogo (os 9 tipos + variantes de Task), 8 telas de node, Sala, 6 relações, picker/confirmação/bandeja/toasts/banners/menu/seleção, 9 seções; select próprio operado só por teclado (↑ ↓ Enter, foco devolvido, status anunciado), legenda alternando `aria-pressed`, toast exibido e undo acionado; 1440/390/320 px no tema claro sem overflow nem erros de console; dark removido do CSS e dos textos do kit. Auditoria do DS 0/0 (76 arquivos, 21 cards).
+- **Progresso:** ✅ concluído em 19/12/2026 (atualizado para tema claro único) · **Notas:** `ui_kits/workspace/index.html` v2; `ui_kits/workspace/README.md`; `DESIGN.md › Componentes do Workspace (v20 · bloco #8 · tema claro único)`; `ui_kits/app/README.md` marcado como legado.
 
 ---
 
 ## Definição de pronto do design do MVP
 
-- [ ] Os 8 blocos com seção correspondente no `DESIGN.md`
-- [ ] Previews novos renderizando em 1440/390/320 sem erro de console nem overflow
-- [ ] `Workspace.html` atualizado com os fluxos demonstráveis (primeiro uso, busca/memória, nova sessão, confirmação/undo, tema)
-- [ ] Auditoria do DS em 0 erros / 0 avisos
-- [ ] Revisão de acessibilidade (teclado, foco, contraste, alvos, texto alternativo)
-- [ ] Decisões D-01–D-14 resolvidas/registradas; modo escuro validado
+- [x] Os 8 blocos com seção correspondente no `DESIGN.md` — #1 Primeira execução, #4 Estados de sistema, #7 Formulário e conteúdo extremo, #5 Ações destrutivas e undo, #6 Busca e Memória, #2 Nova sessão, #3 Configurações (tema claro único), #8 Componentes do Workspace (verificado em 19/12/2026)
+- [x] Previews novos renderizando em 1440/390/320 sem erro de console nem overflow — 20 páginas (19 previews + kit) × 3 larguras sem overflow nem erros; suítes dedicadas de onboarding, estados, formulário, undo, busca/memória, nova sessão, configurações e kit passando; favicon adicionado aos 12 previews que causavam 404 de `/favicon.ico`
+- [x] `Workspace.html` atualizado com os fluxos demonstráveis (primeiro uso, busca/memória, nova sessão, confirmação/undo, configurações) — v23: onboarding, busca Ctrl+K + Memória, nova sessão em 3 passos, confirmação/undo 7 s, Configurações compactas com tema claro único, uso mínimo com ponto ideal na barra, exportar/importar/resetar e escala tipográfica reduzida
+- [x] Auditoria do DS em 0 erros / 0 avisos — `contexto.py ds-liquen --auditar`: 0 erros / 0 avisos (v0.4 tema claro único, 76 arquivos, 21 cards, 19 previews)
+- [x] Revisão de acessibilidade (teclado, foco, contraste, alvos, texto alternativo) — foco visível 2 px + offset, seletores/listbox e paleta operáveis por teclado com foco devolvido, diálogos com foco inicial em Manter e Esc, estados com ícone + texto + cor, alvos ≥ 36 px (44 padrão), contraste no tema claro (ameixa/creme 13,80:1; foco/creme 5,33:1), `prefers-reduced-motion` respeitado, SVGs decorativos com `aria-hidden` e rótulos acessíveis
+- [x] Decisões D-01–D-14 resolvidas/registradas; tema claro único — D-01–D-14 fechadas em 19/12/2026; D-09 substituída: modo escuro descartado em 19/12/2026 e tema claro único (padrão) aplicado no DS, previews, kit e Workspace v23
 
 ## Registro de atividade
 
 | Data | Sessão / resumo | Blocos | Evidências | Próximo passo |
 |---|---|---|---|---|
 | 19/12/2026 | Plano criado a partir do diagnóstico de design (DS v0.3, Workspace v12). Nenhum bloco iniciado. | — | `DESIGN-PLAN.md` (este arquivo) | Iniciar Onda 0 pelo bloco #1; resolver D-01–D-03, D-10 e D-13 antes de desenhar. |
+| 19/12/2026 | Onda 0 · bloco #1 concluído: D-01–D-03 fechadas; preview interativo de primeira execução (5 estados); `Workspace.html` v13 com onboarding (estado zero → board em 1 passo → primeiro node, workspace vazio e exemplo); DS com seção, manifesto, README, índice e SKILL atualizados; auditoria 0/0. | #1 | `preview/onboarding.html` (v5); `DESIGN.md › Primeira execução`; `Workspace.html` v13; `_ds_manifest.json`; `README.md`; `system/index.html` | Bloco #4 (estados de sistema — resolver D-10) e bloco #7 (formulário e conteúdo extremo — resolver D-13) |
+| 19/12/2026 | Onda 0 · bloco #4 concluído: D-10 fechada (toast 6,5 s, banner persistente, diálogo bloqueante, skeleton restrito); `preview/system-states.html` (matriz + demos interativas); `Workspace.html` v14 com skeleton inicial, busca carregando/vazia, banners offline/erro local, streaming com Cancelar/Tentar de novo em sessão e Sala, diálogo bloqueante e painel de gatilhos na rail; auditoria 0/0. | #4 | `preview/system-states.html` (v1); `DESIGN.md › Estados de sistema`; `Workspace.html` v14; `_ds_manifest.json`; `README.md`; `system/index.html` | Bloco #7 (formulário e conteúdo extremo — resolver D-13) |
+| 19/12/2026 | Onda 0 · bloco #7 concluído: D-13 fechada (título 120 com wrap e clamp só em prévia; tags 3 + “+N”; rolagem interna focável; números tabulares); `preview/forms-extremes.html` com formulário interativo (8 estados, resumo de erros, enviando/sucesso) e checklist de extremos; `Workspace.html` v15 com título da Nota/containers em textarea autoexpansível, contador, erro inline e commit bloqueado, tags “+N”, regiões list/kanban focáveis e tokens em pt-BR; auditoria 0/0. **Onda 0 concluída.** | #7 | `preview/forms-extremes.html` (v1); `DESIGN.md › Formulário e conteúdo extremo`; `Workspace.html` v15; `_ds_manifest.json`; `README.md`; `system/index.html` | Onda 1: bloco #5 (exclusão + undo — resolver D-11), bloco #6 (busca e memória — resolver D-12), bloco #2 (nova sessão — resolver D-04–D-06) e inventário do #8 |
+| 19/12/2026 | Onda 1 · bloco #5 concluído: D-11 fechada (confirmação para excluir node/board/reset; undo 7 s para oito remoções reversíveis; não precisa para filtros/seleção); `preview/confirm-undo.html` v2 (diálogo nativo, toast com Desfazer e barra de 7 s, matriz de 12 ações); `Workspace.html` v16 com confirmação de exclusão de node/board, undo funcional em card/coluna/lista/contexto/sessão/bandeja/critério/chat/doc, `Excluir` no foco/Sala e `Excluir board` na vista do board; auditoria 0/0. | #5 | `preview/confirm-undo.html` (v2); `DESIGN.md › Ações destrutivas e undo`; `Workspace.html` v16; `_ds_manifest.json`; `README.md`; `system/index.html` | Bloco #6 (busca e memória — resolver D-12) e bloco #2 (nova sessão — resolver D-04–D-06), além do inventário do #8 |
+| 19/12/2026 | Onda 1 · bloco #6 concluído: D-12 fechada (paleta Ctrl+K full-text em título+texto+tags, filtros tipo/board, 5 recentes, teclado/estados; Memória como página real com filtros e ações); `preview/search-memory.html` v1 (paleta + página + atalhos/estados); `Workspace.html` v17 com paleta ampliada, recentes, erro/vazio, trecho destacado e `search-error` no demo de estados, Memória em `<main id="memoryPage">` com board/snapshot/texto e “Nova sessão com contexto”; auditoria 0/0. | #6 | `preview/search-memory.html` (v1); `DESIGN.md › Busca e Memória`; `Workspace.html` v17; `_ds_manifest.json`; `README.md`; `system/index.html` | Bloco #2 (nova sessão — resolver D-04–D-06) e inventário do #8 |
+| 19/12/2026 | Onda 1 · bloco #2 concluído: D-04 (snapshot inicial na criação), D-05 (centro da viewport com anti-colisão) e D-06 (agente/modelo por sessão, runtime ausente com erro inline + retry) fechadas; `preview/new-session.html` v3 (palco + wizard interativo); `Workspace.html` v18 com wizard de 3 passos pelo rail, seleção e Memória, criação no board/fase com snapshot e posicionamento; auditoria 0/0. **Onda 1 concluída.** | #2 | `preview/new-session.html` (v3); `DESIGN.md › Nova sessão`; `Workspace.html` v18; `_ds_manifest.json`; `README.md`; `system/index.html` | Onda 2: bloco #3 (configurações + modo escuro — resolver D-07–D-09) e consolidação do #8 (kit do Workspace) |
+| 19/12/2026 | Onda 2 · bloco #3 concluído: D-07 (Configurações na rail), D-08 (exportar/importar/resetar com confirmação) e D-09 (modo escuro validado com tabela AA) fechadas; `preview/settings.html` v1; `Workspace.html` v19 com página de Configurações, tema claro/escuro/sistema persistido, dados locais e atalhos; DS promovido a **v0.4**, tokens/CSS/previews sem “proposto / requires validation”, contraste medido (texto ≥ 8,5:1; foco 7,18:1); auditoria 0/0. | #3 | `preview/settings.html` (v1); `DESIGN.md › Configurações e modo escuro`; `Workspace.html` v19; `assets/tokens.css`; `colors_and_type.css`; `README.md`; `_ds_manifest.json`; `system/index.html` | Bloco #8 (inventário + `ui_kits/workspace/` + seção no `DESIGN.md`) e revisão final do plano |
+| 19/12/2026 | Onda 2 · bloco #8 concluído (paralelo): D-14 fechada (kit vigente em `ui_kits/workspace/`; `ui_kits/app` legado); `ui_kits/workspace/index.html` v1 com 9 seções interativas (shell/rail, boards, filtros/selects/chips, ferramentas/legenda, 9 nodes + arestas, foco + 8 telas, Sala, sobreposições, tokens) e `README.md` com inventário, anatomia, estados e acessibilidade; `DESIGN.md › Componentes do Workspace`; tokens derivados de node no dark em `colors_and_type.css` (ordem corrigida) e `tokens.json`; Nota/prévia com tinta ameixa no dark do kit; manifest 21 cards (workspace + app legado), índice v12, README e SKILL; auditoria 0/0 (78 arquivos). | #8 | `ui_kits/workspace/index.html` (v1); `ui_kits/workspace/README.md`; `DESIGN.md › Componentes do Workspace`; `colors_and_type.css`; `assets/tokens.json`; `_ds_manifest.json`; `system/index.html`; `README.md`; `SKILL.md` | Revisão final do plano e Definição de pronto |
+| 19/12/2026 | Revisão final concluída: 8/8 blocos ✅, D-01–D-14 fechadas, Definição de pronto marcada. Regressão: 14 suítes Playwright (onboarding, workspace, sys, sys-preview, forms, forms-preview, undo, confirm-preview, search, search-preview, new-session, new-session-preview, settings, settings-preview) + kit passando; `test-search` alinhado ao wizard v19 da Memória; varredura de 20 páginas × 1440/390/320 sem overflow nem erros de console; favicon nos 12 previews que davam 404; auditoria do DS 0/0 (v0.4, 78 arquivos, 19 previews, 21 cards). **Plano fechado.** | #1–#8 | `DESIGN-PLAN.md`; `Workspace.html` v19; `ds-liquen` v0.4; `ui_kits/workspace/`; `preview/*` | Handoff de design concluído |
+| 19/12/2026 | Tema claro único (padrão): modo escuro descartado por decisão do usuário. `Workspace.html` v20 sem `data-theme`/`polv.theme`/alternância — Configurações mostra “Claro (padrão)” estático, exportar sem tema, importar ignora `theme` de backups antigos e `polv.theme` legado é limpo; `preview/settings.html` v2 só claro; kit `ui_kits/workspace/index.html` v2 e README sem dark; blocos `[data-theme="dark"]`, `semantic.dark` e `components.node-dark` removidos de `colors_and_type.css`, `assets/tokens.css`, `assets/tokens.json`, `Identidade-03.html` e 9 previews; `system/kit.dark.html` e `system/tokens.dark.json` excluídos; `DESIGN.md › Configurações (v20 · bloco #3 · tema claro único)` e `Componentes do Workspace (v20)` atualizados; `README.md`, `SKILL.md`, `_ds_manifest.json`, `system/index.html` v13; DS v0.4 com 76 arquivos, 21 cards, auditoria 0/0. | #3, #8 | `Workspace.html` v20; `preview/settings.html` v2; `ui_kits/workspace/index.html` v2; `colors_and_type.css`; `assets/tokens.*`; `DESIGN.md`; `README.md`; `_ds_manifest.json`; `system/index.html` | Plano fechado em tema claro único |
+| 19/12/2026 | Redesenho de Configurações no Workspace v21 (índice + folha única, mantém D-07–D-09): coluna lateral fixa com título, “Voltar ao workspace”, índice das cinco seções com resumo vivo e nota local; folha branca única com as seções separadas por divisórias. Índice navegável por teclado (`aria-current="location"`, rolagem suave ou imediata em reduced motion, foco no `h2`, faixa horizontal rolável abaixo de 1360 px), `#setStatus` vira faixa fixa `.ok/.err` sem reservar altura. Integrações com linhas de harness em grade e painel de uso (trilho de 12 px, projeção sólida `--lq-focus` com separador, eixo 0–10 mi, legenda em valores absolutos, três fatos em colunas); Dados locais com bloco de reset tingido e botão contornado; atalhos com teclas à esquerda; Sobre em colofão; `h1`/`h2` focados sem anel; retorno de foco ao botão visível no mobile. `preview/settings.html` v3, `DESIGN.md`, `README.md` e `_ds_manifest.json` atualizados; auditoria do DS 0/0; verificado em 1440/1360/1280/1024/768/640/390/320 px sem overflow nem erros; fluxo de exportar/importar/resetar/verificar e teclado testado (58/58). | #3 | `Workspace.html` v21; `preview/settings.html` v3; `DESIGN.md › Configurações`; `README.md`; `_ds_manifest.json` | Handoff atualizado com Configurações v21 |
+| 19/12/2026 | Ajuste de escala e simplicidade (Workspace v22 · Configurações v4): escala tipográfica global reduzida (display 48, editorial 36, h1 22, h2 18, h3 16, body 15, ui 13 px; hero do onboarding 28–40 px) nos tokens do Workspace e do DS (`assets/tokens.css`, `colors_and_type.css`, `assets/tokens.json`), com a escala mínima dos nodes preservada. Configurações mais compacta e minimalista: índice só com rótulos (sem resumos), coluna lateral de 172 px, folha com padding 24/28 px e raio 12, status inline sem pílulas, uso do OpenCode reduzido ao mínimo (`5,40 mi de 8,00 mi usados`, barra de 8 px em escala 0–limite, veredito e uma frase de consequência com data; média diária/projeção/ritmo/legenda removidos da interface), descrições mais curtas e rodapé de integrações enxuto. `DESIGN.md › Tipografia` e `› Configurações (v22)` atualizados; README e manifesto alinhados; auditoria do DS 0/0; verificado em 1440/1360/1280/1180/1024/768/640/390/320 px sem overflow nem erros; 62/62 checagens de fluxo e teclado. | #3 | `Workspace.html` v22; `preview/settings.html` v4; `assets/tokens.*`; `colors_and_type.css`; `DESIGN.md`; `README.md`; `_ds_manifest.json` | Handoff atualizado com escala compacta e Configurações minimalistas |
+| 19/12/2026 | Ponto ideal na barra de uso (Workspace v23 · preview v5): a barra de 8 px do OpenCode ganha marcador pontilhado de 2 px no ponto ideal do ciclo (ritmo esperado = limite × dias decorridos ÷ dias do ciclo; 61% = 4,90 mi no exemplo) e legenda de uma linha “Ponto ideal hoje · 4,90 mi”; `aria-label` da barra inclui o ponto ideal. O restante do painel permanece mínimo (5,40 mi de 8,00 mi usados, veredito inline e frase de consequência). `DESIGN.md › Configurações (v23)` documenta o ajuste; `README.md` e `_ds_manifest.json` alinhados; auditoria do DS 0/0; verificado em 1440/1360/1280/1180/1024/768/640/390/320 px sem overflow nem erros; 64/64 checagens. | #3 | `Workspace.html` v23; `preview/settings.html` v5; `DESIGN.md`; `README.md`; `_ds_manifest.json` | Handoff atualizado com ponto ideal na barra |

@@ -1,5 +1,11 @@
 # Plano — Polv (rename + design + Sala da Task + novos nodes)
 
+> **Nota (19/12/2026):** este documento registra o plano executado de rename,
+> design e containers Kanban/Lista. O plano de desenvolvimento aprovado da Polv
+> (stack Tauri 2 + React/TypeScript + Rust/SQLite) está em
+> `.specs/features/workspace-mvp/plan.md`; a avaliação do Rune ficou em
+> `DEV-PLAN.md` (substituído).
+
 Status: **executado em 17/12/2026**.
 Decisões acordadas em 17/12/2026 e aplicadas na branch `polv`.
 
