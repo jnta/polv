@@ -31,3 +31,4 @@ command!(workspace_update_node);
 command!(workspace_create_edge);
 command!(workspace_delete_edge);
 command!(workspace_create_context);
+command!(workspace_move_deliverable);

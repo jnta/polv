@@ -98,6 +98,7 @@ export interface WorkspaceStore {
   closeConfirm: () => void;
   setPendingFocusNode: (id: string | null) => void;
   patchSnapshot: (snapshot: WorkspaceSnapshot) => void;
+  moveDeliverable: (nodeId: string, phaseId: string) => Promise<void>;
   firstNote: (boardId: string) => Promise<string>;
 }
 
@@ -249,6 +250,14 @@ export const useWorkspace = create<WorkspaceStore>((set, get) => ({
       pendingFocusNode: res.nodeId,
     });
     return res.nodeId;
+  },
+
+  moveDeliverable: async (nodeId, phaseId) => {
+    const snapshot = await invoke<WorkspaceSnapshot>("workspace_move_deliverable", {
+      nodeId,
+      phaseId,
+    });
+    set({ snapshot });
   },
 
   firstNote: async (boardId) => {

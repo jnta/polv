@@ -743,6 +743,56 @@ pub fn update_node(
     Ok(())
 }
 
+pub fn move_deliverable(
+    snapshot: &mut WorkspaceSnapshot,
+    node_id: &str,
+    phase_id: &str,
+) -> CoreResult<()> {
+    let phase_exists = snapshot
+        .boards
+        .values()
+        .any(|b| b.phases.iter().any(|p| p.id == phase_id));
+    if !phase_exists {
+        return Err(CoreError::NotFound(format!("fase {phase_id}")));
+    }
+    let Some(node) = snapshot.node_mut(node_id) else {
+        return Err(CoreError::NotFound(format!("node {node_id}")));
+    };
+    if node.kind != "task" {
+        return Err(CoreError::Invalid(
+            "Somente Tasks podem ser entregáveis de uma fase.".into(),
+        ));
+    }
+    let old_scope = node.scope();
+    node.board = "phase".into();
+    node.phase = Some(phase_id.to_string());
+    let other_scopes: Vec<(String, String)> = snapshot
+        .nodes
+        .iter()
+        .filter(|n| n.id != node_id)
+        .map(|n| (n.id.clone(), n.scope()))
+        .collect();
+    snapshot.edges.retain_mut(|e| {
+        if e.from != node_id && e.to != node_id {
+            return true;
+        }
+        if e.scope == old_scope || e.scope == phase_id {
+            let other = if e.from == node_id { &e.to } else { &e.from };
+            let other_scope = other_scopes
+                .iter()
+                .find(|(id, _)| id == other)
+                .map(|(_, s)| s.as_str());
+            if other_scope == Some(phase_id) {
+                e.scope = phase_id.to_string();
+                return true;
+            }
+            return false;
+        }
+        true
+    });
+    Ok(())
+}
+
 pub fn create_edge(
     snapshot: &mut WorkspaceSnapshot,
     from: &str,

@@ -268,6 +268,15 @@ pub fn dispatch(db_path: &Path, command: &str, args: Value) -> Result<Value, Api
             })?;
             Ok(serde_json::to_value(snap).map_err(|e| ApiError::new("json", e.to_string()))?)
         }
+        "workspace_move_deliverable" => {
+            let node_id = args.get("nodeId").and_then(|v| v.as_str()).unwrap_or("");
+            let phase_id = args.get("phaseId").and_then(|v| v.as_str()).unwrap_or("");
+            let snap = update_snapshot(db_path, |s| {
+                polv_core::move_deliverable(s, node_id, phase_id)?;
+                Ok(())
+            })?;
+            Ok(serde_json::to_value(snap).map_err(|e| ApiError::new("json", e.to_string()))?)
+        }
         "workspace_create_context" => {
             let ids: Vec<String> = args
                 .get("ids")
@@ -316,6 +325,7 @@ pub fn run() {
             commands::workspace_create_edge,
             commands::workspace_delete_edge,
             commands::workspace_create_context,
+            commands::workspace_move_deliverable,
         ])
         .run(tauri::generate_context!())
         .expect("erro ao iniciar Polv");

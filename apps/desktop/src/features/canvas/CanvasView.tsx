@@ -127,6 +127,7 @@ function BoardCanvasInner() {
   const moveNodes = useWorkspace((s) => s.moveNodes);
   const createNode = useWorkspace((s) => s.createNode);
   const createContextFromSelection = useWorkspace((s) => s.createContextFromSelection);
+  const moveDeliverable = useWorkspace((s) => s.moveDeliverable);
   const deleteBoard = useWorkspace((s) => s.deleteBoard);
   const openConfirm = useWorkspace((s) => s.openConfirm);
   const firstNote = useWorkspace((s) => s.firstNote);
@@ -271,6 +272,18 @@ function BoardCanvasInner() {
     [boards, snapshot.nodes, createNode, showToast],
   );
 
+  const handleMoveDeliverable = useCallback(
+    async (nodeId: string, phaseId: string) => {
+      try {
+        await moveDeliverable(nodeId, phaseId);
+        showToast("Entregável movido de fase.");
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : t("error.generic"));
+      }
+    },
+    [moveDeliverable, showToast],
+  );
+
   const selectedNodes = useMemo(
     () => selected.map((id) => lookup[id]).filter((n): n is PolvNode => Boolean(n)),
     [selected, lookup],
@@ -325,6 +338,7 @@ function BoardCanvasInner() {
             onDeleteBoard: handleDeleteBoard,
             onOpenPhase: handleOpenPhase,
             onAddDeliverable: (pid) => void handleAddDeliverable(pid),
+            onMoveDeliverable: (nid, pid) => void handleMoveDeliverable(nid, pid),
           };
           flow.push({
             id: `board-${board.id}`,
@@ -386,6 +400,7 @@ function BoardCanvasInner() {
           onDeleteBoard: handleDeleteBoard,
           onOpenPhase: handleOpenPhase,
           onAddDeliverable: (pid) => void handleAddDeliverable(pid),
+          onMoveDeliverable: (nid, pid) => void handleMoveDeliverable(nid, pid),
         };
         flow.push({
           id: `board-${activeBoard.id}`,
@@ -483,6 +498,7 @@ function BoardCanvasInner() {
     handleDeleteBoard,
     handleOpenPhase,
     handleAddDeliverable,
+    handleMoveDeliverable,
   ]);
 
   useEffect(() => {

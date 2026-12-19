@@ -1065,3 +1065,11 @@ button.polvCheckbox.checked {
   background: var(--lq-surface) !important;
   border: 1.5px solid var(--lq-focus) !important;
 }
+
+.polvRoadmapPhase .phaseTask {
+  cursor: grab;
+}
+
+.polvRoadmapPhase .phaseTask:active {
+  cursor: grabbing;
+}

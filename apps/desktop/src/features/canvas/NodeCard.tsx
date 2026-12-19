@@ -43,6 +43,7 @@ export type RoadmapNodeData = {
   onDeleteBoard: (id: string) => void;
   onOpenPhase: (phaseId: string) => void;
   onAddDeliverable: (phaseId: string) => void;
+  onMoveDeliverable: (nodeId: string, phaseId: string) => void;
 };
 
 export type PhaseNodeData = {
@@ -446,8 +447,15 @@ export function BoardNodeView({ data }: NodeProps) {
 }
 
 export function RoadmapBoardNodeView({ data }: NodeProps) {
-  const { board, nodes, onOpenBoard, onDeleteBoard, onOpenPhase, onAddDeliverable } =
-    data as unknown as RoadmapNodeData;
+  const {
+    board,
+    nodes,
+    onOpenBoard,
+    onDeleteBoard,
+    onOpenPhase,
+    onAddDeliverable,
+    onMoveDeliverable,
+  } = data as unknown as RoadmapNodeData;
   const phases = board.phases ?? [];
   return (
     <div className="polvBoardFrame" style={{ width: "100%", height: "100%" }}>
@@ -502,7 +510,21 @@ export function RoadmapBoardNodeView({ data }: NodeProps) {
           const blocked = tasks.filter((n) => n.impediment).length;
           const notes = phaseNodes.filter((n) => n.type === "note");
           return (
-            <section className="polvRoadmapPhase" key={phase.id} aria-label={phase.name}>
+            <section
+              className="polvRoadmapPhase"
+              key={phase.id}
+              aria-label={phase.name}
+              onDragOver={(e) => {
+                if (e.dataTransfer.types.includes("application/x-polv-task")) e.preventDefault();
+              }}
+              onDrop={(e) => {
+                const nodeId = e.dataTransfer.getData("application/x-polv-task");
+                if (nodeId) {
+                  e.preventDefault();
+                  onMoveDeliverable(nodeId, phase.id);
+                }
+              }}
+            >
               <div className="phaseLabel">{phase.label}</div>
               <div className="phaseName">{phase.name}</div>
               <div className="phaseGoal">{phase.goal}</div>
@@ -515,7 +537,15 @@ export function RoadmapBoardNodeView({ data }: NodeProps) {
               </div>
               <div className="phaseTasks">
                 {tasks.slice(0, 4).map((task) => (
-                  <div className="phaseTask" key={task.id}>
+                  <div
+                    className="phaseTask"
+                    key={task.id}
+                    draggable
+                    onDragStart={(e) => {
+                      e.dataTransfer.setData("application/x-polv-task", task.id);
+                      e.dataTransfer.effectAllowed = "move";
+                    }}
+                  >
                     <span className="phaseTaskTitle">{task.title}</span>
                     <span className={`phaseTaskState state-${task.state ?? "plan"}`}>
                       {TASK_STATE_LABEL[task.state ?? "plan"]}

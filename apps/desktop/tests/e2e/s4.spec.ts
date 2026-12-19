@@ -93,7 +93,9 @@ test("S4 kanban and list focus interactions, undo and local checkbox", async ({
 
   await page.getByRole("button", { name: "Expandir quadro Kanban: Fluxo de entregas" }).click();
   const dialog = page.getByRole("dialog");
-  await expect(dialog.getByRole("textbox", { name: "Título do quadro" })).toHaveValue("Fluxo de entregas");
+  await expect(dialog.getByRole("textbox", { name: "Título do quadro" })).toHaveValue(
+    "Fluxo de entregas",
+  );
   await dialog.getByRole("button", { name: "+ Nova coluna" }).click();
   const prompt = page.getByRole("dialog");
   await prompt.getByLabel("Nome da coluna").fill("Validação");
@@ -107,7 +109,9 @@ test("S4 kanban and list focus interactions, undo and local checkbox", async ({
     dialog.getByRole("button", { name: "Remover Pesquisa de checkout do quadro", exact: true }),
   ).toBeVisible();
 
-  await dialog.getByRole("button", { name: "Remover Pesquisa de checkout do quadro", exact: true }).click();
+  await dialog
+    .getByRole("button", { name: "Remover Pesquisa de checkout do quadro", exact: true })
+    .click();
   await expect(
     page.getByText("Card “Pesquisa de checkout” removido do quadro. O node permanece no board."),
   ).toBeVisible();
@@ -129,7 +133,9 @@ test("S4 kanban and list focus interactions, undo and local checkbox", async ({
   );
   await page.getByRole("button", { name: "Expandir lista: Checklist de revisão" }).click();
   const listDialog = page.getByRole("dialog");
-  await expect(listDialog.getByRole("textbox", { name: "Título da lista" })).toHaveValue("Checklist de revisão");
+  await expect(listDialog.getByRole("textbox", { name: "Título da lista" })).toHaveValue(
+    "Checklist de revisão",
+  );
   await listDialog.getByRole("checkbox", { name: /Resumo do pedido com frete/ }).click();
   const afterTask = (await loadData(request)).nodes.find(
     (n: { id: string }) => n.id === "task-resumo",
