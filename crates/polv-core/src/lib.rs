@@ -812,7 +812,15 @@ pub fn create_context_from_selection(
         .filter_map(|id| snapshot.node(id))
         .map(|n| n.tokens)
         .sum();
-    let board = if scope == "phase" { "phase" } else { scope };
+    let is_phase = snapshot
+        .boards
+        .values()
+        .any(|b| b.phases.iter().any(|p| p.id == scope));
+    let (board, phase) = if is_phase || scope == "phase" {
+        ("phase", Some(scope))
+    } else {
+        (scope, None)
+    };
     let title_base = snapshot
         .node(&valid[0])
         .map(|n| n.title.clone())
@@ -821,7 +829,7 @@ pub fn create_context_from_selection(
         .chars()
         .take(120)
         .collect();
-    let mut node = Node::new("context", board, None, &title, [x, y, 240.0, 195.0]);
+    let mut node = Node::new("context", board, phase, &title, [x, y, 240.0, 195.0]);
     node.extra.insert("refs".into(), json!(valid));
     node.tokens = tokens;
     node.tags = vec!["contexto".into()];
@@ -890,5 +898,108 @@ mod tests {
         assert_eq!(s.workspace_name, "Importado");
         assert_eq!(s.boards.len(), 1);
         assert!(import_workspace(&json!({"boards": [], "nodes": []})).is_err());
+    }
+
+    #[test]
+    fn update_node_validates_title_tags_and_version() {
+        let mut s = example_snapshot();
+        assert!(update_node(&mut s, "note-research", &json!({"title": "  "}), true).is_err());
+        let long_title = "x".repeat(121);
+        assert!(update_node(&mut s, "note-research", &json!({"title": long_title}), true).is_err());
+        let before = s.node("note-research").unwrap().version;
+        update_node(
+            &mut s,
+            "note-research",
+            &json!({"title": "Novo título", "text": "novo"}),
+            true,
+        )
+        .unwrap();
+        let n = s.node("note-research").unwrap();
+        assert_eq!(n.title, "Novo título");
+        assert_eq!(n.version, before + 1);
+        let tags: Vec<String> = (0..13).map(|i| format!("tag{i}")).collect();
+        assert!(update_node(&mut s, "note-research", &json!({"tags": tags}), true).is_err());
+        let dup = vec!["A".to_string(), "a".to_string()];
+        update_node(&mut s, "note-research", &json!({"tags": dup}), false).unwrap();
+        assert_eq!(s.node("note-research").unwrap().tags, vec!["A".to_string()]);
+    }
+
+    #[test]
+    fn delete_node_cleans_edges_refs_and_list_links() {
+        let mut s = example_snapshot();
+        delete_node(&mut s, "doc-prd").unwrap();
+        assert!(s.node("doc-prd").is_none());
+        assert!(s
+            .node("ctx-checkout")
+            .unwrap()
+            .extra
+            .get("refs")
+            .and_then(|v| v.as_array())
+            .unwrap()
+            .iter()
+            .all(|v| v.as_str() != Some("doc-prd")));
+        assert!(s
+            .edges
+            .iter()
+            .all(|e| e.from != "doc-prd" && e.to != "doc-prd"));
+        let list = s.node("list-revisao").unwrap();
+        let items = list.extra.get("items").and_then(|v| v.as_array()).unwrap();
+        let item = items
+            .iter()
+            .find(|i| i.get("text").and_then(|v| v.as_str()) == Some("PRD · Checkout em uma etapa"))
+            .unwrap();
+        assert!(item.get("nodeId").map(|v| v.is_null()).unwrap_or(false));
+        assert_eq!(item.get("checked").and_then(|v| v.as_bool()), Some(true));
+        assert_eq!(items.len(), 4);
+    }
+
+    #[test]
+    fn delete_board_removes_nodes_phases_and_edges() {
+        let mut s = example_snapshot();
+        delete_board(&mut s, "roadmap").unwrap();
+        assert!(!s.boards.contains_key("roadmap"));
+        assert!(!s.nodes.iter().any(|n| n.board == "phase"));
+        assert!(!s
+            .edges
+            .iter()
+            .any(|e| ["foundation", "integrations", "scale"].contains(&e.scope.as_str())));
+        assert_eq!(s.boards.len(), 2);
+    }
+
+    #[test]
+    fn create_edge_validates_and_persists() {
+        let mut s = example_snapshot();
+        assert!(create_edge(&mut s, "note-research", "note-research", "related", None).is_err());
+        assert!(create_edge(&mut s, "note-research", "doc-prd", "invalid", None).is_err());
+        let before = s.edges.len();
+        let id = create_edge(&mut s, "note-research", "doc-prd", "related", None).unwrap();
+        assert_eq!(s.edges.len(), before + 1);
+        assert_eq!(s.edges.last().unwrap().id, id);
+        delete_edge(&mut s, &id).unwrap();
+        assert_eq!(s.edges.len(), before);
+    }
+
+    #[test]
+    fn context_from_selection_references_without_copying() {
+        let mut s = example_snapshot();
+        let id = create_context_from_selection(
+            &mut s,
+            &["note-research".into(), "doc-prd".into()],
+            "checkout",
+            40.0,
+            40.0,
+        )
+        .unwrap();
+        let n = s.node(&id).unwrap();
+        assert_eq!(n.kind, "context");
+        assert_eq!(
+            n.extra
+                .get("refs")
+                .and_then(|v| v.as_array())
+                .unwrap()
+                .len(),
+            2
+        );
+        assert!(s.node("note-research").is_some());
     }
 }

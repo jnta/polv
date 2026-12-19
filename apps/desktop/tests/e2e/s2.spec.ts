@@ -17,7 +17,9 @@ test("S2 shell, global view and board views render example workspace", async ({ 
     page.getByRole("button", { name: "Roadmap de integrações", exact: true }),
   ).toBeVisible();
   await expect(page.getByRole("button", { name: "Organização", exact: true })).toBeVisible();
-  await expect(page.locator(".react-flow__node-board, .react-flow__node-roadmapBoard")).toHaveCount(3);
+  await expect(page.locator(".react-flow__node-board, .react-flow__node-roadmapBoard")).toHaveCount(
+    3,
+  );
   await expect(page.locator(".react-flow__node-polvNode")).toHaveCount(12);
 
   await page.getByRole("button", { name: "Checkout", exact: true }).click();

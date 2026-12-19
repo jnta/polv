@@ -45,7 +45,7 @@ export type PhaseNodeData = {
 export type PolvNodeData = {
   node: PolvNode;
   lookup: NodeLookup;
-  onOpen: (node: PolvNode) => void;
+  onOpen: (node: PolvNode, event?: React.MouseEvent) => void;
 };
 
 function TypeKicker({ node }: { node: PolvNode }) {
@@ -392,7 +392,11 @@ export function PolvNodeView({ data, selected }: NodeProps) {
       style={{ width: "100%", height: "100%" }}
       onClick={(e) => {
         e.stopPropagation();
-        onOpen(node);
+        onOpen(node, e);
+      }}
+      onDoubleClick={(e) => {
+        e.stopPropagation();
+        onOpen(node, e);
       }}
       onKeyDown={(e) => {
         if (e.key === "Enter") {
@@ -456,7 +460,7 @@ export function PolvNodeView({ data, selected }: NodeProps) {
         }
         onClick={(e) => {
           e.stopPropagation();
-          onOpen(node);
+          onOpen(node, e);
         }}
       >
         <Icon name="expand" size={12} />

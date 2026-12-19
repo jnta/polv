@@ -1,0 +1,99 @@
+import { expect, test } from "@playwright/test";
+
+async function seedExample(request: import("@playwright/test").APIRequestContext) {
+  await request.post("http://127.0.0.1:4174/__ipc/workspace_reset", { data: {} });
+  await request.post("http://127.0.0.1:4174/__ipc/workspace_load_example", { data: {} });
+  const res = await request.post("http://127.0.0.1:4174/__ipc/workspace_load", { data: {} });
+  const payload = await res.json();
+  return payload.data as {
+    nodes: { id: string; title: string; x: number; y: number; type: string }[];
+  };
+}
+
+test.beforeEach(async ({ request }) => {
+  await seedExample(request);
+});
+
+test("S3 filters intersect, preserve positions and clear restores", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Checkout", exact: true }).click();
+  await expect(page.locator(".polvNode")).toHaveCount(10);
+
+  await page.getByRole("button", { name: "Precisa de você" }).click();
+  await expect(page.locator(".polvNode")).toHaveCount(2);
+  await page.getByRole("combobox", { name: "Filtrar por tipo de node" }).click();
+  await page.getByRole("option", { name: "Nota", exact: true }).click();
+  await expect(page.locator(".polvNode")).toHaveCount(0);
+
+  await page.getByRole("combobox", { name: "Filtrar por tipo de node" }).click();
+  await page.getByRole("option", { name: "Todos os tipos" }).click();
+  await page.getByRole("button", { name: "Limpar" }).click();
+  await expect(page.locator(".polvNode")).toHaveCount(10);
+
+  await page.getByRole("combobox", { name: "Filtrar por tag" }).click();
+  await page.getByRole("option", { name: "pesquisa", exact: true }).click();
+  await expect(page.locator(".polvNode")).toHaveCount(1);
+  await page.getByRole("button", { name: "Limpar" }).click();
+  await expect(page.locator(".polvNode")).toHaveCount(10);
+});
+
+test("S3 selection bar creates context and relation", async ({ page, request }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Checkout", exact: true }).click();
+  await page.locator('.polvNode[data-node-id="note-research"]').click();
+  await expect(page.getByText("1 selecionados")).toBeVisible();
+  await page.locator('.polvNode[data-node-id="doc-prd"]').click({ modifiers: ["Shift"] });
+  await expect(page.getByText("2 selecionados")).toBeVisible();
+
+  await page.getByRole("button", { name: "Criar contexto" }).click();
+  await expect(page.getByText("Contexto criado com 2 fontes.")).toBeVisible();
+  await expect(page.locator(".polvNode")).toHaveCount(11);
+
+  await page.locator('.polvNode[data-node-id="note-research"]').click();
+  await page.locator('.polvNode[data-node-id="doc-prd"]').click({ modifiers: ["Shift"] });
+  await page.getByRole("button", { name: "Relacionar", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Relacionar nodes" })).toBeVisible();
+  await page.getByRole("button", { name: "Criar relação" }).click();
+  await expect(page.getByText("Relação criada.")).toBeVisible();
+
+  const res = await request.post("http://127.0.0.1:4174/__ipc/workspace_load", { data: {} });
+  const data = (await res.json()).data;
+  expect(data.edges).toHaveLength(11);
+  expect(
+    data.edges.some(
+      (e: { from: string; to: string; type: string }) =>
+        e.from === "note-research" && e.to === "doc-prd" && e.type === "context",
+    ),
+  ).toBe(true);
+});
+
+test("S3 node drag persists and + menu creates node at center", async ({ page, request }) => {
+  const before = await seedExample(request);
+  const noteBefore = before.nodes.find((n) => n.id === "note-research")!;
+  await page.goto("/");
+  await page.getByRole("button", { name: "Checkout", exact: true }).click();
+  const node = page.locator('.polvNode[data-node-id="note-research"]');
+  const box = await node.boundingBox();
+  expect(box).not.toBeNull();
+  if (box) {
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2 + 70, box.y + box.height / 2 + 45, { steps: 8 });
+    await page.mouse.up();
+  }
+  await expect
+    .poll(async () => {
+      const res = await request.post("http://127.0.0.1:4174/__ipc/workspace_load", { data: {} });
+      const n = (await res.json()).data.nodes.find((x: { id: string }) => x.id === "note-research");
+      return { x: n.x, y: n.y };
+    })
+    .not.toEqual({ x: noteBefore.x, y: noteBefore.y });
+
+  await page.getByRole("button", { name: "Novo node" }).click();
+  await page.getByRole("menuitem", { name: "Nota" }).click();
+  await expect(page.locator(".polvNode")).toHaveCount(11);
+  await expect(page.locator(".polvNode").last()).toContainText("Nova nota");
+  await page.reload();
+  await page.getByRole("button", { name: "Checkout", exact: true }).click();
+  await expect(page.locator(".polvNode")).toHaveCount(11);
+});

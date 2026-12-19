@@ -19,6 +19,7 @@ import {
 import "@xyflow/react/dist/style.css";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Icon } from "../../components/Icon";
+import { RelationDialog } from "../../components/RelationDialog";
 import { t } from "../../i18n/ptBR";
 import {
   NODE_LABEL,
@@ -123,6 +124,7 @@ function BoardCanvasInner() {
   const setView = useWorkspace((s) => s.setView);
   const moveNodes = useWorkspace((s) => s.moveNodes);
   const createNode = useWorkspace((s) => s.createNode);
+  const createContextFromSelection = useWorkspace((s) => s.createContextFromSelection);
   const deleteBoard = useWorkspace((s) => s.deleteBoard);
   const openConfirm = useWorkspace((s) => s.openConfirm);
   const firstNote = useWorkspace((s) => s.firstNote);
@@ -132,6 +134,7 @@ function BoardCanvasInner() {
 
   const [rfNodes, setRfNodes] = useState<FlowNode[]>([]);
   const [busy, setBusy] = useState(false);
+  const [relationOpen, setRelationOpen] = useState(false);
   const { zoomIn, zoomOut, fitView, zoomTo, screenToFlowPosition } = useReactFlow();
   const viewport = useViewport();
 
@@ -242,6 +245,35 @@ function BoardCanvasInner() {
     },
     [boards, snapshot.nodes, createNode, showToast],
   );
+
+  const selectedNodes = useMemo(
+    () => selected.map((id) => lookup[id]).filter((n): n is PolvNode => Boolean(n)),
+    [selected, lookup],
+  );
+
+  const handleCreateContext = useCallback(async () => {
+    if (!selectedNodes.length) return;
+    const first = selectedNodes[0];
+    let scope: string;
+    if (activePhase) scope = activePhase.id;
+    else if (activeBoard) scope = activeBoard.id;
+    else scope = first.board === "phase" ? (first.phase ?? "") : first.board;
+    const cx = selectedNodes.reduce((sum, n) => sum + n.x + n.w / 2, 0) / selectedNodes.length;
+    const cy = selectedNodes.reduce((sum, n) => sum + n.y + n.h / 2, 0) / selectedNodes.length;
+    const sx = Math.max(24, Math.round(cx - 120));
+    const sy = Math.max(110, Math.round(cy - 97));
+    try {
+      await createContextFromSelection(
+        selectedNodes.map((n) => n.id),
+        scope,
+        sx,
+        sy,
+      );
+      showToast(t("toast.contextCreated", { count: selectedNodes.length }));
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : t("error.generic"));
+    }
+  }, [selectedNodes, activePhase, activeBoard, createContextFromSelection, showToast]);
 
   const baseFlowNodes = useMemo(() => {
     const flow: FlowNode[] = [];
@@ -772,6 +804,52 @@ function BoardCanvasInner() {
               </button>
             </div>
           </div>
+        ) : null}
+
+        {selected.length > 0 ? (
+          <div className={styles.selectionBar} role="toolbar" aria-label="Seleção">
+            <span className={styles.selectionCount}>
+              {t("selection.count", { count: selected.length })}
+            </span>
+            <button
+              type="button"
+              className="btn secondary sm"
+              onClick={() => showToast(t("toast.newSessionSoon"))}
+            >
+              <Icon name="sparkle" size={13} />
+              {t("selection.newSession")}
+            </button>
+            <button
+              type="button"
+              className="btn secondary sm"
+              onClick={() => void handleCreateContext()}
+            >
+              <Icon name="context" size={13} />
+              {t("selection.createContext")}
+            </button>
+            <button
+              type="button"
+              className="btn secondary sm"
+              disabled={selectedNodes.length < 2}
+              onClick={() => setRelationOpen(true)}
+            >
+              <Icon name="link" size={13} />
+              {t("selection.relate")}
+            </button>
+            <button type="button" className="btn ghost sm" onClick={() => clearSelection()}>
+              {t("selection.clear")}
+            </button>
+          </div>
+        ) : null}
+
+        {relationOpen ? (
+          <RelationDialog
+            open={relationOpen}
+            onOpenChange={setRelationOpen}
+            nodes={selectedNodes}
+            initialFrom={selectedNodes[0]?.id}
+            initialTo={selectedNodes[1]?.id ?? selectedNodes[0]?.id}
+          />
         ) : null}
 
         <div className={styles.legendBar} role="group" aria-label={t("canvas.legend")}>
