@@ -1,0 +1,974 @@
+{
+  "BOARDS": {
+    "checkout": {
+      "id": "checkout",
+      "name": "Checkout",
+      "kind": "Projeto",
+      "desc": "Redesenhar o checkout para reduzir o abandono antes da confirmação.",
+      "x": 0,
+      "y": 0,
+      "w": 1160,
+      "h": 1000,
+      "color": "mauve",
+      "letter": "C",
+      "layout": "canvas"
+    },
+    "roadmap": {
+      "id": "roadmap",
+      "name": "Roadmap de integrações",
+      "kind": "Template",
+      "desc": "Planejar integrações por fases e acompanhar entregas, aceites e impedimentos.",
+      "x": 1250,
+      "y": 0,
+      "w": 1160,
+      "h": 860,
+      "color": "lavender",
+      "letter": "R",
+      "layout": "roadmap"
+    },
+    "organizacao": {
+      "id": "organizacao",
+      "name": "Organização",
+      "kind": "Template",
+      "desc": "Coordenação visual: um quadro Kanban e uma lista com itens vinculados a nodes dos boards.",
+      "x": 1250,
+      "y": 940,
+      "w": 1160,
+      "h": 720,
+      "color": "orange",
+      "letter": "O",
+      "layout": "canvas"
+    }
+  },
+  "PHASES": [
+    {
+      "id": "foundation",
+      "label": "Fase 01",
+      "name": "Fundação",
+      "goal": "Contratos, base de dados e a primeira integração ponta a ponta."
+    },
+    {
+      "id": "integrations",
+      "label": "Fase 02",
+      "name": "Integrações essenciais",
+      "goal": "Conectar pagamento, ERP e nota fiscal ao fluxo principal."
+    },
+    {
+      "id": "scale",
+      "label": "Fase 03",
+      "name": "Escala e confiabilidade",
+      "goal": "Observar, testar carga e documentar a operação."
+    }
+  ],
+  "NODE_TYPES": {
+    "note": {
+      "label": "Nota",
+      "icon": "note",
+      "defaultSize": {
+        "w": 240,
+        "h": 180
+      }
+    },
+    "document": {
+      "label": "Documento",
+      "icon": "file",
+      "defaultSize": {
+        "w": 280,
+        "h": 240
+      }
+    },
+    "context": {
+      "label": "Contexto",
+      "icon": "context",
+      "defaultSize": {
+        "w": 240,
+        "h": 195
+      }
+    },
+    "session": {
+      "label": "Sessão de agente",
+      "icon": "sparkle",
+      "defaultSize": {
+        "w": 305,
+        "h": 300
+      }
+    },
+    "task": {
+      "label": "Task",
+      "icon": "checkSquare",
+      "defaultSize": {
+        "w": 290,
+        "h": 220
+      }
+    },
+    "approval": {
+      "label": "Aprovação",
+      "icon": "shield",
+      "defaultSize": {
+        "w": 210,
+        "h": 210
+      }
+    },
+    "artifact": {
+      "label": "Artefato",
+      "icon": "layers",
+      "defaultSize": {
+        "w": 210,
+        "h": 260
+      }
+    },
+    "kanban": {
+      "label": "Kanban",
+      "icon": "kanban",
+      "defaultSize": {
+        "w": 560,
+        "h": 380
+      },
+      "holdsReferences": true,
+      "container": true
+    },
+    "list": {
+      "label": "Lista",
+      "icon": "listCheck",
+      "defaultSize": {
+        "w": 340,
+        "h": 360
+      },
+      "referencesNodes": true,
+      "checkableItems": true,
+      "container": true
+    }
+  },
+  "REL": {
+    "reference": {
+      "label": "referência",
+      "color": "var(--lq-text-muted)",
+      "dash": "2 5",
+      "arrow": false
+    },
+    "context": {
+      "label": "contexto",
+      "color": "var(--lq-info-text)",
+      "dash": "7 6",
+      "arrow": true
+    },
+    "produces": {
+      "label": "produz",
+      "color": "var(--lq-text)",
+      "dash": "",
+      "arrow": true
+    },
+    "depends": {
+      "label": "depende de",
+      "color": "var(--lq-danger-text)",
+      "dash": "",
+      "arrow": true
+    },
+    "evaluates": {
+      "label": "avalia",
+      "color": "var(--lq-warning-text)",
+      "dash": "5 5",
+      "arrow": true
+    },
+    "related": {
+      "label": "relacionado",
+      "color": "var(--lq-text-muted)",
+      "dash": "2 5",
+      "arrow": false
+    }
+  },
+  "nodes": [
+    {
+      "id": "note-research",
+      "board": "checkout",
+      "type": "note",
+      "x": 28,
+      "y": 128,
+      "w": 225,
+      "h": 200,
+      "title": "Pesquisa de checkout",
+      "text": "“Só descobri o valor do frete depois de preencher todos os meus dados.”",
+      "source": "Entrevistas · 5 participantes",
+      "tags": [
+        "checkout",
+        "pesquisa",
+        "entrevistas",
+        "frete",
+        "mobile",
+        "prioridade",
+        "q4"
+      ],
+      "tokens": 320,
+      "version": 1
+    },
+    {
+      "id": "doc-prd",
+      "board": "checkout",
+      "type": "document",
+      "x": 288,
+      "y": 106,
+      "w": 262,
+      "h": 240,
+      "title": "PRD · Checkout em uma etapa",
+      "meta": "Documento · v2",
+      "excerpt": "Objetivo: permitir que a pessoa conclua o pagamento na mesma página, com frete e total visíveis antes da confirmação.",
+      "body": "## Problema\nO frete aparece tarde e o redirecionamento entre etapas aumenta o abandono.\n\n## Resultado esperado\nConcluir a compra com clareza de custo e sem perder os dados preenchidos.\n\n## Fora do escopo\nNovos meios de pagamento e programa de fidelidade.",
+      "sections": [
+        {
+          "h": "Problema",
+          "p": "O frete aparece tarde e o redirecionamento entre etapas aumenta o abandono."
+        },
+        {
+          "h": "Resultado esperado",
+          "p": "Concluir a compra com clareza de custo e sem perder os dados preenchidos."
+        },
+        {
+          "h": "Fora do escopo",
+          "p": "Novos meios de pagamento e programa de fidelidade."
+        }
+      ],
+      "tags": [
+        "checkout",
+        "produto"
+      ],
+      "tokens": 640,
+      "version": 2
+    },
+    {
+      "id": "ctx-checkout",
+      "board": "checkout",
+      "type": "context",
+      "x": 28,
+      "y": 372,
+      "w": 235,
+      "h": 205,
+      "title": "Contexto · Redesenho do checkout",
+      "refs": [
+        "note-research",
+        "doc-prd"
+      ],
+      "tags": [
+        "checkout"
+      ],
+      "version": 1
+    },
+    {
+      "id": "session-checkout",
+      "board": "checkout",
+      "type": "session",
+      "x": 592,
+      "y": 104,
+      "w": 305,
+      "h": 300,
+      "title": "Sessão · Ideação de checkout",
+      "agent": "OpenCode",
+      "status": "active",
+      "context": [
+        "note-research",
+        "doc-prd"
+      ],
+      "snapshot": {
+        "note-research": 1,
+        "doc-prd": 2
+      },
+      "messages": [
+        {
+          "role": "assistant",
+          "text": "Li a pesquisa e o PRD. O frete aparece tarde e o redirecionamento quebra o contexto. Quer começar por qual decisão?"
+        },
+        {
+          "role": "user",
+          "text": "Como deixar o frete visível sem pedir o endereço completo?"
+        },
+        {
+          "role": "assistant",
+          "text": "Podemos pedir só o CEP, consultar prazo e preço e manter o endereço completo para depois. Isso cria uma dependência da API de frete."
+        }
+      ],
+      "tags": [
+        "checkout",
+        "ia"
+      ],
+      "version": 1
+    },
+    {
+      "id": "session-review",
+      "board": "checkout",
+      "type": "session",
+      "x": 592,
+      "y": 692,
+      "w": 305,
+      "h": 292,
+      "title": "Sessão · Revisão de critérios",
+      "agent": "OpenCode",
+      "status": "active",
+      "context": [],
+      "snapshot": null,
+      "messages": [
+        {
+          "role": "assistant",
+          "text": "Vou revisar os critérios do Resumo do pedido com você. O Contexto da Task já está na bandeja."
+        }
+      ],
+      "tags": [
+        "checkout",
+        "revisão"
+      ],
+      "version": 1
+    },
+    {
+      "id": "task-cotacao",
+      "board": "checkout",
+      "type": "task",
+      "x": 288,
+      "y": 392,
+      "w": 275,
+      "h": 182,
+      "title": "Cotação de frete por CEP",
+      "state": "done",
+      "needs": false,
+      "impediment": null,
+      "goal": "Consultar preço e prazo antes de pedir o endereço completo.",
+      "criteria": [
+        {
+          "text": "CEP válido retorna as opções disponíveis.",
+          "checked": true
+        },
+        {
+          "text": "CEP incompleto não dispara consulta.",
+          "checked": true
+        }
+      ],
+      "chats": [],
+      "docs": [],
+      "artifacts": [],
+      "approvals": [],
+      "tags": [
+        "checkout",
+        "frete"
+      ],
+      "tokens": 260,
+      "version": 1
+    },
+    {
+      "id": "task-checkout",
+      "board": "checkout",
+      "type": "task",
+      "x": 592,
+      "y": 472,
+      "w": 290,
+      "h": 235,
+      "title": "Checkout em uma etapa",
+      "state": "run",
+      "needs": false,
+      "impediment": "Aguardando acesso à API de pagamentos",
+      "impedimentKind": "auto",
+      "goal": "Concluir o pagamento na mesma página, sem redirecionar.",
+      "criteria": [
+        {
+          "text": "O pagamento acontece na mesma página.",
+          "checked": false
+        },
+        {
+          "text": "O pedido mantém os dados ao voltar.",
+          "checked": false
+        }
+      ],
+      "chats": [
+        "session-checkout"
+      ],
+      "docs": [
+        "doc-prd"
+      ],
+      "artifacts": [],
+      "approvals": [],
+      "tags": [
+        "checkout",
+        "pagamento"
+      ],
+      "tokens": 300,
+      "version": 1
+    },
+    {
+      "id": "task-resumo",
+      "board": "checkout",
+      "type": "task",
+      "x": 288,
+      "y": 602,
+      "w": 275,
+      "h": 228,
+      "title": "Resumo do pedido com frete",
+      "state": "review",
+      "needs": true,
+      "impediment": null,
+      "goal": "Mostrar o total com frete antes da confirmação da compra.",
+      "criteria": [
+        {
+          "text": "O frete aparece antes do pagamento.",
+          "checked": false
+        },
+        {
+          "text": "O total muda ao trocar o CEP.",
+          "checked": false
+        },
+        {
+          "text": "O carrinho é preservado ao voltar.",
+          "checked": false
+        }
+      ],
+      "chats": [
+        "session-checkout",
+        "session-review"
+      ],
+      "docs": [
+        "note-research",
+        "doc-prd"
+      ],
+      "artifacts": [
+        "artifact-preview"
+      ],
+      "approvals": [
+        "approval-release"
+      ],
+      "tags": [
+        "checkout",
+        "frete"
+      ],
+      "tokens": 310,
+      "version": 1
+    },
+    {
+      "id": "approval-release",
+      "board": "checkout",
+      "type": "approval",
+      "x": 932,
+      "y": 126,
+      "w": 202,
+      "h": 210,
+      "title": "Publicar em 5% dos usuários",
+      "state": "pending",
+      "needs": true,
+      "requester": "Sessão · Ideação de checkout",
+      "desc": "Liberar o checkout em uma etapa para um grupo pequeno e acompanhar a taxa de conclusão.",
+      "tags": [
+        "checkout",
+        "decisão"
+      ],
+      "tokens": 180,
+      "version": 1
+    },
+    {
+      "id": "artifact-preview",
+      "board": "checkout",
+      "type": "artifact",
+      "x": 932,
+      "y": 370,
+      "w": 202,
+      "h": 268,
+      "title": "Prévia · Resumo do pedido",
+      "meta": "PNG · 248 KB · v2",
+      "tags": [
+        "checkout",
+        "protótipo"
+      ],
+      "tokens": 420,
+      "version": 1
+    },
+    {
+      "id": "rm-contracts",
+      "board": "phase",
+      "phase": "foundation",
+      "type": "task",
+      "x": 34,
+      "y": 148,
+      "w": 330,
+      "h": 236,
+      "title": "Contratos de webhook",
+      "state": "done",
+      "needs": false,
+      "impediment": null,
+      "goal": "Definir formato, assinatura e retentativa dos eventos.",
+      "criteria": [
+        {
+          "text": "O formato é versionado e documentado.",
+          "checked": true
+        },
+        {
+          "text": "O evento inclui assinatura verificável.",
+          "checked": true
+        }
+      ],
+      "tags": [
+        "integração",
+        "arquitetura"
+      ],
+      "tokens": 410,
+      "version": 1
+    },
+    {
+      "id": "rm-idempotency",
+      "board": "phase",
+      "phase": "foundation",
+      "type": "task",
+      "x": 390,
+      "y": 148,
+      "w": 330,
+      "h": 236,
+      "title": "Modelo de idempotência",
+      "state": "review",
+      "needs": true,
+      "impediment": null,
+      "goal": "Evitar cobranças duplicadas quando um evento é reenviado.",
+      "criteria": [
+        {
+          "text": "O mesmo evento não gera duas cobranças.",
+          "checked": false
+        },
+        {
+          "text": "A chave de idempotência é preservada no retry.",
+          "checked": false
+        },
+        {
+          "text": "O conflito é visível para suporte.",
+          "checked": false
+        }
+      ],
+      "tags": [
+        "integração",
+        "arquitetura"
+      ],
+      "tokens": 380,
+      "version": 1
+    },
+    {
+      "id": "rm-acquirer",
+      "board": "phase",
+      "phase": "foundation",
+      "type": "task",
+      "x": 746,
+      "y": 148,
+      "w": 330,
+      "h": 236,
+      "title": "Integração com adquirente",
+      "state": "run",
+      "needs": false,
+      "impediment": "Aguardando acesso à API de homologação",
+      "impedimentKind": "manual",
+      "goal": "Autorizar e capturar pagamentos pelo provedor escolhido.",
+      "criteria": [
+        {
+          "text": "Uma autorização aprovada gera captura.",
+          "checked": false
+        },
+        {
+          "text": "Uma recusa não altera o pedido.",
+          "checked": false
+        }
+      ],
+      "tags": [
+        "integração",
+        "pagamento"
+      ],
+      "tokens": 430,
+      "version": 1
+    },
+    {
+      "id": "phase-note-foundation",
+      "board": "phase",
+      "phase": "foundation",
+      "type": "note",
+      "x": 34,
+      "y": 420,
+      "w": 330,
+      "h": 208,
+      "title": "Decisão · Webhooks idempotentes",
+      "text": "Todo evento de pagamento recebe uma chave de idempotência antes de entrar na fila.",
+      "source": "Decisão registrada na fase",
+      "tags": [
+        "arquitetura",
+        "decisão"
+      ],
+      "tokens": 240,
+      "version": 1
+    },
+    {
+      "id": "rm-erp",
+      "board": "phase",
+      "phase": "integrations",
+      "type": "task",
+      "x": 34,
+      "y": 148,
+      "w": 330,
+      "h": 236,
+      "title": "Sincronização com ERP",
+      "state": "run",
+      "needs": false,
+      "impediment": null,
+      "goal": "Espelhar pedidos e notas no ERP a cada mudança de estado.",
+      "criteria": [
+        {
+          "text": "O pedido aparece no ERP em até um minuto.",
+          "checked": false
+        },
+        {
+          "text": "Uma falha de rede é reprocessada.",
+          "checked": false
+        }
+      ],
+      "tags": [
+        "integração",
+        "erp"
+      ],
+      "tokens": 450,
+      "version": 1
+    },
+    {
+      "id": "rm-reconcile",
+      "board": "phase",
+      "phase": "integrations",
+      "type": "task",
+      "x": 390,
+      "y": 148,
+      "w": 330,
+      "h": 236,
+      "title": "Conciliação de pagamentos",
+      "state": "plan",
+      "needs": false,
+      "impediment": "Depende de modelo de idempotência",
+      "impedimentKind": "auto",
+      "goal": "Comparar pagamentos capturados e pedidos faturados diariamente.",
+      "criteria": [
+        {
+          "text": "Divergências aparecem até o fim do dia.",
+          "checked": false
+        },
+        {
+          "text": "Um pagamento pode ser rastreado até o pedido.",
+          "checked": false
+        }
+      ],
+      "tags": [
+        "integração",
+        "pagamento"
+      ],
+      "tokens": 390,
+      "version": 1
+    },
+    {
+      "id": "rm-invoice",
+      "board": "phase",
+      "phase": "integrations",
+      "type": "task",
+      "x": 746,
+      "y": 148,
+      "w": 330,
+      "h": 236,
+      "title": "Emissão de nota fiscal",
+      "state": "plan",
+      "needs": false,
+      "impediment": null,
+      "goal": "Emitir nota fiscal assim que o pagamento for confirmado.",
+      "criteria": [
+        {
+          "text": "A nota é emitida após a captura.",
+          "checked": false
+        },
+        {
+          "text": "A nota pode ser consultada pelo pedido.",
+          "checked": false
+        }
+      ],
+      "tags": [
+        "integração",
+        "fiscal"
+      ],
+      "tokens": 350,
+      "version": 1
+    },
+    {
+      "id": "phase-note-integrations",
+      "board": "phase",
+      "phase": "integrations",
+      "type": "note",
+      "x": 34,
+      "y": 420,
+      "w": 330,
+      "h": 208,
+      "title": "Regra · Conciliação diária",
+      "text": "O fechamento considera pagamentos capturados até 23h e reabre divergências no próximo dia útil.",
+      "source": "Decisão registrada na fase",
+      "tags": [
+        "pagamento",
+        "decisão"
+      ],
+      "tokens": 210,
+      "version": 1
+    },
+    {
+      "id": "rm-observability",
+      "board": "phase",
+      "phase": "scale",
+      "type": "task",
+      "x": 34,
+      "y": 148,
+      "w": 330,
+      "h": 236,
+      "title": "Observabilidade de filas",
+      "state": "plan",
+      "needs": false,
+      "impediment": null,
+      "goal": "Detectar atraso e falha nas filas de integração.",
+      "criteria": [
+        {
+          "text": "Uma fila parada gera alerta em cinco minutos.",
+          "checked": false
+        },
+        {
+          "text": "O painel mostra a idade do evento mais antigo.",
+          "checked": false
+        }
+      ],
+      "tags": [
+        "integração",
+        "qualidade"
+      ],
+      "tokens": 330,
+      "version": 1
+    },
+    {
+      "id": "rm-load",
+      "board": "phase",
+      "phase": "scale",
+      "type": "task",
+      "x": 390,
+      "y": 148,
+      "w": 330,
+      "h": 236,
+      "title": "Testes de carga",
+      "state": "plan",
+      "needs": false,
+      "impediment": null,
+      "goal": "Validar o comportamento com três vezes o volume atual.",
+      "criteria": [
+        {
+          "text": "A p95 fica abaixo de 400 ms.",
+          "checked": false
+        },
+        {
+          "text": "Nenhum evento é perdido no pico.",
+          "checked": false
+        }
+      ],
+      "tags": [
+        "integração",
+        "qualidade"
+      ],
+      "tokens": 340,
+      "version": 1
+    },
+    {
+      "id": "rm-runbook",
+      "board": "phase",
+      "phase": "scale",
+      "type": "task",
+      "x": 746,
+      "y": 148,
+      "w": 330,
+      "h": 236,
+      "title": "Runbook de incidentes",
+      "state": "plan",
+      "needs": false,
+      "impediment": null,
+      "goal": "Documentar diagnóstico e resposta para falhas de integração.",
+      "criteria": [
+        {
+          "text": "Cada alerta aponta um procedimento.",
+          "checked": false
+        },
+        {
+          "text": "Um plantão consegue seguir sem ajuda extra.",
+          "checked": false
+        }
+      ],
+      "tags": [
+        "integração",
+        "operação"
+      ],
+      "tokens": 290,
+      "version": 1
+    },
+    {
+      "id": "phase-note-scale",
+      "board": "phase",
+      "phase": "scale",
+      "type": "note",
+      "x": 34,
+      "y": 420,
+      "w": 330,
+      "h": 208,
+      "title": "Critério de saída · Operação",
+      "text": "Latência p95 abaixo de 400 ms e nenhum evento perdido sob carga antes de ampliar o rollout.",
+      "source": "Critério registrado na fase",
+      "tags": [
+        "qualidade",
+        "operação"
+      ],
+      "tokens": 220,
+      "version": 1
+    },
+    {
+      "id": "kanban-fluxo",
+      "board": "organizacao",
+      "type": "kanban",
+      "x": 40,
+      "y": 132,
+      "w": 640,
+      "h": 440,
+      "title": "Fluxo de entregas",
+      "tags": [
+        "coordenação",
+        "kanban"
+      ],
+      "version": 1,
+      "columns": [
+        {
+          "id": "col-todo",
+          "title": "A fazer",
+          "refs": [
+            "rm-observability",
+            "rm-runbook"
+          ]
+        },
+        {
+          "id": "col-doing",
+          "title": "Em andamento",
+          "refs": [
+            "rm-erp",
+            "task-checkout"
+          ]
+        },
+        {
+          "id": "col-done",
+          "title": "Concluído",
+          "refs": [
+            "task-cotacao",
+            "rm-contracts"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "list-revisao",
+      "board": "organizacao",
+      "type": "list",
+      "x": 712,
+      "y": 132,
+      "w": 408,
+      "h": 440,
+      "title": "Checklist de revisão",
+      "tags": [
+        "coordenação",
+        "revisão"
+      ],
+      "version": 1,
+      "items": [
+        {
+          "id": "li-prd",
+          "nodeId": "doc-prd",
+          "text": "",
+          "checked": true
+        },
+        {
+          "id": "li-resumo",
+          "nodeId": "task-resumo",
+          "text": "",
+          "checked": false
+        },
+        {
+          "id": "li-pesquisa",
+          "nodeId": "note-research",
+          "text": "",
+          "checked": false
+        },
+        {
+          "id": "li-prazo",
+          "nodeId": null,
+          "text": "Confirmar prazo com o time de frete",
+          "checked": false
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "scope": "checkout",
+      "from": "note-research",
+      "to": "ctx-checkout",
+      "type": "reference"
+    },
+    {
+      "id": "e2",
+      "scope": "checkout",
+      "from": "doc-prd",
+      "to": "ctx-checkout",
+      "type": "reference"
+    },
+    {
+      "id": "e3",
+      "scope": "checkout",
+      "from": "ctx-checkout",
+      "to": "session-checkout",
+      "type": "context"
+    },
+    {
+      "id": "e4",
+      "scope": "checkout",
+      "from": "session-checkout",
+      "to": "task-checkout",
+      "type": "produces"
+    },
+    {
+      "id": "e5",
+      "scope": "checkout",
+      "from": "task-resumo",
+      "to": "task-cotacao",
+      "type": "depends"
+    },
+    {
+      "id": "e6",
+      "scope": "checkout",
+      "from": "task-resumo",
+      "to": "artifact-preview",
+      "type": "produces"
+    },
+    {
+      "id": "e7",
+      "scope": "checkout",
+      "from": "approval-release",
+      "to": "artifact-preview",
+      "type": "evaluates"
+    },
+    {
+      "id": "e8",
+      "scope": "foundation",
+      "from": "phase-note-foundation",
+      "to": "rm-idempotency",
+      "type": "context"
+    },
+    {
+      "id": "e9",
+      "scope": "integrations",
+      "from": "phase-note-integrations",
+      "to": "rm-reconcile",
+      "type": "context"
+    },
+    {
+      "id": "e10",
+      "scope": "scale",
+      "from": "phase-note-scale",
+      "to": "rm-load",
+      "type": "context"
+    }
+  ]
+}

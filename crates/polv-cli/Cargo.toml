@@ -1,0 +1,16 @@
+[package]
+name = "polv-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "polv"
+path = "src/main.rs"
+
+[dependencies]
+polv-core = { path = "../polv-core" }
+polv-store = { path = "../polv-store" }
+serde.workspace = true
+serde_json.workspace = true
+clap.workspace = true

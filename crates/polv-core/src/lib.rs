@@ -1,0 +1,670 @@
+use serde::{Deserialize, Serialize};
+use serde_json::{json, Map, Value};
+use std::collections::BTreeMap;
+use std::sync::atomic::{AtomicU64, Ordering};
+
+pub const WORKSPACE_DEFAULT_NAME: &str = "Workspace local";
+pub const NODE_TYPES: [&str; 9] = [
+    "note", "document", "context", "session", "task", "approval", "artifact", "kanban", "list",
+];
+pub const REL_TYPES: [&str; 6] = [
+    "reference",
+    "context",
+    "produces",
+    "depends",
+    "evaluates",
+    "related",
+];
+pub const BOARD_TEMPLATES: [&str; 3] = ["blank", "kanban", "list"];
+
+static ID_COUNTER: AtomicU64 = AtomicU64::new(0);
+
+pub fn gen_id(prefix: &str) -> String {
+    let nanos = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis())
+        .unwrap_or(0);
+    let seq = ID_COUNTER.fetch_add(1, Ordering::Relaxed);
+    format!("{prefix}-{nanos:x}{seq:x}")
+}
+
+#[derive(Debug, thiserror::Error)]
+pub enum CoreError {
+    #[error("{0}")]
+    Invalid(String),
+    #[error("não encontrado: {0}")]
+    NotFound(String),
+    #[error("json inválido: {0}")]
+    Json(#[from] serde_json::Error),
+}
+
+pub type CoreResult<T> = Result<T, CoreError>;
+
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Phase {
+    pub id: String,
+    pub label: String,
+    pub name: String,
+    pub goal: String,
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Board {
+    pub id: String,
+    pub name: String,
+    #[serde(default)]
+    pub kind: String,
+    #[serde(default)]
+    pub desc: String,
+    #[serde(default)]
+    pub x: f64,
+    #[serde(default)]
+    pub y: f64,
+    #[serde(default = "default_board_w")]
+    pub w: f64,
+    #[serde(default = "default_board_h")]
+    pub h: f64,
+    #[serde(default = "default_color")]
+    pub color: String,
+    #[serde(default)]
+    pub letter: String,
+    #[serde(default = "default_layout")]
+    pub layout: String,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub phases: Vec<Phase>,
+    #[serde(flatten)]
+    pub extra: Map<String, Value>,
+}
+
+fn default_board_w() -> f64 {
+    1160.0
+}
+fn default_board_h() -> f64 {
+    720.0
+}
+fn default_color() -> String {
+    "mauve".into()
+}
+fn default_layout() -> String {
+    "canvas".into()
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Node {
+    pub id: String,
+    pub board: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub phase: Option<String>,
+    #[serde(rename = "type")]
+    pub kind: String,
+    #[serde(default)]
+    pub x: f64,
+    #[serde(default)]
+    pub y: f64,
+    #[serde(default = "default_node_w")]
+    pub w: f64,
+    #[serde(default = "default_node_h")]
+    pub h: f64,
+    #[serde(default)]
+    pub title: String,
+    #[serde(default = "default_version")]
+    pub version: i64,
+    #[serde(default)]
+    pub tokens: i64,
+    #[serde(default)]
+    pub tags: Vec<String>,
+    #[serde(flatten)]
+    pub extra: Map<String, Value>,
+}
+
+fn default_node_w() -> f64 {
+    240.0
+}
+fn default_node_h() -> f64 {
+    180.0
+}
+fn default_version() -> i64 {
+    1
+}
+
+impl Node {
+    pub fn new(kind: &str, board: &str, phase: Option<&str>, title: &str, rect: [f64; 4]) -> Node {
+        Node {
+            id: gen_id("node"),
+            board: board.to_string(),
+            phase: phase.map(|s| s.to_string()),
+            kind: kind.to_string(),
+            x: rect[0],
+            y: rect[1],
+            w: rect[2],
+            h: rect[3],
+            title: title.to_string(),
+            version: 1,
+            tokens: 0,
+            tags: Vec::new(),
+            extra: Map::new(),
+        }
+    }
+
+    pub fn str_field(&self, key: &str) -> Option<&str> {
+        self.extra.get(key).and_then(|v| v.as_str())
+    }
+
+    pub fn bool_field(&self, key: &str) -> bool {
+        self.extra
+            .get(key)
+            .and_then(|v| v.as_bool())
+            .unwrap_or(false)
+    }
+
+    pub fn set(&mut self, key: &str, value: Value) {
+        self.extra.insert(key.to_string(), value);
+    }
+
+    pub fn get(&self, key: &str) -> Option<&Value> {
+        self.extra.get(key)
+    }
+
+    pub fn array(&self, key: &str) -> Vec<Value> {
+        self.extra
+            .get(key)
+            .and_then(|v| v.as_array())
+            .cloned()
+            .unwrap_or_default()
+    }
+
+    pub fn scope(&self) -> String {
+        if self.board == "phase" {
+            self.phase.clone().unwrap_or_default()
+        } else {
+            self.board.clone()
+        }
+    }
+
+    pub fn state(&self) -> &str {
+        self.str_field("state").unwrap_or("")
+    }
+
+    pub fn search_text(&self) -> String {
+        let mut parts: Vec<String> = vec![self.title.clone(), self.tags.join(" ")];
+        for key in [
+            "text",
+            "source",
+            "meta",
+            "excerpt",
+            "body",
+            "goal",
+            "desc",
+            "requester",
+            "agent",
+            "model",
+        ] {
+            if let Some(v) = self.extra.get(key).and_then(|v| v.as_str()) {
+                parts.push(v.to_string());
+            }
+        }
+        for key in ["criteria", "messages", "sections", "items", "columns"] {
+            if let Some(arr) = self.extra.get(key).and_then(|v| v.as_array()) {
+                for item in arr {
+                    if let Some(obj) = item.as_object() {
+                        for field in ["text", "title", "h", "p", "name"] {
+                            if let Some(s) = obj.get(field).and_then(|v| v.as_str()) {
+                                parts.push(s.to_string());
+                            }
+                        }
+                        if let Some(checks) = obj.get("checks").and_then(|v| v.as_array()) {
+                            for c in checks {
+                                if let Some(s) = c.as_str() {
+                                    parts.push(s.to_string());
+                                }
+                            }
+                        }
+                    } else if let Some(s) = item.as_str() {
+                        parts.push(s.to_string());
+                    }
+                }
+            }
+        }
+        parts.join("\n")
+    }
+}
+
+impl Board {
+    pub fn is_roadmap(&self) -> bool {
+        self.layout == "roadmap"
+    }
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+pub struct Edge {
+    pub id: String,
+    #[serde(default)]
+    pub scope: String,
+    pub from: String,
+    pub to: String,
+    #[serde(rename = "type")]
+    pub kind: String,
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct WorkspaceSnapshot {
+    #[serde(default = "default_workspace_name")]
+    pub workspace_name: String,
+    #[serde(default)]
+    pub onboarded: bool,
+    #[serde(default)]
+    pub boards: BTreeMap<String, Board>,
+    #[serde(default)]
+    pub nodes: Vec<Node>,
+    #[serde(default)]
+    pub edges: Vec<Edge>,
+    #[serde(default)]
+    pub preferences: BTreeMap<String, String>,
+}
+
+fn default_workspace_name() -> String {
+    WORKSPACE_DEFAULT_NAME.to_string()
+}
+
+impl Default for WorkspaceSnapshot {
+    fn default() -> Self {
+        WorkspaceSnapshot {
+            workspace_name: WORKSPACE_DEFAULT_NAME.to_string(),
+            onboarded: false,
+            boards: BTreeMap::new(),
+            nodes: Vec::new(),
+            edges: Vec::new(),
+            preferences: BTreeMap::new(),
+        }
+    }
+}
+
+impl WorkspaceSnapshot {
+    pub fn node(&self, id: &str) -> Option<&Node> {
+        self.nodes.iter().find(|n| n.id == id)
+    }
+
+    pub fn node_mut(&mut self, id: &str) -> Option<&mut Node> {
+        self.nodes.iter_mut().find(|n| n.id == id)
+    }
+
+    pub fn board(&self, id: &str) -> Option<&Board> {
+        self.boards.get(id)
+    }
+
+    pub fn scope_of_node(&self, node: &Node) -> String {
+        node.scope()
+    }
+
+    pub fn node_title(&self, id: &str) -> String {
+        self.node(id).map(|n| n.title.clone()).unwrap_or_default()
+    }
+
+    pub fn board_label(&self, scope: &str) -> String {
+        if let Some(b) = self.boards.get(scope) {
+            return b.name.clone();
+        }
+        for b in self.boards.values() {
+            if let Some(p) = b.phases.iter().find(|p| p.id == scope) {
+                return format!("{} · {}", b.name, p.name);
+            }
+        }
+        scope.to_string()
+    }
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+struct ExampleFile {
+    #[serde(rename = "BOARDS")]
+    boards: BTreeMap<String, Board>,
+    #[serde(rename = "PHASES")]
+    phases: Vec<Phase>,
+    nodes: Vec<Node>,
+    edges: Vec<Edge>,
+}
+
+pub fn example_snapshot() -> WorkspaceSnapshot {
+    let raw = include_str!("example-workspace.json");
+    let file: ExampleFile = serde_json::from_str(raw).expect("example-workspace.json válido");
+    let mut boards = file.boards;
+    if let Some(roadmap) = boards.get_mut("roadmap") {
+        roadmap.phases = file.phases;
+    }
+    WorkspaceSnapshot {
+        workspace_name: WORKSPACE_DEFAULT_NAME.to_string(),
+        onboarded: true,
+        boards,
+        nodes: file.nodes,
+        edges: file.edges,
+        preferences: BTreeMap::new(),
+    }
+}
+
+pub fn create_board(
+    snapshot: &mut WorkspaceSnapshot,
+    name: &str,
+    template: &str,
+) -> CoreResult<String> {
+    let clean = name.trim();
+    if clean.is_empty() {
+        return Err(CoreError::Invalid(
+            "Dê um nome ao board para continuar.".into(),
+        ));
+    }
+    if !BOARD_TEMPLATES.contains(&template) {
+        return Err(CoreError::Invalid("Modelo de board inválido.".into()));
+    }
+    let id = gen_id("board");
+    let y = if snapshot.boards.is_empty() {
+        0.0
+    } else {
+        snapshot
+            .boards
+            .values()
+            .map(|b| b.y + b.h)
+            .fold(0.0_f64, f64::max)
+            + 140.0
+    };
+    let h = 720.0;
+    let letter = clean
+        .chars()
+        .next()
+        .unwrap_or('B')
+        .to_uppercase()
+        .to_string();
+    let board = Board {
+        id: id.clone(),
+        name: clean.to_string(),
+        kind: "Projeto".into(),
+        desc: String::new(),
+        x: 0.0,
+        y,
+        w: 1160.0,
+        h,
+        color: "mauve".into(),
+        letter,
+        layout: "canvas".into(),
+        phases: Vec::new(),
+        extra: Map::new(),
+    };
+    snapshot.boards.insert(id.clone(), board);
+    if template == "kanban" {
+        let mut node = Node::new(
+            "kanban",
+            &id,
+            None,
+            "Quadro Kanban",
+            [32.0, 132.0, 640.0, 420.0],
+        );
+        node.tags = vec!["kanban".into()];
+        node.version = 1;
+        node.set(
+            "columns",
+            json!([
+                {"id":"col-todo","title":"A fazer","refs":[]},
+                {"id":"col-doing","title":"Em andamento","refs":[]},
+                {"id":"col-done","title":"Concluído","refs":[]}
+            ]),
+        );
+        snapshot.nodes.push(node);
+    } else if template == "list" {
+        let mut node = Node::new(
+            "list",
+            &id,
+            None,
+            "Lista de itens",
+            [40.0, 132.0, 360.0, 380.0],
+        );
+        node.tags = vec!["lista".into()];
+        node.set(
+            "items",
+            json!([
+                {"id":"li-1","nodeId":null,"text":"Definir o primeiro entregável","checked":false},
+                {"id":"li-2","nodeId":null,"text":"Adicionar contexto ao board","checked":false}
+            ]),
+        );
+        snapshot.nodes.push(node);
+    }
+    Ok(id)
+}
+
+pub fn add_first_note(snapshot: &mut WorkspaceSnapshot, board_id: &str) -> CoreResult<String> {
+    let board = snapshot
+        .boards
+        .get(board_id)
+        .ok_or_else(|| CoreError::NotFound(board_id.to_string()))?
+        .clone();
+    let w = 240.0;
+    let h = 180.0;
+    let x = ((board.w - w) / 2.0).max(24.0).round();
+    let y = ((board.h - h) / 2.0 + 20.0).max(130.0).round();
+    let mut node = Node::new("note", board_id, None, "Nova nota", [x, y, w, h]);
+    node.set("text", json!("Escreva uma observação…"));
+    node.set("source", json!("Você"));
+    node.tags = vec!["nota".into()];
+    node.tokens = 120;
+    let id = node.id.clone();
+    snapshot.nodes.push(node);
+    snapshot.onboarded = true;
+    Ok(id)
+}
+
+pub fn create_node_at(
+    snapshot: &mut WorkspaceSnapshot,
+    kind: &str,
+    board: &str,
+    phase: Option<&str>,
+    title: &str,
+    rect: [f64; 4],
+) -> CoreResult<String> {
+    if !NODE_TYPES.contains(&kind) {
+        return Err(CoreError::Invalid(format!("Tipo de node inválido: {kind}")));
+    }
+    if board == "phase" {
+        let pid = phase
+            .ok_or_else(|| CoreError::Invalid("Fase obrigatória para node de fase.".into()))?;
+        let exists = snapshot
+            .boards
+            .values()
+            .any(|b| b.phases.iter().any(|p| p.id == pid));
+        if !exists {
+            return Err(CoreError::NotFound(format!("fase {pid}")));
+        }
+    } else if !snapshot.boards.contains_key(board) {
+        return Err(CoreError::NotFound(format!("board {board}")));
+    }
+    let node = Node::new(kind, board, phase, title, rect);
+    let id = node.id.clone();
+    snapshot.nodes.push(node);
+    Ok(id)
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct ExportFile {
+    pub format: String,
+    pub version: u32,
+    pub exported_at: String,
+    pub workspace_name: String,
+    pub boards: BTreeMap<String, Board>,
+    pub nodes: Vec<Node>,
+    pub edges: Vec<Edge>,
+}
+
+pub fn export_snapshot(snapshot: &WorkspaceSnapshot) -> ExportFile {
+    ExportFile {
+        format: "polv-workspace".into(),
+        version: 1,
+        exported_at: chrono::Utc::now().to_rfc3339(),
+        workspace_name: snapshot.workspace_name.clone(),
+        boards: snapshot.boards.clone(),
+        nodes: snapshot.nodes.clone(),
+        edges: snapshot.edges.clone(),
+    }
+}
+
+pub fn import_workspace(value: &Value) -> CoreResult<WorkspaceSnapshot> {
+    let obj = value
+        .as_object()
+        .ok_or_else(|| CoreError::Invalid("Backup inválido: esperado objeto JSON.".into()))?;
+    let boards_val = obj
+        .get("boards")
+        .ok_or_else(|| CoreError::Invalid("Backup inválido: campo boards ausente.".into()))?;
+    let nodes_val = obj
+        .get("nodes")
+        .ok_or_else(|| CoreError::Invalid("Backup inválido: campo nodes ausente.".into()))?;
+    if !boards_val.is_object() {
+        return Err(CoreError::Invalid(
+            "Backup inválido: boards deve ser objeto.".into(),
+        ));
+    }
+    if !nodes_val.is_array() {
+        return Err(CoreError::Invalid(
+            "Backup inválido: nodes deve ser lista.".into(),
+        ));
+    }
+    let boards: BTreeMap<String, Board> = serde_json::from_value(boards_val.clone())
+        .map_err(|e| CoreError::Invalid(format!("Backup inválido: boards ({e}).")))?;
+    let nodes: Vec<Node> = serde_json::from_value(nodes_val.clone())
+        .map_err(|e| CoreError::Invalid(format!("Backup inválido: nodes ({e}).")))?;
+    let edges: Vec<Edge> = match obj.get("edges") {
+        Some(v) if v.is_array() => serde_json::from_value(v.clone())
+            .map_err(|e| CoreError::Invalid(format!("Backup inválido: edges ({e}).")))?,
+        _ => Vec::new(),
+    };
+    for node in &nodes {
+        if !NODE_TYPES.contains(&node.kind.as_str()) {
+            return Err(CoreError::Invalid(format!(
+                "Backup inválido: tipo de node desconhecido '{}'.",
+                node.kind
+            )));
+        }
+        if node.board != "phase" && !boards.contains_key(&node.board) {
+            return Err(CoreError::Invalid(format!(
+                "Backup inválido: board '{}' do node '{}' não existe.",
+                node.board, node.id
+            )));
+        }
+    }
+    let name = obj
+        .get("workspaceName")
+        .and_then(|v| v.as_str())
+        .map(|s| s.trim())
+        .filter(|s| !s.is_empty())
+        .unwrap_or(WORKSPACE_DEFAULT_NAME)
+        .to_string();
+    Ok(WorkspaceSnapshot {
+        workspace_name: name,
+        onboarded: true,
+        boards,
+        nodes,
+        edges,
+        preferences: BTreeMap::new(),
+    })
+}
+
+pub fn validate_title(title: &str) -> CoreResult<()> {
+    if title.trim().is_empty() {
+        return Err(CoreError::Invalid("O título não pode ficar vazio.".into()));
+    }
+    if title.chars().count() > 120 {
+        return Err(CoreError::Invalid(
+            "O título deve ter até 120 caracteres.".into(),
+        ));
+    }
+    Ok(())
+}
+
+pub fn normalize_tags(tags: &[String]) -> CoreResult<Vec<String>> {
+    let mut out: Vec<String> = Vec::new();
+    let mut seen: Vec<String> = Vec::new();
+    for raw in tags {
+        let tag = raw.trim().to_string();
+        if tag.is_empty() {
+            continue;
+        }
+        if tag.chars().count() > 24 {
+            return Err(CoreError::Invalid(
+                "Cada tag deve ter até 24 caracteres.".into(),
+            ));
+        }
+        let key = tag.to_lowercase();
+        if seen.contains(&key) {
+            continue;
+        }
+        seen.push(key);
+        out.push(tag);
+    }
+    if out.len() > 12 {
+        return Err(CoreError::Invalid("Um node pode ter até 12 tags.".into()));
+    }
+    Ok(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn example_has_three_boards_24_nodes_10_edges() {
+        let s = example_snapshot();
+        assert_eq!(s.boards.len(), 3);
+        assert_eq!(s.nodes.len(), 24);
+        assert_eq!(s.edges.len(), 10);
+        assert_eq!(s.boards["roadmap"].phases.len(), 3);
+    }
+
+    #[test]
+    fn create_first_board_has_contract_shape() {
+        let mut s = WorkspaceSnapshot::default();
+        let id = create_board(&mut s, "Meu primeiro board", "blank").unwrap();
+        let b = &s.boards[&id];
+        assert_eq!(b.w, 1160.0);
+        assert_eq!(b.h, 720.0);
+        assert_eq!((b.x, b.y), (0.0, 0.0));
+        assert_eq!(b.color, "mauve");
+        assert!(s.nodes.is_empty());
+    }
+
+    #[test]
+    fn templates_seed_nodes() {
+        let mut k = WorkspaceSnapshot::default();
+        let kb = create_board(&mut k, "K", "kanban").unwrap();
+        assert_eq!(k.nodes.len(), 1);
+        assert_eq!(k.nodes[0].board, kb);
+        assert_eq!(k.nodes[0].array("columns").len(), 3);
+        let mut l = WorkspaceSnapshot::default();
+        create_board(&mut l, "L", "list").unwrap();
+        assert_eq!(l.nodes.len(), 1);
+        assert_eq!(l.nodes[0].array("items").len(), 2);
+    }
+
+    #[test]
+    fn first_note_placed_centered() {
+        let mut s = WorkspaceSnapshot::default();
+        let b = create_board(&mut s, "Board", "blank").unwrap();
+        let id = add_first_note(&mut s, &b).unwrap();
+        let n = s.node(&id).unwrap();
+        assert_eq!((n.x, n.y, n.w, n.h), (460.0, 290.0, 240.0, 180.0));
+        assert_eq!(n.kind, "note");
+    }
+
+    #[test]
+    fn import_ignores_theme_and_validates() {
+        let v = json!({
+            "format": "polv-workspace", "version": 1, "theme": "dark",
+            "workspaceName": "Importado",
+            "boards": {"b1": {"id":"b1","name":"Um","x":0,"y":0,"w":100,"h":100,"layout":"canvas"}},
+            "nodes": []
+        });
+        let s = import_workspace(&v).unwrap();
+        assert_eq!(s.workspace_name, "Importado");
+        assert_eq!(s.boards.len(), 1);
+        assert!(import_workspace(&json!({"boards": [], "nodes": []})).is_err());
+    }
+}

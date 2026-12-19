@@ -1,0 +1,28 @@
+[package]
+name = "polv-desktop"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+name = "polv_desktop"
+crate-type = ["lib"]
+
+[[bin]]
+name = "polv-desktop"
+path = "src/main.rs"
+
+[[bin]]
+name = "polv-dev-server"
+path = "src/bin/polv-dev-server.rs"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde.workspace = true
+serde_json.workspace = true
+polv-core = { path = "../../../crates/polv-core" }
+polv-store = { path = "../../../crates/polv-store" }
+polv-agents = { path = "../../../crates/polv-agents" }

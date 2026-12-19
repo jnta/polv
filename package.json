@@ -1,0 +1,16 @@
+{
+  "name": "polv",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "dev": "npm --prefix apps/desktop run dev",
+    "dev:server": "cargo run -j 2 -p polv-desktop --bin polv-dev-server",
+    "build": "npm --prefix apps/desktop run build",
+    "typecheck": "npm --prefix apps/desktop run typecheck",
+    "lint": "npm --prefix apps/desktop run lint",
+    "format": "npm --prefix apps/desktop run format",
+    "test": "npm --prefix apps/desktop run test",
+    "test:e2e": "npm --prefix apps/desktop run test:e2e",
+    "check": "bash scripts/check.sh"
+  }
+}

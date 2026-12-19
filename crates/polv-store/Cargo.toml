@@ -1,0 +1,15 @@
+[package]
+name = "polv-store"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+polv-core = { path = "../polv-core" }
+rusqlite.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+tempfile = "3"

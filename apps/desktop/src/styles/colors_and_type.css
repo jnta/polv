@@ -1,0 +1,118 @@
+/* Polv v0.4 — tokens base; tema claro único (padrão). */
+:root {
+  --lq-brand-plum: #2A1B38;
+  --lq-brand-cream: #F5EDE3;
+  --lq-brand-mauve: #C8A7BB;
+  --lq-brand-orange: #E07A3F;
+  --lq-brand-lavender: #B8A3E6;
+  --lq-space-0: 0rem;
+  --lq-space-4: 0.25rem;
+  --lq-space-8: 0.5rem;
+  --lq-space-12: 0.75rem;
+  --lq-space-16: 1rem;
+  --lq-space-20: 1.25rem;
+  --lq-space-24: 1.5rem;
+  --lq-space-32: 2rem;
+  --lq-space-40: 2.5rem;
+  --lq-space-48: 3rem;
+  --lq-space-64: 4rem;
+  --lq-space-80: 5rem;
+  --lq-space-96: 6rem;
+  --lq-radius-4: 0.25rem;
+  --lq-radius-8: 0.5rem;
+  --lq-radius-12: 0.75rem;
+  --lq-radius-16: 1rem;
+  --lq-radius-pill: 999px;
+  --lq-font-sans: Inter, system-ui, sans-serif;
+  --lq-font-serif: "Tiempos Headline", Fraunces, Georgia, serif;
+  --lq-font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --lq-font-display: 3rem;
+  --lq-font-editorial: 2.25rem;
+  --lq-font-h1: 1.375rem;
+  --lq-font-h2: 1.125rem;
+  --lq-font-h3: 1rem;
+  --lq-font-body: 0.9375rem;
+  --lq-font-ui: 0.8125rem;
+  --lq-font-caption: 0.75rem;
+  --lq-font-code: 0.8125rem;
+  /* Escala mínima · telas dos nodes (v0.3) */
+  --lq-min-title: 1rem;
+  --lq-min-title-lg: 1.125rem;
+  --lq-min-title-editorial: 1.25rem;
+  --lq-min-title-serif: 1.125rem;
+  --lq-min-lede: 0.9375rem;
+  --lq-min-body: 0.875rem;
+  --lq-min-ui: 0.8125rem;
+  --lq-min-sm: 0.75rem;
+  --lq-min-xs: 0.6875rem;
+  --lq-min-hs: 2rem;
+  --lq-min-hm: 2.25rem;
+  --lq-duration-fast: 120ms;
+  --lq-duration-normal: 180ms;
+  --lq-duration-slow: 280ms;
+  --lq-ease: cubic-bezier(.2,.8,.2,1);
+  --lq-sidebar-width: 15.5rem;
+  --lq-sidebar-collapsed: 4.5rem;
+  --lq-header-height: 4rem;
+  --lq-shadow-popover: 0 8px 24px rgb(42 27 56 / 14%);
+  --lq-canvas: #F5EDE3;
+  --lq-surface: #FFFFFF;
+  --lq-surface-subtle: #FAF6F0;
+  --lq-text: #2A1B38;
+  --lq-text-muted: #64566D;
+  --lq-border: #D9CED9;
+  --lq-border-control: #82748A;
+  --lq-primary-bg: #2A1B38;
+  --lq-primary-fg: #F5EDE3;
+  --lq-primary-hover: #412D50;
+  --lq-focus: #7051A3;
+  --lq-danger-text: #9B294B;
+  --lq-warning-text: #A34417;
+  --lq-success-text: #5A4670;
+  --lq-info-text: #7051A3;
+  --lq-success-bg: #EEE8F7;
+  --lq-info-bg: #F0EAFE;
+  --lq-warning-bg: #FFF0E5;
+  --lq-danger-bg: #FCE8EF;
+  --lq-neutral-bg: #F2EDF2;
+  --lq-neutral-text: #64566D;
+  --lq-danger-action-bg: #9B294B;
+  --lq-danger-action-fg: #FFFFFF;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { --lq-duration-fast: 0ms; --lq-duration-normal: 0ms; --lq-duration-slow: 0ms; }
+}
+
+*{box-sizing:border-box}
+body{margin:0;color:var(--lq-text);background:var(--lq-surface);font:400 1rem/1.5 var(--lq-font-sans)}
+h1,h2,p,figure{margin:0}h1{font-size:var(--lq-font-h1);letter-spacing:-.035em;line-height:1.25;font-weight:600}
+h2{font-size:var(--lq-font-h3);font-weight:600}
+small,p{color:var(--lq-text-muted);font-size:var(--lq-font-ui)}
+code{font:400 var(--lq-font-code)/1.5 var(--lq-font-mono)}
+button,input,textarea{font:500 var(--lq-font-ui)/1.45 var(--lq-font-sans);border:1px solid var(--lq-border-control);background:var(--lq-surface);color:var(--lq-text);border-radius:var(--lq-radius-8);padding:.65rem 1rem;min-height:44px}
+input,textarea{display:block;width:100%;margin-top:.375rem;font-weight:400}textarea{min-height:112px;resize:vertical}
+label{display:block;font-weight:500;font-size:var(--lq-font-ui)}
+button{cursor:pointer}button:hover{background:var(--lq-surface-subtle)}
+.primary{background:var(--lq-primary-bg);border-color:transparent;color:var(--lq-primary-fg)}
+.primary:hover{background:var(--lq-primary-hover)}
+button:disabled{cursor:default;background:var(--lq-neutral-bg);color:var(--lq-text-muted);border-color:transparent}
+:focus-visible{outline:2px solid var(--lq-focus);outline-offset:2px}
+.line{display:flex;align-items:center;gap:.75rem;flex-wrap:wrap}
+.badge{display:inline-flex;align-items:center;gap:.5rem;color:var(--lq-neutral-text);background:var(--lq-neutral-bg);border-radius:var(--lq-radius-4);font-size:.8125rem;font-weight:500;padding:.25rem .625rem}
+.danger,[aria-invalid=true]{color:var(--lq-danger-text);border-color:var(--lq-danger-text)}
+.badge.danger{background:var(--lq-danger-bg);color:var(--lq-danger-text)}.badge.warning{background:var(--lq-warning-bg);color:var(--lq-warning-text)}.badge.success{background:var(--lq-success-bg);color:var(--lq-success-text)}.badge.info{background:var(--lq-info-bg);color:var(--lq-info-text)}
+
+/* Canvas, nodes e Sala da task — tokens derivados (v0.2) */
+:root {
+  --lq-node-elevation: 0 6px 18px rgb(42 27 56 / 12%);
+  --lq-overlay: rgb(42 27 56 / 40%);
+  --lq-node-note-border: #DDC8B5;
+  --lq-node-note-fold: #EADACA;
+  --lq-node-context-bg: #E8DEF2;
+  --lq-node-context-bg-back: #D8C7E6;
+  --lq-node-context-border: #C3AED8;
+  --lq-node-approval-border: #E5C7AE;
+  --lq-node-done-border: #9C89B8;
+  --lq-font-serif: "Tiempos Headline", Fraunces, Georgia, serif;
+}
+
