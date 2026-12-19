@@ -1,4 +1,5 @@
 verified_sha: 4da0944f81a2a9ebf18efa1065d1c7dde6546fbb
+fix_pass_sha: b9d6d808e3bc91ab3bba488e45017559e028cc27
 
 # Review — Polv Workspace MVP (plan `.specs/features/workspace-mvp/plan.md`)
 
