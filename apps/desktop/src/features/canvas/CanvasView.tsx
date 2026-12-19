@@ -1,0 +1,900 @@
+import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
+import * as Select from "@radix-ui/react-select";
+import {
+  applyNodeChanges,
+  Background,
+  BackgroundVariant,
+  type ConnectionLineType,
+  type EdgeTypes,
+  type Edge as FlowEdge,
+  type Node as FlowNode,
+  MarkerType,
+  type NodeChange,
+  type NodeTypes,
+  ReactFlow,
+  ReactFlowProvider,
+  useReactFlow,
+  useViewport,
+} from "@xyflow/react";
+import "@xyflow/react/dist/style.css";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Icon } from "../../components/Icon";
+import { t } from "../../i18n/ptBR";
+import {
+  NODE_LABEL,
+  type NodeType,
+  type PolvNode,
+  REL_ORDER,
+  type RelationType,
+} from "../../lib/types";
+import { useWorkspace } from "../../store/workspace";
+import styles from "./Canvas.module.css";
+import { countQuick, filterLabel, matchesNode } from "./filters";
+import {
+  type BoardNodeData,
+  EDGE_TYPES_MAP,
+  NODE_TYPES_MAP,
+  type NodeLookup,
+  type PhaseNodeData,
+  type PolvEdgeData,
+  type PolvNodeData,
+  type RoadmapNodeData,
+} from "./NodeCard";
+
+const EDGE_TYPES = EDGE_TYPES_MAP as unknown as EdgeTypes;
+const NODE_TYPES = NODE_TYPES_MAP as unknown as NodeTypes;
+const RELATION_FILTER_ORDER = REL_ORDER;
+
+const REL_HEX: Record<RelationType, string> = {
+  context: "#7051a3",
+  reference: "#64566d",
+  depends: "#9b294b",
+  produces: "#2a1b38",
+  evaluates: "#a34417",
+  related: "#64566d",
+};
+const REL_ARROW: Record<RelationType, boolean> = {
+  context: true,
+  reference: false,
+  depends: true,
+  produces: true,
+  evaluates: true,
+  related: false,
+};
+
+const QUICK_FILTERS: { value: string; label: string }[] = [
+  { value: "all", label: "Tudo" },
+  { value: "needs", label: "Precisa de você" },
+  { value: "blocked", label: "Impedidos" },
+  { value: "progress", label: "Em andamento" },
+  { value: "done", label: "Concluídos" },
+];
+
+function RadixSelect({
+  value,
+  onChange,
+  options,
+  label,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  options: { value: string; label: string }[];
+  label: string;
+}) {
+  return (
+    <Select.Root value={value} onValueChange={onChange}>
+      <Select.Trigger className={styles.filterSelectTrigger} aria-label={label}>
+        <Select.Value />
+        <Select.Icon>
+          <Icon name="chevronDown" size={14} />
+        </Select.Icon>
+      </Select.Trigger>
+      <Select.Portal>
+        <Select.Content className={styles.filterSelectContent} position="popper" sideOffset={6}>
+          <Select.Viewport>
+            {options.map((opt) => (
+              <Select.Item key={opt.value} value={opt.value} className={styles.filterSelectItem}>
+                <Select.ItemText>{opt.label}</Select.ItemText>
+                <Select.ItemIndicator>
+                  <Icon name="check" size={13} />
+                </Select.ItemIndicator>
+              </Select.Item>
+            ))}
+          </Select.Viewport>
+        </Select.Content>
+      </Select.Portal>
+    </Select.Root>
+  );
+}
+
+function BoardCanvasInner() {
+  const snapshot = useWorkspace((s) => s.snapshot)!;
+  const view = useWorkspace((s) => s.view);
+  const filters = useWorkspace((s) => s.filters);
+  const relationFilter = useWorkspace((s) => s.relationFilter);
+  const selected = useWorkspace((s) => s.selected);
+  const tool = useWorkspace((s) => s.tool);
+  const selectNodes = useWorkspace((s) => s.selectNodes);
+  const clearSelection = useWorkspace((s) => s.clearSelection);
+  const setFilter = useWorkspace((s) => s.setFilter);
+  const clearFilter = useWorkspace((s) => s.clearFilter);
+  const toggleRelation = useWorkspace((s) => s.toggleRelation);
+  const setTool = useWorkspace((s) => s.setTool);
+  const setView = useWorkspace((s) => s.setView);
+  const moveNodes = useWorkspace((s) => s.moveNodes);
+  const createNode = useWorkspace((s) => s.createNode);
+  const deleteBoard = useWorkspace((s) => s.deleteBoard);
+  const openConfirm = useWorkspace((s) => s.openConfirm);
+  const firstNote = useWorkspace((s) => s.firstNote);
+  const showToast = useWorkspace((s) => s.showToast);
+  const pendingFocusNode = useWorkspace((s) => s.pendingFocusNode);
+  const setPendingFocusNode = useWorkspace((s) => s.setPendingFocusNode);
+
+  const [rfNodes, setRfNodes] = useState<FlowNode[]>([]);
+  const [busy, setBusy] = useState(false);
+  const { zoomIn, zoomOut, fitView, zoomTo, screenToFlowPosition } = useReactFlow();
+  const viewport = useViewport();
+
+  const boards = useMemo(() => Object.values(snapshot.boards), [snapshot.boards]);
+  const isGlobal = view === "global";
+  const isPhase = view.startsWith("phase:");
+  const phaseId = isPhase ? view.slice("phase:".length) : null;
+  const activeBoard = !isGlobal && !isPhase ? (snapshot.boards[view] ?? null) : null;
+  const phaseParent = isPhase
+    ? (boards.find((b) => (b.phases ?? []).some((p) => p.id === phaseId)) ?? null)
+    : null;
+  const activePhase = (phaseParent?.phases ?? []).find((p) => p.id === phaseId) ?? null;
+
+  const lookup: NodeLookup = useMemo(() => {
+    const map: NodeLookup = {};
+    for (const n of snapshot.nodes) map[n.id] = n;
+    return map;
+  }, [snapshot.nodes]);
+
+  const baseScopeNodes = useMemo(() => {
+    if (isGlobal) return snapshot.nodes;
+    if (isPhase) return snapshot.nodes.filter((n) => n.board === "phase" && n.phase === phaseId);
+    if (activeBoard) return snapshot.nodes.filter((n) => n.board === activeBoard.id);
+    return [];
+  }, [snapshot.nodes, isGlobal, isPhase, phaseId, activeBoard]);
+
+  const filteredNodes = useMemo(
+    () => baseScopeNodes.filter((n) => matchesNode(n, filters)),
+    [baseScopeNodes, filters],
+  );
+
+  const nodeOrigin = useCallback(
+    (node: PolvNode): { ox: number; oy: number } => {
+      if (node.board === "phase") return { ox: 0, oy: 0 };
+      const board = snapshot.boards[node.board];
+      return { ox: board?.x ?? 0, oy: board?.y ?? 0 };
+    },
+    [snapshot.boards],
+  );
+
+  const handleOpenNode = useCallback(
+    (node: PolvNode, event?: React.MouseEvent) => {
+      if (event && (event.shiftKey || event.metaKey || event.ctrlKey)) {
+        const cur = useWorkspace.getState().selected;
+        selectNodes(cur.includes(node.id) ? cur.filter((id) => id !== node.id) : [...cur, node.id]);
+      } else {
+        selectNodes([node.id]);
+      }
+    },
+    [selectNodes],
+  );
+
+  const handleOpenBoard = useCallback((id: string) => setView(id), [setView]);
+  const handleDeleteBoard = useCallback(
+    (boardId: string) => {
+      const board = snapshot.boards[boardId];
+      if (!board) return;
+      const count = snapshot.nodes.filter((n) => {
+        if (n.board === boardId) return true;
+        return n.board === "phase" && (board.phases ?? []).some((p) => p.id === n.phase);
+      }).length;
+      openConfirm({
+        title: `Excluir o board “${board.name}”?`,
+        desc: `O board, ${count} ${count === 1 ? "node" : "nodes"} e as relações deste board saem do workspace.`,
+        detail: "Esta ação não pode ser desfeita.",
+        cancelLabel: "Manter board",
+        confirmLabel: "Excluir board",
+        onConfirm: () => deleteBoard(boardId),
+      });
+    },
+    [snapshot.boards, snapshot.nodes, openConfirm, deleteBoard],
+  );
+
+  const handleOpenPhase = useCallback((pid: string) => setView(`phase:${pid}`), [setView]);
+
+  const handleAddDeliverable = useCallback(
+    async (pid: string) => {
+      try {
+        const phase = boards.flatMap((b) => b.phases ?? []).find((p) => p.id === pid);
+        const count = snapshot.nodes.filter((n) => n.board === "phase" && n.phase === pid).length;
+        const id = await createNode({
+          kind: "task",
+          board: "phase",
+          phase: pid,
+          title: "Novo entregável",
+          x: 34 + (count % 3) * 356,
+          y: 148 + Math.floor(count / 3) * 270,
+          w: 330,
+          h: 236,
+        });
+        await useWorkspace.getState().updateNode(
+          id,
+          {
+            state: "plan",
+            needs: false,
+            impediment: null,
+            goal: "Descreva o resultado esperado em uma frase.",
+            criteria: [{ text: "Definir o primeiro critério de aceite.", checked: false }],
+            tags: ["integração"],
+            tokens: 250,
+          },
+          false,
+        );
+        showToast(`Entregável adicionado em ${phase?.name ?? "fase"}.`);
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : t("error.generic"));
+      }
+    },
+    [boards, snapshot.nodes, createNode, showToast],
+  );
+
+  const baseFlowNodes = useMemo(() => {
+    const flow: FlowNode[] = [];
+    const makeNodeData = (node: PolvNode): PolvNodeData => ({
+      node,
+      lookup,
+      onOpen: handleOpenNode,
+    });
+    const positionOf = (n: PolvNode) => {
+      if (n.board === "phase") return { x: n.x, y: n.y };
+      const b = snapshot.boards[n.board];
+      return { x: (b?.x ?? 0) + n.x, y: (b?.y ?? 0) + n.y };
+    };
+
+    if (isGlobal) {
+      for (const board of boards) {
+        if (board.layout === "roadmap") {
+          const data: RoadmapNodeData = {
+            board,
+            nodes: lookup,
+            onOpenBoard: handleOpenBoard,
+            onDeleteBoard: handleDeleteBoard,
+            onOpenPhase: handleOpenPhase,
+            onAddDeliverable: (pid) => void handleAddDeliverable(pid),
+          };
+          flow.push({
+            id: `board-${board.id}`,
+            type: "roadmapBoard",
+            position: { x: board.x, y: board.y },
+            width: board.w,
+            height: board.h,
+            data: data as unknown as Record<string, unknown>,
+            draggable: false,
+            selectable: false,
+            zIndex: -1,
+          });
+        } else {
+          const bnodes = snapshot.nodes.filter((n) => n.board === board.id);
+          const bedges = snapshot.edges.filter((e) => e.scope === board.id);
+          const data: BoardNodeData = {
+            board,
+            nodeCount: bnodes.length,
+            edgeCount: bedges.length,
+            impedimentCount: bnodes.filter((n) => n.impediment).length,
+            inBoardView: false,
+            onOpenBoard: handleOpenBoard,
+            onDeleteBoard: handleDeleteBoard,
+          };
+          flow.push({
+            id: `board-${board.id}`,
+            type: "board",
+            position: { x: board.x, y: board.y },
+            width: board.w,
+            height: board.h,
+            data: data as unknown as Record<string, unknown>,
+            draggable: false,
+            selectable: false,
+            zIndex: -1,
+          });
+        }
+      }
+      for (const n of filteredNodes) {
+        if (n.board === "phase") continue;
+        const pos = positionOf(n);
+        flow.push({
+          id: n.id,
+          type: "polvNode",
+          position: pos,
+          width: n.w,
+          height: n.h,
+          data: makeNodeData(n) as unknown as Record<string, unknown>,
+          selected: selected.includes(n.id),
+          draggable: tool === "select",
+          zIndex: 2,
+        });
+      }
+    } else if (activeBoard) {
+      if (activeBoard.layout === "roadmap") {
+        const data: RoadmapNodeData = {
+          board: activeBoard,
+          nodes: lookup,
+          onOpenBoard: handleOpenBoard,
+          onDeleteBoard: handleDeleteBoard,
+          onOpenPhase: handleOpenPhase,
+          onAddDeliverable: (pid) => void handleAddDeliverable(pid),
+        };
+        flow.push({
+          id: `board-${activeBoard.id}`,
+          type: "roadmapBoard",
+          position: { x: activeBoard.x, y: activeBoard.y },
+          width: activeBoard.w,
+          height: activeBoard.h,
+          data: data as unknown as Record<string, unknown>,
+          draggable: false,
+          selectable: false,
+          zIndex: -1,
+        });
+      } else {
+        const data: BoardNodeData = {
+          board: activeBoard,
+          nodeCount: baseScopeNodes.length,
+          edgeCount: snapshot.edges.filter((e) => e.scope === activeBoard.id).length,
+          impedimentCount: baseScopeNodes.filter((n) => n.impediment).length,
+          inBoardView: true,
+          onOpenBoard: handleOpenBoard,
+          onDeleteBoard: handleDeleteBoard,
+        };
+        flow.push({
+          id: `board-${activeBoard.id}`,
+          type: "board",
+          position: { x: activeBoard.x, y: activeBoard.y },
+          width: activeBoard.w,
+          height: activeBoard.h,
+          data: data as unknown as Record<string, unknown>,
+          draggable: false,
+          selectable: false,
+          zIndex: -1,
+        });
+        for (const n of filteredNodes) {
+          const pos = positionOf(n);
+          flow.push({
+            id: n.id,
+            type: "polvNode",
+            position: pos,
+            width: n.w,
+            height: n.h,
+            data: makeNodeData(n) as unknown as Record<string, unknown>,
+            selected: selected.includes(n.id),
+            draggable: tool === "select",
+            zIndex: 2,
+          });
+        }
+      }
+    } else if (phaseParent && activePhase) {
+      const data: PhaseNodeData = { phase: activePhase, parentBoard: phaseParent };
+      flow.push({
+        id: `phase-${activePhase.id}`,
+        type: "phaseBoard",
+        position: { x: 0, y: 0 },
+        width: 1120,
+        height: 650,
+        data: data as unknown as Record<string, unknown>,
+        draggable: false,
+        selectable: false,
+        zIndex: -1,
+      });
+      for (const n of filteredNodes) {
+        flow.push({
+          id: n.id,
+          type: "polvNode",
+          position: { x: n.x, y: n.y },
+          width: n.w,
+          height: n.h,
+          data: makeNodeData(n) as unknown as Record<string, unknown>,
+          selected: selected.includes(n.id),
+          draggable: tool === "select",
+          zIndex: 2,
+        });
+      }
+    }
+    return flow;
+  }, [
+    boards,
+    snapshot.boards,
+    snapshot.nodes,
+    snapshot.edges,
+    lookup,
+    filteredNodes,
+    selected,
+    tool,
+    isGlobal,
+    activeBoard,
+    phaseParent,
+    activePhase,
+    baseScopeNodes,
+    handleOpenNode,
+    handleOpenBoard,
+    handleDeleteBoard,
+    handleOpenPhase,
+    handleAddDeliverable,
+  ]);
+
+  useEffect(() => {
+    setRfNodes(baseFlowNodes);
+  }, [baseFlowNodes]);
+
+  const flowEdges = useMemo(() => {
+    const visibleIds = new Set(rfNodes.filter((n) => n.type === "polvNode").map((n) => n.id));
+    const edgeScope =
+      view === "global"
+        ? new Set(boards.filter((b) => b.layout !== "roadmap").map((b) => b.id))
+        : isPhase
+          ? new Set([phaseId ?? ""])
+          : activeBoard && activeBoard.layout !== "roadmap"
+            ? new Set([activeBoard.id])
+            : new Set<string>();
+    if (!edgeScope.size) return [] as FlowEdge[];
+    const list: FlowEdge[] = [];
+    for (const e of snapshot.edges) {
+      if (!edgeScope.has(e.scope)) continue;
+      if (!relationFilter.includes(e.type)) continue;
+      if (!visibleIds.has(e.from) || !visibleIds.has(e.to)) continue;
+      const data: PolvEdgeData = { relation: e.type };
+      list.push({
+        id: e.id,
+        source: e.from,
+        target: e.to,
+        type: "polvRelation",
+        data: data as unknown as Record<string, unknown>,
+        markerEnd: REL_ARROW[e.type]
+          ? { type: MarkerType.ArrowClosed, color: REL_HEX[e.type], width: 14, height: 14 }
+          : undefined,
+        zIndex: 0,
+      });
+    }
+    return list;
+  }, [snapshot.edges, rfNodes, relationFilter, view, boards, isPhase, phaseId, activeBoard]);
+
+  const onNodesChange = useCallback((changes: NodeChange[]) => {
+    setRfNodes((nds) => applyNodeChanges(changes, nds));
+  }, []);
+
+  const onNodeDragStop = useCallback(
+    async (_event: unknown, _node: FlowNode, dragged: FlowNode[]) => {
+      const moves = dragged
+        .filter((n) => n.type === "polvNode")
+        .map((n) => {
+          const orig = lookup[n.id];
+          if (!orig) return null;
+          const origin = nodeOrigin(orig);
+          let x = n.position.x - origin.ox;
+          let y = n.position.y - origin.oy;
+          if (orig.board === "phase") {
+            x = n.position.x;
+            y = n.position.y;
+          } else {
+            const b = snapshot.boards[orig.board];
+            const maxX = Math.max(0, (b?.w ?? 1160) - (orig.w ?? 200) - 8);
+            const maxY = Math.max(100, (b?.h ?? 720) - (orig.h ?? 180) - 8);
+            x = Math.min(Math.max(8, x), maxX);
+            y = Math.min(Math.max(96, y), maxY);
+          }
+          return { id: n.id, x: Math.round(x), y: Math.round(y) };
+        })
+        .filter((m): m is { id: string; x: number; y: number } => Boolean(m));
+      if (moves.length) {
+        try {
+          await moveNodes(moves);
+        } catch (err) {
+          showToast(err instanceof Error ? err.message : t("error.generic"));
+        }
+      }
+    },
+    [lookup, nodeOrigin, snapshot.boards, moveNodes, showToast],
+  );
+
+  const createAtCenter = useCallback(
+    async (kind: "note" | "list" | "kanban") => {
+      if (busy) return;
+      const targetBoard = activeBoard ?? boards.find((b) => b.layout !== "roadmap");
+      if (!targetBoard) return;
+      setBusy(true);
+      try {
+        const defaults: Record<string, { title: string; w: number; h: number }> = {
+          note: { title: "Nova nota", w: 240, h: 180 },
+          list: { title: "Nova lista", w: 340, h: 360 },
+          kanban: { title: "Novo quadro Kanban", w: 560, h: 380 },
+        };
+        const def = defaults[kind];
+        let x: number;
+        let y: number;
+        if (activePhase) {
+          x = Math.max(24, Math.round((1120 - def.w) / 2));
+          y = Math.max(120, Math.round((650 - def.h) / 2));
+        } else {
+          const rect = document.querySelector(`.${styles.canvasArea}`)?.getBoundingClientRect();
+          const world = screenToFlowPosition({
+            x: (rect?.left ?? 400) + (rect?.width ?? 800) / 2,
+            y: (rect?.top ?? 200) + (rect?.height ?? 500) / 2,
+          });
+          x = Math.round(world.x - targetBoard.x - def.w / 2);
+          y = Math.round(world.y - targetBoard.y - def.h / 2);
+        }
+        const scope = activePhase ? activePhase.id : targetBoard.id;
+        const siblings = snapshot.nodes.filter((n) =>
+          scope === activePhase?.id
+            ? n.board === "phase" && n.phase === scope
+            : n.board === targetBoard.id,
+        );
+        const margin = 16;
+        const fits = (px: number, py: number) =>
+          siblings.every(
+            (n) =>
+              px + def.w + margin <= n.x ||
+              n.x + n.w + margin <= px ||
+              py + def.h + margin <= n.y ||
+              n.y + n.h + margin <= py,
+          );
+        let placed = false;
+        let fx = x;
+        let fy = y;
+        if (fits(fx, fy)) {
+          placed = true;
+        } else {
+          for (let ring = 1; ring <= 8 && !placed; ring++) {
+            const offsets = [
+              [ring * 32, 0],
+              [-ring * 32, 0],
+              [0, ring * 32],
+              [0, -ring * 32],
+            ];
+            for (const [dx, dy] of offsets) {
+              if (fits(x + dx, y + dy)) {
+                fx = x + dx;
+                fy = y + dy;
+                placed = true;
+                break;
+              }
+            }
+          }
+        }
+        if (!placed) {
+          fx = Math.min(
+            Math.max(24, siblings.length * 24 + 24),
+            Math.max(24, targetBoard.w - def.w - 16),
+          );
+          fy = 150 + (siblings.length % 5) * 40;
+        }
+        const nodeId = await createNode({
+          kind,
+          board: activePhase ? "phase" : targetBoard.id,
+          phase: activePhase ? activePhase.id : null,
+          title: def.title,
+          x: fx,
+          y: fy,
+          w: def.w,
+          h: def.h,
+        });
+        if (kind === "note") showToast(t("toast.noteCreated"));
+        if (kind === "list") showToast(t("toast.listCreated"));
+        if (kind === "kanban") showToast(t("toast.kanbanCreated"));
+        setPendingFocusNode(nodeId);
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : t("error.generic"));
+      } finally {
+        setBusy(false);
+      }
+    },
+    [
+      busy,
+      activeBoard,
+      activePhase,
+      boards,
+      snapshot.nodes,
+      createNode,
+      showToast,
+      screenToFlowPosition,
+      setPendingFocusNode,
+    ],
+  );
+
+  useEffect(() => {
+    if (!pendingFocusNode) return;
+    const id = pendingFocusNode;
+    const timer = window.setTimeout(() => {
+      const el = document.querySelector<HTMLElement>(`[data-node-id="${CSS.escape(id)}"]`);
+      if (el) {
+        el.focus({ preventScroll: true });
+        setPendingFocusNode(null);
+      }
+    }, 30);
+    return () => window.clearTimeout(timer);
+  }, [pendingFocusNode, setPendingFocusNode, rfNodes]);
+
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.closest("input, textarea, select, [contenteditable='true']") ||
+          target.getAttribute("role") === "textbox")
+      ) {
+        return;
+      }
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key === "v" || e.key === "V") {
+        setTool("select");
+      } else if (e.key === "h" || e.key === "H") {
+        setTool("hand");
+      } else if (e.key === "+" || e.key === "=") {
+        void zoomIn({ duration: 0 });
+      } else if (e.key === "-") {
+        void zoomOut({ duration: 0 });
+      } else if (e.key === "0") {
+        void zoomTo(1, { duration: 0 });
+      } else if (e.key === "Escape") {
+        clearSelection();
+      }
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [setTool, zoomIn, zoomOut, zoomTo, clearSelection]);
+
+  const emptyBoard = activeBoard && activeBoard.layout !== "roadmap" && baseScopeNodes.length === 0;
+  const filterActive = filterLabel(filters) !== "Tudo";
+  const hasBoards = boards.length > 0;
+  const availableTags = useMemo(() => {
+    const tags = new Set<string>();
+    for (const n of baseScopeNodes)
+      for (const tag of n.tags ?? []) if (tag !== "nota") tags.add(tag);
+    return [...tags];
+  }, [baseScopeNodes]);
+  const typeOptions = useMemo(() => {
+    const types = new Set<NodeType>();
+    for (const n of baseScopeNodes) types.add(n.type);
+    return [...types];
+  }, [baseScopeNodes]);
+
+  if (!hasBoards) return null;
+  if (isPhase && !activePhase) return null;
+
+  return (
+    <div className={styles.canvasShell}>
+      <div className={styles.filterBar}>
+        <div className={styles.filterChips} role="group" aria-label="Filtros rápidos">
+          {QUICK_FILTERS.map((qf) => {
+            const count =
+              qf.value === "all"
+                ? baseScopeNodes.length
+                : countQuick(baseScopeNodes, filters, qf.value);
+            return (
+              <button
+                key={qf.value}
+                type="button"
+                className={`${styles.filterChip} ${filters.quick === qf.value ? styles.active : ""}`}
+                aria-pressed={filters.quick === qf.value}
+                onClick={() => setFilter({ quick: qf.value })}
+              >
+                {qf.label}
+                {qf.value !== "all" ? <span className={styles.chipCount}>{count}</span> : null}
+              </button>
+            );
+          })}
+        </div>
+        <RadixSelect
+          label="Filtrar por tag"
+          value={filters.tag ?? "all"}
+          onChange={(v) => setFilter({ tag: v === "all" ? null : v })}
+          options={[
+            { value: "all", label: "Todas as tags" },
+            ...availableTags
+              .sort((a, b) => {
+                const ca = baseScopeNodes.filter((n) => (n.tags ?? []).includes(a)).length;
+                const cb = baseScopeNodes.filter((n) => (n.tags ?? []).includes(b)).length;
+                return cb - ca;
+              })
+              .map((tag) => ({ value: tag, label: tag })),
+          ]}
+        />
+        <RadixSelect
+          label="Filtrar por tipo de node"
+          value={filters.type}
+          onChange={(v) => setFilter({ type: v })}
+          options={[
+            { value: "all", label: "Todos os tipos" },
+            ...typeOptions.map((type) => ({ value: type, label: NODE_LABEL[type] })),
+          ]}
+        />
+        <button type="button" className="btn ghost sm" onClick={() => clearFilter()}>
+          {t("common.clear")}
+        </button>
+        <span className={styles.filterBarSpacer} />
+        <span className={styles.filterCount}>
+          {filteredNodes.length} {filteredNodes.length === 1 ? "node" : "nodes"}
+          {filterActive ? ` · ${filterLabel(filters)}` : ""}
+        </span>
+      </div>
+
+      <div
+        className={`${styles.canvasArea} ${tool === "hand" ? styles.hand : ""}`}
+        data-view={view}
+      >
+        <ReactFlow
+          key={`${view}-${boards.length}`}
+          nodes={rfNodes}
+          edges={flowEdges}
+          nodeTypes={NODE_TYPES}
+          edgeTypes={EDGE_TYPES}
+          onNodesChange={onNodesChange}
+          onNodeDragStop={onNodeDragStop}
+          onPaneClick={() => clearSelection()}
+          nodesConnectable={false}
+          elementsSelectable={false}
+          nodesDraggable={tool === "select"}
+          panOnDrag={tool === "hand" ? true : [1, 2]}
+          selectionOnDrag={false}
+          zoomOnDoubleClick={false}
+          minZoom={0.15}
+          maxZoom={2.5}
+          fitView
+          fitViewOptions={{ padding: 0.08, maxZoom: 1 }}
+          connectionLineType={"default" as ConnectionLineType}
+        >
+          <Background
+            variant={BackgroundVariant.Dots}
+            gap={18}
+            size={1.1}
+            color="rgba(42, 27, 56, 0.16)"
+          />
+        </ReactFlow>
+
+        {emptyBoard ? (
+          <div className={styles.emptyBoardOverlay}>
+            <div className="emptyState" style={{ margin: "0 auto", padding: 18 }}>
+              <span className="emptyIcon">
+                <Icon name="note" size={22} />
+              </span>
+              <h2>{t("onboarding.emptyBoardTitle")}</h2>
+              <p>{t("onboarding.emptyBoardBody")}</p>
+              <button
+                type="button"
+                className="btn primary"
+                onClick={() => {
+                  void firstNote(activeBoard.id).then(() => showToast(t("toast.firstNoteCreated")));
+                }}
+              >
+                {t("onboarding.firstNote")}
+              </button>
+            </div>
+          </div>
+        ) : null}
+
+        <div className={styles.legendBar} role="group" aria-label={t("canvas.legend")}>
+          {RELATION_FILTER_ORDER.map((rel) => {
+            const pressed = relationFilter.includes(rel);
+            return (
+              <button
+                key={rel}
+                type="button"
+                className={styles.legendItem}
+                aria-pressed={pressed}
+                onClick={() => toggleRelation(rel)}
+              >
+                <span className={`${styles.legendLine} ${styles[rel] ?? ""}`} aria-hidden="true" />
+                {rel === "context"
+                  ? "contexto"
+                  : rel === "reference"
+                    ? "referência"
+                    : rel === "depends"
+                      ? "depende de"
+                      : rel === "produces"
+                        ? "produz"
+                        : "avalia"}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className={styles.toolDock} role="toolbar" aria-label="Ferramentas do canvas">
+          <button
+            type="button"
+            className={styles.toolBtn}
+            aria-label={t("canvas.select")}
+            aria-pressed={tool === "select"}
+            onClick={() => setTool("select")}
+          >
+            <Icon name="cursor" size={17} />
+          </button>
+          <button
+            type="button"
+            className={styles.toolBtn}
+            aria-label={t("canvas.hand")}
+            aria-pressed={tool === "hand"}
+            onClick={() => setTool("hand")}
+          >
+            <Icon name="hand" size={17} />
+          </button>
+          <DropdownMenu.Root>
+            <DropdownMenu.Trigger asChild>
+              <button
+                type="button"
+                className={`${styles.toolBtn} ${styles.newMenuTrigger}`}
+                aria-label={t("canvas.newNode")}
+              >
+                <Icon name="plus" size={17} />
+              </button>
+            </DropdownMenu.Trigger>
+            <DropdownMenu.Portal>
+              <DropdownMenu.Content className={styles.newMenuContent} sideOffset={8} align="start">
+                <DropdownMenu.Item
+                  className={styles.newMenuItem}
+                  onSelect={() => void createAtCenter("note")}
+                >
+                  <Icon name="note" size={15} />
+                  {t("canvas.newNote")}
+                </DropdownMenu.Item>
+                <DropdownMenu.Item
+                  className={styles.newMenuItem}
+                  onSelect={() => void createAtCenter("list")}
+                >
+                  <Icon name="listCheck" size={15} />
+                  {t("canvas.newList")}
+                </DropdownMenu.Item>
+                <DropdownMenu.Item
+                  className={styles.newMenuItem}
+                  onSelect={() => void createAtCenter("kanban")}
+                >
+                  <Icon name="kanban" size={15} />
+                  {t("canvas.newKanban")}
+                </DropdownMenu.Item>
+              </DropdownMenu.Content>
+            </DropdownMenu.Portal>
+          </DropdownMenu.Root>
+        </div>
+
+        <div className={styles.zoomDock} role="group" aria-label="Zoom">
+          <button
+            type="button"
+            className={styles.toolBtn}
+            aria-label={t("canvas.zoomOut")}
+            onClick={() => void zoomOut({ duration: 0 })}
+          >
+            <Icon name="minus" size={15} />
+          </button>
+          <span className={styles.zoomValue} aria-live="polite">
+            {Math.round(viewport.zoom * 100)}%
+          </span>
+          <button
+            type="button"
+            className={styles.toolBtn}
+            aria-label={t("canvas.zoomIn")}
+            onClick={() => void zoomIn({ duration: 0 })}
+          >
+            <Icon name="plus" size={15} />
+          </button>
+          <button
+            type="button"
+            className={styles.toolBtn}
+            aria-label={t("canvas.fit")}
+            onClick={() => void fitView({ padding: 0.08, duration: 0 })}
+          >
+            <Icon name="fit" size={16} />
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function CanvasView() {
+  return (
+    <ReactFlowProvider>
+      <BoardCanvasInner />
+    </ReactFlowProvider>
+  );
+}

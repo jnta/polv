@@ -1,0 +1,12 @@
+- link "Ir para o canvas":
+  - /url: "#stage"
+- img "Polv"
+- 'button "Renomear workspace: Workspace local"': Workspace local
+- paragraph: Seu workspace local
+- heading "Comece pelo seu próximo objetivo." [level=2]
+- paragraph: O Polv organiza notas, contexto, sessões de agente e entregas em um canvas só seu. Tudo fica neste dispositivo.
+- button "Criar meu primeiro board"
+- button "Carregar workspace de exemplo"
+- button "Pular por agora"
+- paragraph: Sem conta, sem nuvem. Seus dados ficam neste dispositivo.
+- status

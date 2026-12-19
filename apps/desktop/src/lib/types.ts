@@ -90,7 +90,7 @@ export interface PolvNode {
   cancelled?: boolean;
   excludedContext?: string[];
   lastPrompt?: string;
-  state?: "plan" | "run" | "review" | "done";
+  state?: "plan" | "run" | "review" | "done" | "pending" | "approved" | "rejected";
   goal?: string;
   needs?: boolean;
   criteria?: Criterion[];

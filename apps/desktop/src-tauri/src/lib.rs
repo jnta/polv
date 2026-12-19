@@ -130,6 +130,164 @@ pub fn dispatch(db_path: &Path, command: &str, args: Value) -> Result<Value, Api
             let snap = polv_store::reset_snapshot(db_path)?;
             Ok(serde_json::to_value(snap).map_err(|e| ApiError::new("json", e.to_string()))?)
         }
+        "workspace_set_preference" => {
+            let key = args.get("key").and_then(|v| v.as_str()).unwrap_or("");
+            let value = args.get("value").and_then(|v| v.as_str()).unwrap_or("");
+            if key.is_empty() {
+                return Err(ApiError::new("invalid", "Preferência inválida."));
+            }
+            let snap = update_snapshot(db_path, |s| {
+                s.preferences.insert(key.to_string(), value.to_string());
+                Ok(())
+            })?;
+            Ok(serde_json::to_value(snap).map_err(|e| ApiError::new("json", e.to_string()))?)
+        }
+        "workspace_delete_board" => {
+            let board_id = args.get("boardId").and_then(|v| v.as_str()).unwrap_or("");
+            let snap = update_snapshot(db_path, |s| {
+                polv_core::delete_board(s, board_id)?;
+                Ok(())
+            })?;
+            Ok(serde_json::to_value(snap).map_err(|e| ApiError::new("json", e.to_string()))?)
+        }
+        "workspace_delete_node" => {
+            let id = args.get("id").and_then(|v| v.as_str()).unwrap_or("");
+            let snap = update_snapshot(db_path, |s| {
+                polv_core::delete_node(s, id)?;
+                Ok(())
+            })?;
+            Ok(serde_json::to_value(snap).map_err(|e| ApiError::new("json", e.to_string()))?)
+        }
+        "workspace_move_nodes" => {
+            let moves: Vec<(String, f64, f64)> = args
+                .get("moves")
+                .and_then(|v| v.as_array())
+                .map(|arr| {
+                    arr.iter()
+                        .filter_map(|m| {
+                            let id = m.get("id")?.as_str()?.to_string();
+                            let x = m.get("x")?.as_f64()?;
+                            let y = m.get("y")?.as_f64()?;
+                            Some((id, x, y))
+                        })
+                        .collect()
+                })
+                .unwrap_or_default();
+            let snap = update_snapshot(db_path, |s| {
+                polv_core::move_nodes(s, &moves)?;
+                Ok(())
+            })?;
+            Ok(serde_json::to_value(snap).map_err(|e| ApiError::new("json", e.to_string()))?)
+        }
+        "workspace_create_node" => {
+            let kind = args.get("kind").and_then(|v| v.as_str()).unwrap_or("note");
+            let board = args.get("board").and_then(|v| v.as_str()).unwrap_or("");
+            let phase = args.get("phase").and_then(|v| v.as_str());
+            let title = args
+                .get("title")
+                .and_then(|v| v.as_str())
+                .unwrap_or("Novo node");
+            let rect = [
+                args.get("x").and_then(|v| v.as_f64()).unwrap_or(60.0),
+                args.get("y").and_then(|v| v.as_f64()).unwrap_or(160.0),
+                args.get("w").and_then(|v| v.as_f64()).unwrap_or(240.0),
+                args.get("h").and_then(|v| v.as_f64()).unwrap_or(180.0),
+            ];
+            let mut node_id = String::new();
+            let snap = update_snapshot(db_path, |s| {
+                node_id = polv_core::create_node_at(s, kind, board, phase, title, rect)?;
+                let node = s
+                    .node_mut(&node_id)
+                    .ok_or_else(|| polv_core::CoreError::NotFound(node_id.clone()))?;
+                match kind {
+                    "note" => {
+                        node.set("text", serde_json::json!("Escreva uma observação…"));
+                        node.set("source", serde_json::json!("Você"));
+                        node.tags = vec!["nota".into()];
+                        node.tokens = 120;
+                    }
+                    "list" => {
+                        node.set(
+                            "items",
+                            serde_json::json!([
+                                {"id": polv_core::gen_id("li"), "nodeId": null, "text": "Primeiro item", "checked": false}
+                            ]),
+                        );
+                        node.tags = vec!["lista".into()];
+                    }
+                    "kanban" => {
+                        node.set(
+                            "columns",
+                            serde_json::json!([
+                                {"id": polv_core::gen_id("col"), "title": "A fazer", "refs": []},
+                                {"id": polv_core::gen_id("col"), "title": "Em andamento", "refs": []},
+                                {"id": polv_core::gen_id("col"), "title": "Concluído", "refs": []}
+                            ]),
+                        );
+                        node.tags = vec!["kanban".into()];
+                    }
+                    _ => {}
+                }
+                Ok(())
+            })?;
+            Ok(json!({ "snapshot": snap, "nodeId": node_id }))
+        }
+        "workspace_update_node" => {
+            let id = args.get("id").and_then(|v| v.as_str()).unwrap_or("");
+            let patch = args.get("patch").cloned().unwrap_or(serde_json::json!({}));
+            let bump = args
+                .get("bumpVersion")
+                .and_then(|v| v.as_bool())
+                .unwrap_or(false);
+            let snap = update_snapshot(db_path, |s| {
+                polv_core::update_node(s, id, &patch, bump)?;
+                Ok(())
+            })?;
+            Ok(serde_json::to_value(snap).map_err(|e| ApiError::new("json", e.to_string()))?)
+        }
+        "workspace_create_edge" => {
+            let from = args.get("from").and_then(|v| v.as_str()).unwrap_or("");
+            let to = args.get("to").and_then(|v| v.as_str()).unwrap_or("");
+            let kind = args
+                .get("kind")
+                .and_then(|v| v.as_str())
+                .unwrap_or("related");
+            let scope = args.get("scope").and_then(|v| v.as_str());
+            let mut edge_id = String::new();
+            let snap = update_snapshot(db_path, |s| {
+                edge_id = polv_core::create_edge(s, from, to, kind, scope)?;
+                Ok(())
+            })?;
+            Ok(json!({ "snapshot": snap, "edgeId": edge_id }))
+        }
+        "workspace_delete_edge" => {
+            let id = args.get("id").and_then(|v| v.as_str()).unwrap_or("");
+            let snap = update_snapshot(db_path, |s| {
+                polv_core::delete_edge(s, id)?;
+                Ok(())
+            })?;
+            Ok(serde_json::to_value(snap).map_err(|e| ApiError::new("json", e.to_string()))?)
+        }
+        "workspace_create_context" => {
+            let ids: Vec<String> = args
+                .get("ids")
+                .and_then(|v| v.as_array())
+                .map(|a| {
+                    a.iter()
+                        .filter_map(|v| v.as_str().map(str::to_string))
+                        .collect()
+                })
+                .unwrap_or_default();
+            let scope = args.get("scope").and_then(|v| v.as_str()).unwrap_or("");
+            let x = args.get("x").and_then(|v| v.as_f64()).unwrap_or(80.0);
+            let y = args.get("y").and_then(|v| v.as_f64()).unwrap_or(160.0);
+            let mut node_id = String::new();
+            let snap = update_snapshot(db_path, |s| {
+                node_id = polv_core::create_context_from_selection(s, &ids, scope, x, y)?;
+                Ok(())
+            })?;
+            Ok(json!({ "snapshot": snap, "nodeId": node_id }))
+        }
         _ => Err(ApiError::new(
             "unknown_command",
             format!("Comando desconhecido: {command}"),
@@ -149,6 +307,15 @@ pub fn run() {
             commands::workspace_create_board,
             commands::workspace_first_note,
             commands::workspace_reset,
+            commands::workspace_set_preference,
+            commands::workspace_delete_board,
+            commands::workspace_delete_node,
+            commands::workspace_move_nodes,
+            commands::workspace_create_node,
+            commands::workspace_update_node,
+            commands::workspace_create_edge,
+            commands::workspace_delete_edge,
+            commands::workspace_create_context,
         ])
         .run(tauri::generate_context!())
         .expect("erro ao iniciar Polv");

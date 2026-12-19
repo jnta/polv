@@ -1,0 +1,31 @@
+- link "Ir para o canvas":
+  - /url: "#stage"
+- img "Polv"
+- 'button "Renomear workspace: Workspace local"': Workspace local
+- paragraph: Seu workspace local
+- heading "Comece pelo seu próximo objetivo." [level=2]
+- paragraph: O Polv organiza notas, contexto, sessões de agente e entregas em um canvas só seu. Tudo fica neste dispositivo.
+- button "Criar meu primeiro board"
+- button "Carregar workspace de exemplo"
+- button "Pular por agora"
+- paragraph: Sem conta, sem nuvem. Seus dados ficam neste dispositivo.
+- dialog "Crie seu primeiro board":
+  - heading "Crie seu primeiro board" [level=2]
+  - paragraph: Um board reúne tudo sobre um assunto. Dê um nome e escolha por onde começar.
+  - button "Voltar"
+  - text: Nome do board
+  - textbox "Nome do board":
+    - /placeholder: "Ex.: Pesquisa de hábitos"
+    - text: Meu primeiro board
+  - paragraph: Você pode renomear depois, sem perder o conteúdo.
+  - group "Ponto de partida":
+    - text: Ponto de partida
+    - radio "Canvas livre Um canvas em branco para organizar notas, contexto e sessões como quiser." [checked]
+    - text: Canvas livre Um canvas em branco para organizar notas, contexto e sessões como quiser.
+    - radio "Kanban Um quadro com três colunas para acompanhar o que está a fazer, em andamento e concluído."
+    - text: Kanban Um quadro com três colunas para acompanhar o que está a fazer, em andamento e concluído.
+    - radio "Lista de itens Uma lista com caixas de seleção para organizar passos e entregas."
+    - text: Lista de itens Uma lista com caixas de seleção para organizar passos e entregas.
+  - button "Voltar"
+  - button "Criar board"
+- status

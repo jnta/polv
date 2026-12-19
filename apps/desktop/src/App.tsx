@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { ConfirmDialog } from "./components/ConfirmDialog";
 import { ToastRegion } from "./components/ToastRegion";
 import { Onboarding } from "./features/onboarding/Onboarding";
 import { Shell } from "./features/shell/Shell";
@@ -43,6 +44,7 @@ export default function App() {
   return (
     <>
       {snapshot.onboarded ? <Shell /> : <Onboarding />}
+      <ConfirmDialog />
       <ToastRegion />
     </>
   );

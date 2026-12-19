@@ -606,6 +606,230 @@ pub fn normalize_tags(tags: &[String]) -> CoreResult<Vec<String>> {
     Ok(out)
 }
 
+fn remove_id_from_array(obj: &mut Map<String, Value>, key: &str, id: &str) {
+    if let Some(arr) = obj.get_mut(key).and_then(|v| v.as_array_mut()) {
+        arr.retain(|v| v.as_str() != Some(id));
+    }
+}
+
+pub fn delete_node(snapshot: &mut WorkspaceSnapshot, id: &str) -> CoreResult<()> {
+    let Some(pos) = snapshot.nodes.iter().position(|n| n.id == id) else {
+        return Err(CoreError::NotFound(format!("node {id}")));
+    };
+    let removed = snapshot.nodes.remove(pos);
+    snapshot.edges.retain(|e| e.from != id && e.to != id);
+    let title = removed.title.clone();
+    for node in &mut snapshot.nodes {
+        remove_id_from_array(&mut node.extra, "refs", id);
+        remove_id_from_array(&mut node.extra, "context", id);
+        remove_id_from_array(&mut node.extra, "excludedContext", id);
+        for key in ["docs", "chats", "approvals", "artifacts"] {
+            remove_id_from_array(&mut node.extra, key, id);
+        }
+        if node.kind == "list" {
+            if let Some(items) = node.extra.get_mut("items").and_then(|v| v.as_array_mut()) {
+                for item in items {
+                    if let Some(obj) = item.as_object_mut() {
+                        if obj.get("nodeId").and_then(|v| v.as_str()) == Some(id) {
+                            obj.insert("nodeId".into(), Value::Null);
+                            if obj
+                                .get("text")
+                                .and_then(|v| v.as_str())
+                                .map(|s| s.is_empty())
+                                .unwrap_or(true)
+                            {
+                                obj.insert("text".into(), json!(title));
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
+pub fn delete_board(snapshot: &mut WorkspaceSnapshot, board_id: &str) -> CoreResult<()> {
+    let board = snapshot
+        .boards
+        .get(board_id)
+        .ok_or_else(|| CoreError::NotFound(format!("board {board_id}")))?
+        .clone();
+    let phase_ids: Vec<String> = board.phases.iter().map(|p| p.id.clone()).collect();
+    let node_ids: Vec<String> = snapshot
+        .nodes
+        .iter()
+        .filter(|n| {
+            n.board == board_id
+                || (n.board == "phase"
+                    && n.phase
+                        .as_ref()
+                        .map(|p| phase_ids.contains(p))
+                        .unwrap_or(false))
+        })
+        .map(|n| n.id.clone())
+        .collect();
+    for id in node_ids {
+        let _ = delete_node(snapshot, &id);
+    }
+    snapshot
+        .edges
+        .retain(|e| e.scope != board_id && !phase_ids.contains(&e.scope));
+    snapshot.boards.remove(board_id);
+    Ok(())
+}
+
+pub fn move_nodes(
+    snapshot: &mut WorkspaceSnapshot,
+    moves: &[(String, f64, f64)],
+) -> CoreResult<()> {
+    for (id, x, y) in moves {
+        let node = snapshot
+            .node_mut(id)
+            .ok_or_else(|| CoreError::NotFound(format!("node {id}")))?;
+        node.x = *x;
+        node.y = *y;
+    }
+    Ok(())
+}
+
+pub fn update_node(
+    snapshot: &mut WorkspaceSnapshot,
+    id: &str,
+    patch: &Value,
+    bump_version: bool,
+) -> CoreResult<()> {
+    let Some(obj) = patch.as_object() else {
+        return Err(CoreError::Invalid("Patch inválido.".into()));
+    };
+    let node = snapshot
+        .node_mut(id)
+        .ok_or_else(|| CoreError::NotFound(format!("node {id}")))?;
+    if let Some(title) = obj.get("title").and_then(|v| v.as_str()) {
+        validate_title(title)?;
+        node.title = title.trim().to_string();
+    }
+    if let Some(tags_val) = obj.get("tags") {
+        let tags: Vec<String> = serde_json::from_value(tags_val.clone())
+            .map_err(|_| CoreError::Invalid("Tags inválidas.".into()))?;
+        node.tags = normalize_tags(&tags)?;
+    }
+    for key in ["x", "y", "w", "h"] {
+        if let Some(v) = obj.get(key).and_then(|v| v.as_f64()) {
+            match key {
+                "x" => node.x = v,
+                "y" => node.y = v,
+                "w" => node.w = v.max(24.0),
+                "h" => node.h = v.max(24.0),
+                _ => {}
+            }
+        }
+    }
+    if let Some(tokens) = obj.get("tokens").and_then(|v| v.as_i64()) {
+        node.tokens = tokens.max(0);
+    }
+    for (key, value) in obj {
+        if matches!(
+            key.as_str(),
+            "title" | "tags" | "x" | "y" | "w" | "h" | "tokens" | "id" | "type" | "board" | "phase"
+        ) {
+            continue;
+        }
+        node.extra.insert(key.clone(), value.clone());
+    }
+    if bump_version {
+        node.version += 1;
+    }
+    Ok(())
+}
+
+pub fn create_edge(
+    snapshot: &mut WorkspaceSnapshot,
+    from: &str,
+    to: &str,
+    kind: &str,
+    scope: Option<&str>,
+) -> CoreResult<String> {
+    if !REL_TYPES.contains(&kind) {
+        return Err(CoreError::Invalid(format!("Relação inválida: {kind}")));
+    }
+    if from == to {
+        return Err(CoreError::Invalid(
+            "Um node não pode se relacionar consigo mesmo.".into(),
+        ));
+    }
+    let from_node = snapshot
+        .node(from)
+        .ok_or_else(|| CoreError::NotFound(format!("node {from}")))?
+        .clone();
+    let to_node = snapshot
+        .node(to)
+        .ok_or_else(|| CoreError::NotFound(format!("node {to}")))?
+        .clone();
+    let inferred_scope = if from_node.scope() == to_node.scope() {
+        from_node.scope()
+    } else {
+        "global".to_string()
+    };
+    let edge = Edge {
+        id: gen_id("e"),
+        scope: scope.map(|s| s.to_string()).unwrap_or(inferred_scope),
+        from: from.to_string(),
+        to: to.to_string(),
+        kind: kind.to_string(),
+    };
+    let id = edge.id.clone();
+    snapshot.edges.push(edge);
+    Ok(id)
+}
+
+pub fn delete_edge(snapshot: &mut WorkspaceSnapshot, id: &str) -> CoreResult<()> {
+    let before = snapshot.edges.len();
+    snapshot.edges.retain(|e| e.id != id);
+    if snapshot.edges.len() == before {
+        return Err(CoreError::NotFound(format!("edge {id}")));
+    }
+    Ok(())
+}
+
+pub fn create_context_from_selection(
+    snapshot: &mut WorkspaceSnapshot,
+    ids: &[String],
+    scope: &str,
+    x: f64,
+    y: f64,
+) -> CoreResult<String> {
+    let valid: Vec<String> = ids
+        .iter()
+        .filter(|id| snapshot.node(id).is_some())
+        .cloned()
+        .collect();
+    if valid.is_empty() {
+        return Err(CoreError::Invalid("Selecione ao menos um node.".into()));
+    }
+    let tokens: i64 = valid
+        .iter()
+        .filter_map(|id| snapshot.node(id))
+        .map(|n| n.tokens)
+        .sum();
+    let board = if scope == "phase" { "phase" } else { scope };
+    let title_base = snapshot
+        .node(&valid[0])
+        .map(|n| n.title.clone())
+        .unwrap_or_default();
+    let title: String = format!("Contexto · {}", title_base)
+        .chars()
+        .take(120)
+        .collect();
+    let mut node = Node::new("context", board, None, &title, [x, y, 240.0, 195.0]);
+    node.extra.insert("refs".into(), json!(valid));
+    node.tokens = tokens;
+    node.tags = vec!["contexto".into()];
+    let id = node.id.clone();
+    snapshot.nodes.push(node);
+    Ok(id)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -1,0 +1,130 @@
+- link "Ir para o canvas":
+  - /url: "#stage"
+- complementary "Navegação principal":
+  - img "Polv"
+  - button "Recolher menu lateral" [expanded]
+  - navigation "Workspace":
+    - button "Visão global"
+    - button "Buscar nodes"
+    - button "Memória de contextos"
+  - text: Boards
+  - button "Abrir board Checkout": Checkout
+  - button "Abrir board Roadmap de integrações": Roadmap de integrações
+  - button "Abrir board Organização": Organização
+  - button "Adicionar board": Novo board
+  - button "Estados do sistema (demonstração)": Estados do sistema
+  - button "Nova sessão"
+  - text: Workspace local
+  - button "Configurações"
+- region "Filtros do canvas":
+  - group "Filtros rápidos":
+    - button "Tudo" [pressed]
+    - button "Precisa de você 0"
+    - button "Impedidos 0"
+    - button "Em andamento 0"
+    - button "Concluídos 0"
+  - combobox "Filtrar por tag": Todas as tags
+  - combobox "Filtrar por tipo de node": Todos os tipos
+  - text: 2 nodes
+- main:
+  - heading "Polv — Workspace espacial" [level=1]
+  - text: Template· Board 03
+  - heading "Organização" [level=2]
+  - paragraph: "Coordenação visual: um quadro Kanban e uma lista com itens vinculados a nodes dos boards."
+  - button "Excluir board Organização": Excluir board
+  - 'article "Kanban: Fluxo de entregas"':
+    - text: Kanban 3 colunas
+    - heading "Fluxo de entregas" [level=3]
+    - group "Colunas do quadro":
+      - region "Coluna A fazer":
+        - button "A fazer 2"
+        - button "Remover coluna A fazer"
+        - group "Cards da coluna A fazer":
+          - button "Task Observabilidade de filas Remover Observabilidade de filas do quadro":
+            - text: Task
+            - strong: Observabilidade de filas
+            - button "Remover Observabilidade de filas do quadro"
+          - button "Task Runbook de incidentes Remover Runbook de incidentes do quadro":
+            - text: Task
+            - strong: Runbook de incidentes
+            - button "Remover Runbook de incidentes do quadro"
+        - button "Card"
+      - region "Coluna Em andamento":
+        - button "Em andamento 2"
+        - button "Remover coluna Em andamento"
+        - group "Cards da coluna Em andamento":
+          - button "Task Sincronização com ERP Remover Sincronização com ERP do quadro":
+            - text: Task
+            - strong: Sincronização com ERP
+            - button "Remover Sincronização com ERP do quadro"
+          - button "Task Checkout em uma etapa Impedida Remover Checkout em uma etapa do quadro":
+            - text: Task
+            - strong: Checkout em uma etapa
+            - text: Impedida
+            - button "Remover Checkout em uma etapa do quadro"
+        - button "Card"
+      - region "Coluna Concluído":
+        - button "Concluído 2"
+        - button "Remover coluna Concluído"
+        - group "Cards da coluna Concluído":
+          - button "Task Cotação de frete por CEP Remover Cotação de frete por CEP do quadro":
+            - text: Task
+            - strong: Cotação de frete por CEP
+            - button "Remover Cotação de frete por CEP do quadro"
+          - button "Task Contratos de webhook Remover Contratos de webhook do quadro":
+            - text: Task
+            - strong: Contratos de webhook
+            - button "Remover Contratos de webhook do quadro"
+        - button "Card"
+    - button "Nova coluna"
+    - text: Arraste cards ou use ← →
+    - 'button "Expandir quadro Kanban: Fluxo de entregas"'
+  - 'article "Lista: Checklist de revisão"':
+    - text: Lista 1/4
+    - heading "Checklist de revisão" [level=3]
+    - text: 1 de 4 itens
+    - list "Itens da lista":
+      - listitem:
+        - checkbox "Marcar PRD · Checkout em uma etapa" [checked]
+        - button "PRD · Checkout em uma etapa Documento":
+          - strong: PRD · Checkout em uma etapa
+          - text: Documento
+        - button "Remover PRD · Checkout em uma etapa da lista"
+      - listitem:
+        - checkbox "Marcar Resumo do pedido com frete"
+        - button "Resumo do pedido com frete Task":
+          - strong: Resumo do pedido com frete
+          - text: Task
+        - button "Remover Resumo do pedido com frete da lista"
+      - listitem:
+        - checkbox "Marcar Pesquisa de checkout"
+        - button "Pesquisa de checkout Nota":
+          - strong: Pesquisa de checkout
+          - text: Nota
+        - button "Remover Pesquisa de checkout da lista"
+      - listitem:
+        - checkbox "Marcar Confirmar prazo com o time de frete"
+        - strong: Confirmar prazo com o time de frete
+        - button "Remover Confirmar prazo com o time de frete da lista"
+    - text: Novo item
+    - textbox "Novo item":
+      - /placeholder: Adicionar item…
+    - button "Item"
+    - button "Vincular node"
+    - 'button "Expandir lista: Checklist de revisão"'
+  - group "Mostrar ou ocultar relações":
+    - button "contexto" [pressed]
+    - button "referência" [pressed]
+    - button "depende de" [pressed]
+    - button "produz" [pressed]
+    - button "avalia" [pressed]
+  - toolbar "Ferramentas do canvas":
+    - button "Selecionar e mover" [pressed]
+    - button "Mover canvas"
+    - button "Adicionar node"
+  - group "Zoom do canvas":
+    - button "Afastar"
+    - button "Zoom 96 por cento — restaurar 100%": 96%
+    - button "Aproximar"
+    - button "Enquadrar canvas"
+- status

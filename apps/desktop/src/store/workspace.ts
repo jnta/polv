@@ -46,6 +46,34 @@ export interface WorkspaceStore {
   setOnboarded: (value: boolean) => Promise<void>;
   loadExample: () => Promise<void>;
   createBoard: (name: string, template: string) => Promise<string>;
+  deleteBoard: (boardId: string) => Promise<void>;
+  setPreference: (key: string, value: string) => Promise<void>;
+  createNode: (input: {
+    kind: string;
+    board: string;
+    phase?: string | null;
+    title: string;
+    x: number;
+    y: number;
+    w: number;
+    h: number;
+  }) => Promise<string>;
+  updateNode: (id: string, patch: Record<string, unknown>, bumpVersion?: boolean) => Promise<void>;
+  deleteNode: (id: string) => Promise<void>;
+  moveNodes: (moves: { id: string; x: number; y: number }[]) => Promise<void>;
+  createEdge: (input: {
+    from: string;
+    to: string;
+    kind: RelationType;
+    scope?: string;
+  }) => Promise<string>;
+  deleteEdge: (id: string) => Promise<void>;
+  createContextFromSelection: (
+    ids: string[],
+    scope: string,
+    x: number,
+    y: number,
+  ) => Promise<string>;
   setView: (view: string) => void;
   selectNodes: (ids: string[]) => void;
   clearSelection: () => void;
@@ -140,6 +168,86 @@ export const useWorkspace = create<WorkspaceStore>((set, get) => ({
     return res.boardId;
   },
 
+  deleteBoard: async (boardId) => {
+    const snapshot = await invoke<WorkspaceSnapshot>("workspace_delete_board", { boardId });
+    set({
+      snapshot,
+      view: "global",
+      selected: [],
+      focusId: null,
+    });
+    get().showToast("Board excluído.");
+  },
+
+  setPreference: async (key, value) => {
+    const snapshot = await invoke<WorkspaceSnapshot>("workspace_set_preference", { key, value });
+    set({ snapshot });
+  },
+
+  createNode: async (input) => {
+    const res = await invoke<{ snapshot: WorkspaceSnapshot; nodeId: string }>(
+      "workspace_create_node",
+      { ...input },
+    );
+    set({
+      snapshot: res.snapshot,
+      selected: [res.nodeId],
+      pendingFocusNode: res.nodeId,
+    });
+    return res.nodeId;
+  },
+
+  updateNode: async (id, patch, bumpVersion = false) => {
+    const snapshot = await invoke<WorkspaceSnapshot>("workspace_update_node", {
+      id,
+      patch,
+      bumpVersion,
+    });
+    set({ snapshot });
+  },
+
+  deleteNode: async (id) => {
+    const snapshot = await invoke<WorkspaceSnapshot>("workspace_delete_node", { id });
+    set((s) => ({
+      snapshot,
+      selected: s.selected.filter((x) => x !== id),
+      focusId: s.focusId === id ? null : s.focusId,
+    }));
+  },
+
+  moveNodes: async (moves) => {
+    if (!moves.length) return;
+    const snapshot = await invoke<WorkspaceSnapshot>("workspace_move_nodes", { moves });
+    set({ snapshot });
+  },
+
+  createEdge: async (input) => {
+    const res = await invoke<{ snapshot: WorkspaceSnapshot; edgeId: string }>(
+      "workspace_create_edge",
+      { ...input },
+    );
+    set({ snapshot: res.snapshot });
+    return res.edgeId;
+  },
+
+  deleteEdge: async (id) => {
+    const snapshot = await invoke<WorkspaceSnapshot>("workspace_delete_edge", { id });
+    set({ snapshot });
+  },
+
+  createContextFromSelection: async (ids, scope, x, y) => {
+    const res = await invoke<{ snapshot: WorkspaceSnapshot; nodeId: string }>(
+      "workspace_create_context",
+      { ids, scope, x, y },
+    );
+    set({
+      snapshot: res.snapshot,
+      selected: [res.nodeId],
+      pendingFocusNode: res.nodeId,
+    });
+    return res.nodeId;
+  },
+
   firstNote: async (boardId) => {
     const res = await invoke<{ snapshot: WorkspaceSnapshot; nodeId: string }>(
       "workspace_first_note",
@@ -198,8 +306,7 @@ export function boardScopeOfNode(node: PolvNode): string {
 export function currentScope(view: string, snapshot: WorkspaceSnapshot | null): string | null {
   if (view === "global" || view === "memory" || view === "settings") return null;
   if (view.startsWith("phase:")) {
-    const phaseId = view.slice("phase:".length);
-    return phaseId;
+    return view.slice("phase:".length);
   }
   return snapshot?.boards[view] ? view : null;
 }

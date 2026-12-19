@@ -1,0 +1,147 @@
+- link "Ir para o canvas":
+  - /url: "#stage"
+- complementary "Navegação principal":
+  - img "Polv"
+  - button "Recolher menu lateral" [expanded]
+  - navigation "Workspace":
+    - button "Visão global"
+    - button "Buscar nodes"
+    - button "Memória de contextos"
+  - text: Boards
+  - button "Abrir board Checkout": Checkout
+  - button "Abrir board Roadmap de integrações": Roadmap de integrações
+  - button "Abrir board Organização": Organização
+  - button "Adicionar board": Novo board
+  - button "Estados do sistema (demonstração)": Estados do sistema
+  - button "Nova sessão"
+  - text: Workspace local
+  - button "Configurações"
+- region "Filtros do canvas":
+  - group "Filtros rápidos":
+    - button "Tudo" [pressed]
+    - button "Precisa de você 2"
+    - button "Impedidos 1"
+    - button "Em andamento 4"
+    - button "Concluídos 1"
+  - combobox "Filtrar por tag": Todas as tags
+  - combobox "Filtrar por tipo de node": Todos os tipos
+  - text: 10 nodes
+- main:
+  - heading "Polv — Workspace espacial" [level=1]
+  - text: Projeto· Board 01
+  - heading "Checkout" [level=2]
+  - paragraph: Redesenhar o checkout para reduzir o abandono antes da confirmação.
+  - button "Excluir board Checkout": Excluir board
+  - 'article "Nota: Pesquisa de checkout"':
+    - text: Nota
+    - heading "Pesquisa de checkout" [level=3]
+    - paragraph: “Só descobri o valor do frete depois de preencher todos os meus dados.”
+    - text: Entrevistas · 5 participantes
+    - button "Filtrar por tag checkout": checkout
+    - button "Filtrar por tag pesquisa": pesquisa
+    - button "Filtrar por tag entrevistas": entrevistas
+    - text: "+4"
+    - 'button "Abrir detalhes: Pesquisa de checkout"'
+  - 'article "Documento: PRD · Checkout em uma etapa"':
+    - text: Documento v2
+    - heading "PRD · Checkout em uma etapa" [level=3]
+    - paragraph: "Objetivo: permitir que a pessoa conclua o pagamento na mesma página, com frete e total visíveis antes da confirmação."
+    - button "Filtrar por tag checkout": checkout
+    - button "Filtrar por tag produto": produto
+    - 'button "Abrir detalhes: PRD · Checkout em uma etapa"'
+  - 'article "Contexto: Contexto · Redesenho do checkout"':
+    - text: Contexto Contexto · Redesenho do checkout Pesquisa de checkout PRD · Checkout em uma etapa 2 fontes ≈ 960 tokens
+    - button "Filtrar por tag checkout": checkout
+    - 'button "Abrir detalhes: Contexto · Redesenho do checkout"'
+  - 'article "Sessão de agente: Sessão · Ideação de checkout"':
+    - text: Sessão de agente Ao vivo
+    - heading "Sessão · Ideação de checkout" [level=3]
+    - text: Como deixar o frete visível sem pedir o endereço completo? Podemos pedir só o CEP, consultar prazo e preço e manter o endereço completo para depois. Isso cria uma dependência da API de frete.
+    - textbox "Mensagem para Sessão · Ideação de checkout":
+      - /placeholder: Pergunte ou peça uma mudança…
+    - button "Enviar mensagem"
+    - button "Filtrar por tag checkout": checkout
+    - button "Filtrar por tag ia": ia
+    - 'button "Abrir detalhes: Sessão · Ideação de checkout"'
+  - 'article "Sessão de agente: Sessão · Revisão de critérios"':
+    - text: Sessão de agente Ao vivo
+    - heading "Sessão · Revisão de critérios" [level=3]
+    - text: Vou revisar os critérios do Resumo do pedido com você. O Contexto da Task já está na bandeja.
+    - textbox "Mensagem para Sessão · Revisão de critérios":
+      - /placeholder: Pergunte ou peça uma mudança…
+    - button "Enviar mensagem"
+    - button "Filtrar por tag checkout": checkout
+    - button "Filtrar por tag revisão": revisão
+    - 'button "Abrir detalhes: Sessão · Revisão de critérios"'
+  - 'article "Task: Cotação de frete por CEP"':
+    - text: Task
+    - button "Filtrar por concluída": Concluída
+    - heading "Cotação de frete por CEP" [level=3]
+    - paragraph: Consultar preço e prazo antes de pedir o endereço completo.
+    - text: 2 de 2 critérios
+    - button "Filtrar por tag checkout": checkout
+    - button "Filtrar por tag frete": frete
+    - 'button "Abrir Sala da task: Cotação de frete por CEP"'
+  - 'article "Task: Checkout em uma etapa"':
+    - text: Task
+    - button "Filtrar por em execução": Em execução
+    - heading "Checkout em uma etapa" [level=3]
+    - text: Impedida · Aguardando acesso à API de pagamentos
+    - paragraph: Concluir o pagamento na mesma página, sem redirecionar.
+    - text: 0 de 2 critérios
+    - button "Filtrar por tag checkout": checkout
+    - button "Filtrar por tag pagamento": pagamento
+    - 'button "Abrir Sala da task: Checkout em uma etapa"'
+  - 'article "Task: Resumo do pedido com frete"':
+    - text: Task
+    - button "Filtrar por em revisão": Em revisão
+    - heading "Resumo do pedido com frete" [level=3]
+    - paragraph: Mostrar o total com frete antes da confirmação da compra.
+    - text: Precisa de você 0 de 3 critérios
+    - button "Filtrar por tag checkout": checkout
+    - button "Filtrar por tag frete": frete
+    - 'button "Abrir Sala da task: Resumo do pedido com frete"'
+  - 'article "Aprovação: Publicar em 5% dos usuários"':
+    - text: Aprovação
+    - heading "Publicar em 5% dos usuários" [level=3]
+    - paragraph: Liberar o checkout em uma etapa para um grupo pequeno e acompanhar a taxa de conclusão.
+    - text: Solicitado por Sessão · Ideação de checkout
+    - button "Filtrar por tag checkout": checkout
+    - button "Filtrar por tag decisão": decisão
+    - 'button "Abrir detalhes: Publicar em 5% dos usuários"'
+  - 'article "Artefato: Prévia · Resumo do pedido"':
+    - text: Artefato
+    - heading "Prévia · Resumo do pedido" [level=3]
+    - text: PNG · 248 KB · v2
+    - button "Filtrar por tag checkout": checkout
+    - button "Filtrar por tag protótipo": protótipo
+    - 'button "Abrir detalhes: Prévia · Resumo do pedido"'
+  - group "Mostrar ou ocultar relações":
+    - button "contexto" [pressed]
+    - button "referência" [pressed]
+    - button "depende de" [pressed]
+    - button "produz" [pressed]
+    - button "avalia" [pressed]
+  - toolbar "Ferramentas do canvas":
+    - button "Selecionar e mover" [pressed]
+    - button "Mover canvas"
+    - button "Adicionar node"
+  - group "Zoom do canvas":
+    - button "Afastar"
+    - button "Zoom 73 por cento — restaurar 100%": 73%
+    - button "Aproximar"
+    - button "Enquadrar canvas"
+- dialog "PRD · Checkout em uma etapa":
+  - text: Documento · Checkout
+  - 'button "Excluir documento: PRD · Checkout em uma etapa"': Excluir
+  - button "Fechar"
+  - heading "PRD · Checkout em uma etapa" [level=2]
+  - text: Documento · v2 · ≈ 640 tokens
+  - heading "Problema" [level=4]
+  - paragraph: O frete aparece tarde e o redirecionamento entre etapas aumenta o abandono.
+  - heading "Resultado esperado" [level=4]
+  - paragraph: Concluir a compra com clareza de custo e sem perder os dados preenchidos.
+  - heading "Fora do escopo" [level=4]
+  - paragraph: Novos meios de pagamento e programa de fidelidade.
+  - text: checkout produto
+- status
