@@ -111,7 +111,34 @@ export interface WorkspaceStore {
     phase: string | null;
     title: string;
     context: string[];
+    model?: string;
+    modelProvider?: string;
+    modelVariant?: string;
   }) => Promise<string>;
+  sessionSend: (input: {
+    sessionId: string;
+    taskId?: string | null;
+    text?: string;
+    updateContext?: boolean;
+  }) => Promise<void>;
+  sessionQueueMessage: (
+    sessionId: string,
+    taskId: string | null | undefined,
+    text: string,
+  ) => Promise<void>;
+  sessionRetry: (sessionId: string, taskId?: string | null) => Promise<void>;
+  sessionCancel: (sessionId: string) => Promise<void>;
+  sessionReconcile: (sessionId?: string) => Promise<void>;
+  sessionPermissionReply: (
+    sessionId: string,
+    requestId: string,
+    decision: "once" | "reject",
+  ) => Promise<void>;
+  sessionFormReply: (
+    sessionId: string,
+    formId: string,
+    answer: Record<string, unknown>,
+  ) => Promise<void>;
   setFilter: (patch: Partial<FilterState>) => void;
   clearFilter: () => void;
   toggleRelation: (rel: RelationType) => void;
@@ -300,6 +327,52 @@ export const useWorkspace = create<WorkspaceStore>((set, get) => ({
     set({ snapshot });
   },
 
+  sessionSend: async ({ sessionId, taskId = null, text = "", updateContext = false }) => {
+    const snapshot = await invoke<WorkspaceSnapshot>("session_send", {
+      sessionId,
+      taskId,
+      text,
+      updateContext,
+    });
+    set({ snapshot });
+  },
+  sessionQueueMessage: async (sessionId, taskId, text) => {
+    const snapshot = await invoke<WorkspaceSnapshot>("session_queue_message", {
+      sessionId,
+      taskId,
+      text,
+    });
+    set({ snapshot });
+  },
+  sessionRetry: async (sessionId, taskId = null) => {
+    const snapshot = await invoke<WorkspaceSnapshot>("session_retry", { sessionId, taskId });
+    set({ snapshot });
+  },
+  sessionCancel: async (sessionId) => {
+    const snapshot = await invoke<WorkspaceSnapshot>("session_cancel", { sessionId });
+    set({ snapshot });
+  },
+  sessionReconcile: async (sessionId) => {
+    const snapshot = await invoke<WorkspaceSnapshot>("session_reconcile", { sessionId });
+    set({ snapshot });
+  },
+  sessionPermissionReply: async (sessionId, requestId, decision) => {
+    const snapshot = await invoke<WorkspaceSnapshot>("session_permission_reply", {
+      sessionId,
+      requestId,
+      decision,
+    });
+    set({ snapshot });
+  },
+  sessionFormReply: async (sessionId, formId, answer) => {
+    const snapshot = await invoke<WorkspaceSnapshot>("session_form_reply", {
+      sessionId,
+      formId,
+      answer,
+    });
+    set({ snapshot });
+  },
+
   firstNote: async (boardId) => {
     const res = await invoke<{ snapshot: WorkspaceSnapshot; nodeId: string }>(
       "workspace_first_note",
@@ -417,6 +490,9 @@ export const useWorkspace = create<WorkspaceStore>((set, get) => ({
         context: input.context,
         x,
         y,
+        model: input.model,
+        modelProvider: input.modelProvider,
+        modelVariant: input.modelVariant,
       },
     );
     const view = input.board === "phase" && input.phase ? `phase:${input.phase}` : input.board;

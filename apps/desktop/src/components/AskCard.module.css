@@ -1,0 +1,151 @@
+.card {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--lq-node-approval-border, var(--lq-border));
+  border-radius: 12px;
+  background: var(--lq-warning-bg);
+  color: var(--lq-text);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--lq-warning-text);
+}
+
+.title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--lq-text);
+  overflow-wrap: anywhere;
+}
+
+.details {
+  display: grid;
+  gap: 3px;
+}
+
+.row {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+}
+
+.row strong {
+  font-weight: 600;
+  color: var(--lq-text-muted);
+}
+
+.resources {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.resource {
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--lq-surface);
+  border: 1px solid var(--lq-border);
+  font-family: var(--lq-font-mono);
+  font-size: 10px;
+  overflow-wrap: anywhere;
+}
+
+.pending {
+  font-size: 11px;
+  color: var(--lq-warning-text);
+  font-weight: 600;
+}
+
+.fields {
+  display: grid;
+  gap: 8px;
+}
+
+.field {
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--lq-text);
+}
+
+.field input[type="text"],
+.field input[type="number"],
+.field input[type="url"],
+.field select {
+  width: 100%;
+  min-height: 36px;
+  padding: 0 8px;
+  border: 1px solid var(--lq-border-control);
+  border-radius: var(--lq-radius-8);
+  background: var(--lq-surface);
+  color: var(--lq-text);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.fieldCheck {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.fieldCheck input {
+  accent-color: var(--lq-focus);
+}
+
+.hint {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--lq-text-muted);
+}
+
+.options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+}
+
+.optionCheck {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.error {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--lq-danger-text);
+  font-size: 11px;
+  font-weight: 600;
+}

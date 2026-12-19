@@ -2,6 +2,7 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { useEffect, useMemo, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { AskCard } from "../../components/AskCard";
 import { Icon } from "../../components/Icon";
 import { TagsEditor } from "../../components/TagsEditor";
 import { t } from "../../i18n/ptBR";
@@ -333,10 +334,17 @@ function ContextScreen({ node }: { node: PolvNode }) {
 
 function SessionScreen({ node }: { node: PolvNode }) {
   const snapshot = useWorkspace((s) => s.snapshot);
+  const offline = useWorkspace((s) => s.offline);
   const showToast = useWorkspace((s) => s.showToast);
   const updateNode = useWorkspace((s) => s.updateNode);
+  const sessionSend = useWorkspace((s) => s.sessionSend);
+  const sessionQueueMessage = useWorkspace((s) => s.sessionQueueMessage);
+  const sessionRetry = useWorkspace((s) => s.sessionRetry);
+  const sessionCancel = useWorkspace((s) => s.sessionCancel);
   const [draft, setDraft] = useState("");
+  const [busy, setBusy] = useState(false);
   const messages = node.messages ?? [];
+  const pendingAsks = node.pendingAsks ?? [];
   const contextIds = (node.context ?? []).filter(
     (id) => !(node.excludedContext ?? []).includes(id),
   );
@@ -362,6 +370,70 @@ function SessionScreen({ node }: { node: PolvNode }) {
     });
   }
 
+  async function submitMessage(event: React.FormEvent) {
+    event.preventDefault();
+    const text = draft.trim();
+    if (!text || busy || node.typing) return;
+    setBusy(true);
+    try {
+      if (offline || (typeof navigator !== "undefined" && navigator.onLine === false)) {
+        await sessionQueueMessage(node.id, null, text);
+        setDraft("");
+        showToast("Você está offline. A mensagem ficou salva para tentar depois.");
+      } else {
+        await sessionSend({ sessionId: node.id, text });
+        const latest = useWorkspace.getState().snapshot?.nodes.find((n) => n.id === node.id);
+        if (latest?.error) {
+          setDraft(text);
+          showToast("Não foi possível falar com o agente agora.");
+        } else {
+          setDraft("");
+        }
+      }
+    } catch (err) {
+      setDraft(text);
+      showToast(err instanceof Error ? err.message : "Não foi possível enviar a mensagem.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function retry() {
+    try {
+      await sessionRetry(node.id, null);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Não foi possível tentar novamente.");
+    }
+  }
+
+  async function cancel() {
+    try {
+      await sessionCancel(node.id);
+      showToast("Resposta cancelada. As mensagens já enviadas foram preservadas.");
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Não foi possível cancelar a resposta.");
+    }
+  }
+
+  async function sendUpdate() {
+    try {
+      await sessionSend({ sessionId: node.id, updateContext: true });
+      showToast("Contexto atualizado; nova sessão do agente iniciada.");
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Não foi possível atualizar o contexto.");
+    }
+  }
+
+  const statusLabel = pendingAsks.length
+    ? "Aguardando sua resposta"
+    : node.typing
+      ? "OpenCode está respondendo…"
+      : node.status === "failed" && node.error
+        ? "Falha na rodada"
+        : node.status === "waiting"
+          ? "Aguardando resposta"
+          : "Ao vivo";
+
   return (
     <div className={styles.sessionFocus}>
       <div className={styles.chatCol}>
@@ -372,11 +444,7 @@ function SessionScreen({ node }: { node: PolvNode }) {
             </h2>
             <span className="polvBadge session">
               <span className="liveDot" aria-hidden="true" />
-              {node.status === "active"
-                ? "Ao vivo"
-                : node.status === "failed"
-                  ? "Falha na rodada"
-                  : "Aguardando resposta"}
+              {statusLabel}
             </span>
           </div>
           <TagRow tags={node.tags ?? []} />
@@ -402,37 +470,83 @@ function SessionScreen({ node }: { node: PolvNode }) {
               </div>
             </div>
           ))}
+          {node.contextNotice ? (
+            <div className={styles.agentNotice} role="status">
+              <Icon name="context" size={14} />
+              <span>{node.contextNotice}</span>
+            </div>
+          ) : null}
+          {pendingAsks.map((ask) => (
+            <AskCard key={ask.id} sessionId={node.id} ask={ask} />
+          ))}
           {node.typing ? (
-            <div className={styles.msgRow}>
-              <span className={`${styles.avatarMini} ${styles.agent}`} aria-hidden="true">
-                P
-              </span>
-              <div>
-                <div className={styles.msgMeta}>{node.agent || "Agente"}</div>
-                <div className={styles.msgBubble} aria-hidden="true">
-                  {node.streamText || ""}
-                </div>
+            <>
+              <div className={styles.agentRun} role="status">
+                <span className={styles.runDots} aria-hidden="true">
+                  <i />
+                  <i />
+                  <i />
+                </span>
+                <span>OpenCode está respondendo…</span>
+                <button type="button" className="btn secondary sm" onClick={() => void cancel()}>
+                  <Icon name="close" size={13} />
+                  Cancelar
+                </button>
               </div>
+              {node.streamText ? (
+                <div className={styles.msgRow}>
+                  <span className={`${styles.avatarMini} ${styles.agent}`} aria-hidden="true">
+                    P
+                  </span>
+                  <div>
+                    <div className={styles.msgMeta}>{node.agent || "Agente"}</div>
+                    <div className={styles.msgBubble} aria-hidden="true">
+                      {node.streamText}
+                    </div>
+                  </div>
+                </div>
+              ) : null}
+            </>
+          ) : null}
+          {node.error ? (
+            <div className={styles.agentError} role="alert">
+              <Icon name="alert" size={15} />
+              <div className={styles.agentErrorText}>
+                <strong>Não foi possível concluir a resposta.</strong>
+                <span>{node.error}</span>
+              </div>
+              <button type="button" className="btn secondary sm" onClick={() => void retry()}>
+                <Icon name="refresh" size={13} />
+                Tentar de novo
+              </button>
+            </div>
+          ) : null}
+          {!node.typing && !node.error && node.cancelled ? (
+            <div className={styles.agentNotice} role="status">
+              <Icon name="close" size={14} />
+              <span>Resposta cancelada.</span>
+              <button type="button" className="btn ghost sm" onClick={() => void retry()}>
+                <Icon name="refresh" size={13} />
+                Tentar de novo
+              </button>
             </div>
           ) : null}
         </div>
         <div className={styles.chatComposer}>
-          <form
-            className={styles.composerForm}
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (!draft.trim()) return;
-              showToast("Envio ao agente será ligado na fatia S9.");
-            }}
-          >
+          <form className={styles.composerForm} onSubmit={(e) => void submitMessage(e)}>
             <textarea
               aria-label="Mensagem para a sessão"
-              placeholder="Pergunte ou peça uma mudança…"
+              placeholder={
+                node.typing
+                  ? "Respondendo… cancele para enviar outra mensagem."
+                  : "Pergunte ou peça uma mudança…"
+              }
               rows={2}
               value={draft}
+              disabled={node.typing}
               onChange={(e) => setDraft(e.target.value)}
             />
-            <button type="submit" aria-label="Enviar mensagem">
+            <button type="submit" aria-label="Enviar mensagem" disabled={busy || node.typing}>
               <Icon name="send" size={15} />
             </button>
           </form>
@@ -487,11 +601,7 @@ function SessionScreen({ node }: { node: PolvNode }) {
               último envio
             </strong>
             <span>{dirty.map((d) => d.title).join(", ")}</span>
-            <button
-              type="button"
-              className="btn sm"
-              onClick={() => showToast("Atualização ao agente será ligada na fatia S9.")}
-            >
+            <button type="button" className="btn sm" onClick={() => void sendUpdate()}>
               <Icon name="refresh" size={13} />
               Enviar atualização ao agente
             </button>

@@ -390,7 +390,7 @@ test("S8 conversation tray starts collapsed, expands, removes/restores context a
   await expect(tray.getByRole("button", { name: "Enviar atualização ao agente" })).toBeVisible();
   await tray.getByRole("button", { name: "Enviar atualização ao agente" }).click();
   await expect(
-    page.getByText("Contexto atualizado; snapshot fixado nas versões atuais."),
+    page.getByText("Contexto atualizado; nova sessão do agente iniciada.").first(),
   ).toBeVisible();
   await expect(tray.getByText(/1 fonte mudou desde o último envio/)).toHaveCount(0);
   await expect(tray.getByText(/Snapshot ativo · 2 itens/)).toBeVisible();

@@ -1,5 +1,6 @@
 use polv_core::{Board, Edge, Node, WorkspaceSnapshot, WORKSPACE_DEFAULT_NAME};
-use rusqlite::{params, Connection, OptionalExtension};
+pub use rusqlite::Connection;
+use rusqlite::{params, OptionalExtension};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
@@ -50,7 +51,299 @@ pub fn open(path: &Path) -> StoreResult<Connection> {
          PRAGMA foreign_keys=ON;",
     )?;
     migrate(&conn)?;
+    ensure_agent_tables(&conn)?;
     Ok(conn)
+}
+
+fn ensure_agent_tables(conn: &Connection) -> StoreResult<()> {
+    conn.execute_batch(
+        "CREATE TABLE IF NOT EXISTS agent_remote_sessions (
+           local_session TEXT NOT NULL,
+           scope TEXT NOT NULL,
+           fingerprint TEXT NOT NULL,
+           remote_session TEXT NOT NULL,
+           sandbox_dir TEXT NOT NULL,
+           created_at INTEGER NOT NULL,
+           PRIMARY KEY(local_session, scope)
+         );
+         CREATE TABLE IF NOT EXISTS agent_runs (
+           local_session TEXT PRIMARY KEY,
+           remote_session TEXT NOT NULL DEFAULT '',
+           scope TEXT NOT NULL,
+           fingerprint TEXT NOT NULL,
+           message_id TEXT NOT NULL,
+           prompt TEXT NOT NULL,
+           status TEXT NOT NULL,
+           error TEXT,
+           created_at INTEGER NOT NULL,
+           updated_at INTEGER NOT NULL
+         );
+         CREATE TABLE IF NOT EXISTS agent_remote_messages (
+           local_session TEXT NOT NULL,
+           remote_message TEXT NOT NULL,
+           role TEXT NOT NULL,
+           text TEXT NOT NULL,
+           created_at INTEGER NOT NULL,
+           PRIMARY KEY(local_session, remote_message)
+         );
+         CREATE TABLE IF NOT EXISTS agent_pending_asks (
+           local_session TEXT NOT NULL,
+           ask_id TEXT NOT NULL,
+           kind TEXT NOT NULL,
+           payload_json TEXT NOT NULL,
+           created_at INTEGER NOT NULL,
+           PRIMARY KEY(local_session, ask_id)
+         );",
+    )?;
+    Ok(())
+}
+
+fn now_ms() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis() as i64)
+        .unwrap_or(0)
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct RemoteMapping {
+    pub local_session: String,
+    pub scope: String,
+    pub fingerprint: String,
+    pub remote_session: String,
+    pub sandbox_dir: String,
+    pub created_at: i64,
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct RunRecord {
+    pub local_session: String,
+    pub remote_session: String,
+    pub scope: String,
+    pub fingerprint: String,
+    pub message_id: String,
+    pub prompt: String,
+    pub status: String,
+    pub error: Option<String>,
+    pub created_at: i64,
+    pub updated_at: i64,
+}
+
+use serde::{Deserialize, Serialize};
+
+pub fn get_remote_mapping(
+    conn: &Connection,
+    local_session: &str,
+    scope: &str,
+) -> StoreResult<Option<RemoteMapping>> {
+    conn.query_row(
+        "SELECT local_session, scope, fingerprint, remote_session, sandbox_dir, created_at
+         FROM agent_remote_sessions WHERE local_session = ?1 AND scope = ?2",
+        params![local_session, scope],
+        |r| {
+            Ok(RemoteMapping {
+                local_session: r.get(0)?,
+                scope: r.get(1)?,
+                fingerprint: r.get(2)?,
+                remote_session: r.get(3)?,
+                sandbox_dir: r.get(4)?,
+                created_at: r.get(5)?,
+            })
+        },
+    )
+    .optional()
+    .map_err(Into::into)
+}
+
+pub fn get_latest_mapping(
+    conn: &Connection,
+    local_session: &str,
+) -> StoreResult<Option<RemoteMapping>> {
+    conn.query_row(
+        "SELECT local_session, scope, fingerprint, remote_session, sandbox_dir, created_at
+         FROM agent_remote_sessions WHERE local_session = ?1 ORDER BY created_at DESC LIMIT 1",
+        params![local_session],
+        |r| {
+            Ok(RemoteMapping {
+                local_session: r.get(0)?,
+                scope: r.get(1)?,
+                fingerprint: r.get(2)?,
+                remote_session: r.get(3)?,
+                sandbox_dir: r.get(4)?,
+                created_at: r.get(5)?,
+            })
+        },
+    )
+    .optional()
+    .map_err(Into::into)
+}
+
+pub fn save_remote_mapping(conn: &Connection, mapping: &RemoteMapping) -> StoreResult<()> {
+    conn.execute(
+        "INSERT INTO agent_remote_sessions
+           (local_session, scope, fingerprint, remote_session, sandbox_dir, created_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6)
+         ON CONFLICT(local_session, scope) DO UPDATE SET
+           fingerprint = excluded.fingerprint,
+           remote_session = excluded.remote_session,
+           sandbox_dir = excluded.sandbox_dir,
+           created_at = excluded.created_at",
+        params![
+            mapping.local_session,
+            mapping.scope,
+            mapping.fingerprint,
+            mapping.remote_session,
+            mapping.sandbox_dir,
+            mapping.created_at
+        ],
+    )?;
+    Ok(())
+}
+
+pub fn delete_remote_mapping(
+    conn: &Connection,
+    local_session: &str,
+    scope: &str,
+) -> StoreResult<()> {
+    conn.execute(
+        "DELETE FROM agent_remote_sessions WHERE local_session = ?1 AND scope = ?2",
+        params![local_session, scope],
+    )?;
+    Ok(())
+}
+
+pub fn save_run(conn: &Connection, run: &RunRecord) -> StoreResult<()> {
+    conn.execute(
+        "INSERT INTO agent_runs
+           (local_session, remote_session, scope, fingerprint, message_id, prompt, status, error, created_at, updated_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)
+         ON CONFLICT(local_session) DO UPDATE SET
+           remote_session = excluded.remote_session,
+           scope = excluded.scope,
+           fingerprint = excluded.fingerprint,
+           message_id = excluded.message_id,
+           prompt = excluded.prompt,
+           status = excluded.status,
+           error = excluded.error,
+           updated_at = excluded.updated_at",
+        params![
+            run.local_session,
+            run.remote_session,
+            run.scope,
+            run.fingerprint,
+            run.message_id,
+            run.prompt,
+            run.status,
+            run.error,
+            run.created_at,
+            run.updated_at
+        ],
+    )?;
+    Ok(())
+}
+
+pub fn get_run(conn: &Connection, local_session: &str) -> StoreResult<Option<RunRecord>> {
+    conn.query_row(
+        "SELECT local_session, remote_session, scope, fingerprint, message_id, prompt, status, error, created_at, updated_at
+         FROM agent_runs WHERE local_session = ?1",
+        params![local_session],
+        |r| {
+            Ok(RunRecord {
+                local_session: r.get(0)?,
+                remote_session: r.get(1)?,
+                scope: r.get(2)?,
+                fingerprint: r.get(3)?,
+                message_id: r.get(4)?,
+                prompt: r.get(5)?,
+                status: r.get(6)?,
+                error: r.get(7)?,
+                created_at: r.get(8)?,
+                updated_at: r.get(9)?,
+            })
+        },
+    )
+    .optional()
+    .map_err(Into::into)
+}
+
+pub fn list_open_runs(conn: &Connection) -> StoreResult<Vec<RunRecord>> {
+    let mut stmt = conn.prepare(
+        "SELECT local_session, remote_session, scope, fingerprint, message_id, prompt, status, error, created_at, updated_at
+         FROM agent_runs WHERE status IN ('pending', 'running', 'waiting') ORDER BY created_at",
+    )?;
+    let rows = stmt.query_map([], |r| {
+        Ok(RunRecord {
+            local_session: r.get(0)?,
+            remote_session: r.get(1)?,
+            scope: r.get(2)?,
+            fingerprint: r.get(3)?,
+            message_id: r.get(4)?,
+            prompt: r.get(5)?,
+            status: r.get(6)?,
+            error: r.get(7)?,
+            created_at: r.get(8)?,
+            updated_at: r.get(9)?,
+        })
+    })?;
+    let mut out = Vec::new();
+    for row in rows {
+        out.push(row?);
+    }
+    Ok(out)
+}
+
+pub fn update_run_status(
+    conn: &Connection,
+    local_session: &str,
+    status: &str,
+    error: Option<&str>,
+) -> StoreResult<()> {
+    conn.execute(
+        "UPDATE agent_runs SET status = ?2, error = ?3, updated_at = ?4 WHERE local_session = ?1",
+        params![local_session, status, error, now_ms()],
+    )?;
+    Ok(())
+}
+
+pub fn upsert_remote_message(
+    conn: &Connection,
+    local_session: &str,
+    remote_message: &str,
+    role: &str,
+    text: &str,
+) -> StoreResult<bool> {
+    let inserted = conn.execute(
+        "INSERT OR IGNORE INTO agent_remote_messages
+           (local_session, remote_message, role, text, created_at)
+         VALUES (?1, ?2, ?3, ?4, ?5)",
+        params![local_session, remote_message, role, text, now_ms()],
+    )?;
+    Ok(inserted > 0)
+}
+
+pub fn replace_pending_asks(
+    conn: &Connection,
+    local_session: &str,
+    asks: &[(String, String, String)],
+) -> StoreResult<()> {
+    conn.execute(
+        "DELETE FROM agent_pending_asks WHERE local_session = ?1",
+        params![local_session],
+    )?;
+    for (id, kind, payload) in asks {
+        conn.execute(
+            "INSERT INTO agent_pending_asks (local_session, ask_id, kind, payload_json, created_at)
+             VALUES (?1, ?2, ?3, ?4, ?5)",
+            params![local_session, id, kind, payload, now_ms()],
+        )?;
+    }
+    Ok(())
+}
+
+pub fn current_time_ms() -> i64 {
+    now_ms()
 }
 
 fn migrate(conn: &Connection) -> StoreResult<()> {
@@ -239,6 +532,10 @@ pub fn reset_snapshot(path: &Path) -> StoreResult<WorkspaceSnapshot> {
     tx.execute("DELETE FROM edges", [])?;
     tx.execute("DELETE FROM nodes_fts", [])?;
     tx.execute("DELETE FROM meta", [])?;
+    tx.execute("DELETE FROM agent_remote_sessions", [])?;
+    tx.execute("DELETE FROM agent_runs", [])?;
+    tx.execute("DELETE FROM agent_remote_messages", [])?;
+    tx.execute("DELETE FROM agent_pending_asks", [])?;
     tx.commit()?;
     let snapshot = WorkspaceSnapshot::default();
     save_on_conn(&mut conn, &snapshot)?;

@@ -5,6 +5,7 @@ use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
 
 pub mod commands;
+mod session;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ApiError {
@@ -126,6 +127,17 @@ pub fn dispatch(db_path: &Path, command: &str, args: Value) -> Result<Value, Api
             })?;
             Ok(json!({ "snapshot": snap, "nodeId": node_id }))
         }
+        "runtime_check" => Ok(json!(session::runtime_check())),
+        "session_reconcile" => {
+            let session_id = args.get("sessionId").and_then(|v| v.as_str());
+            session::reconcile_sessions(db_path, session_id)
+        }
+        "session_send" => session::send_message(db_path, args),
+        "session_queue_message" => session::queue_offline_message(db_path, args),
+        "session_retry" => session::retry_message(db_path, args),
+        "session_cancel" => session::cancel_message(db_path, args),
+        "session_permission_reply" => session::permission_reply(db_path, args),
+        "session_form_reply" => session::form_reply(db_path, args),
         "workspace_search" => {
             let query = args.get("query").and_then(|v| v.as_str()).unwrap_or("");
             let conn = polv_store::open(db_path).map_err(ApiError::from)?;
@@ -262,9 +274,23 @@ pub fn dispatch(db_path: &Path, command: &str, args: Value) -> Result<Value, Api
                 .unwrap_or_default();
             let x = args.get("x").and_then(|v| v.as_f64()).unwrap_or(24.0);
             let y = args.get("y").and_then(|v| v.as_f64()).unwrap_or(130.0);
+            let model = args.get("model").and_then(|v| v.as_str());
+            let model_provider = args.get("modelProvider").and_then(|v| v.as_str());
+            let model_variant = args.get("modelVariant").and_then(|v| v.as_str());
             let mut node_id = String::new();
             let snap = update_snapshot(db_path, |s| {
                 node_id = polv_core::create_session(s, board, phase, title, &context, x, y)?;
+                if let Some(node) = s.nodes.iter_mut().find(|n| n.id == node_id) {
+                    if let Some(m) = model.filter(|s| !s.is_empty()) {
+                        node.set("model", json!(m));
+                    }
+                    if let Some(p) = model_provider.filter(|s| !s.is_empty()) {
+                        node.set("modelProvider", json!(p));
+                    }
+                    if let Some(v) = model_variant.filter(|s| !s.is_empty()) {
+                        node.set("modelVariant", json!(v));
+                    }
+                }
                 Ok(())
             })?;
             Ok(json!({ "snapshot": snap, "nodeId": node_id }))
@@ -367,6 +393,14 @@ pub fn run() {
             commands::workspace_move_deliverable,
             commands::workspace_search,
             commands::workspace_create_session,
+            commands::runtime_check,
+            commands::session_reconcile,
+            commands::session_send,
+            commands::session_queue_message,
+            commands::session_retry,
+            commands::session_cancel,
+            commands::session_permission_reply,
+            commands::session_form_reply,
         ])
         .run(tauri::generate_context!())
         .expect("erro ao iniciar Polv");

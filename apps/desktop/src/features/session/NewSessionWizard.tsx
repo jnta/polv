@@ -3,7 +3,14 @@ import * as Select from "@radix-ui/react-select";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { type FormErrorItem, FormErrorSummary } from "../../components/FormErrorSummary";
 import { Icon } from "../../components/Icon";
-import { NODE_ICON, NODE_LABEL, type PolvNode, type WorkspaceSnapshot } from "../../lib/types";
+import { invoke } from "../../lib/ipc";
+import {
+  NODE_ICON,
+  NODE_LABEL,
+  type PolvNode,
+  type RuntimeInfo,
+  type WorkspaceSnapshot,
+} from "../../lib/types";
 import { useWorkspace } from "../../store/workspace";
 import { scopeOfNode } from "../search/search";
 import styles from "./NewSessionWizard.module.css";
@@ -83,13 +90,15 @@ export function NewSessionWizard() {
   const [context, setContext] = useState<string[]>([]);
   const [title, setTitle] = useState("Sessão · Nova exploração");
   const [runtime, setRuntime] = useState("opencode:default");
+  const [runtimeInfo, setRuntimeInfo] = useState<RuntimeInfo | null>(null);
+  const [runtimeLoading, setRuntimeLoading] = useState(false);
   const [titleError, setTitleError] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [addValue, setAddValue] = useState("__add__");
   const titleRef = useRef<HTMLInputElement>(null);
   const stepRef = useRef<HTMLDivElement>(null);
-  const contentRef = useRef<HTMLDivElement>(null);
+  const createRef = useRef<HTMLButtonElement>(null);
 
   const requestId = request?.id ?? 0;
   // biome-ignore lint/correctness/useExhaustiveDependencies: reset the wizard only when a new request opens it
@@ -104,6 +113,34 @@ export function NewSessionWizard() {
     setError(null);
     setSubmitting(false);
     setAddValue("__add__");
+  }, [requestId]);
+
+  async function loadRuntimes(focusCreate = false) {
+    setRuntimeLoading(true);
+    try {
+      const info = await invoke<RuntimeInfo>("runtime_check");
+      setRuntimeInfo(info);
+      setRuntime((current) => {
+        if (info.options.some((o) => o.id === current && o.available)) return current;
+        return info.options.find((o) => o.available)?.id ?? info.options[0]?.id ?? current;
+      });
+      if (info.opencodeAvailable) setError(null);
+    } catch (err) {
+      setRuntimeInfo(null);
+      setError(err instanceof Error ? err.message : "Não foi possível verificar o OpenCode local.");
+    } finally {
+      setRuntimeLoading(false);
+      if (focusCreate) {
+        requestAnimationFrame(() => createRef.current?.focus());
+      }
+    }
+  }
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: recheck runtimes whenever a new wizard request opens
+  useEffect(() => {
+    if (!request) return;
+    setRuntimeInfo(null);
+    void loadRuntimes();
   }, [requestId]);
 
   useEffect(() => {
@@ -180,9 +217,12 @@ export function NewSessionWizard() {
       setError("Crie um board antes de abrir uma sessão.");
       return;
     }
-    if (runtime !== "opencode:default") {
-      const label = runtime.startsWith("claude") ? "Claude Code" : "Codex";
-      setError(`O runtime ${label} não foi encontrado neste dispositivo.`);
+    const runtimeOption = runtimeInfo?.options.find((o) => o.id === runtime);
+    if (!runtimeOption?.available) {
+      const label = runtimeOption?.agent ?? "OpenCode";
+      setError(
+        `O runtime ${label} não foi encontrado neste dispositivo. Abra ou reconecte o runtime e tente de novo.`,
+      );
       return;
     }
     setTitleError(false);
@@ -197,6 +237,9 @@ export function NewSessionWizard() {
         phase: isPhase ? scope : null,
         title: clean,
         context,
+        model: runtimeOption.modelId,
+        modelProvider: runtimeOption.providerId,
+        modelVariant: runtimeOption.variant,
       });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Não foi possível iniciar a sessão.");
@@ -219,7 +262,6 @@ export function NewSessionWizard() {
       <Dialog.Portal>
         <Dialog.Overlay className="dialogOverlay" />
         <Dialog.Content
-          ref={contentRef}
           className={styles.dialog}
           aria-labelledby="newSessionTitle"
           aria-describedby="newSessionDesc"
@@ -368,21 +410,82 @@ export function NewSessionWizard() {
                   <>
                     <div className={styles.field}>
                       <span>Agente e modelo</span>
-                      <WizardSelect
-                        label="Agente e modelo"
-                        value={runtime}
-                        onChange={setRuntime}
-                        options={[
-                          { value: "opencode:default", label: "OpenCode · Modelo padrão" },
-                          { value: "claude:default", label: "Claude Code · não encontrado" },
-                          { value: "codex:default", label: "Codex · não encontrado" },
-                        ]}
-                      />
+                      {runtimeLoading ? (
+                        <p className={styles.runtimeNote} role="status">
+                          <span className={styles.spinner} aria-hidden="true" />
+                          Consultando o OpenCode local…
+                        </p>
+                      ) : runtimeInfo ? (
+                        <>
+                          <div
+                            className={styles.runtimeList}
+                            role="radiogroup"
+                            aria-label="Agente e modelo"
+                          >
+                            {runtimeInfo.options.map((option) => (
+                              <label
+                                key={option.id}
+                                className={styles.runtimeCard}
+                                data-disabled={!option.available}
+                              >
+                                <input
+                                  type="radio"
+                                  name="runtime"
+                                  value={option.id}
+                                  checked={runtime === option.id}
+                                  disabled={!option.available}
+                                  onChange={() => {
+                                    setRuntime(option.id);
+                                    setError(null);
+                                  }}
+                                />
+                                <span>
+                                  {option.agent} · {option.model}
+                                </span>
+                                <span className={styles.runtimeMeta}>
+                                  {option.available ? "disponível" : "não encontrado"}
+                                </span>
+                              </label>
+                            ))}
+                          </div>
+                          {runtimeInfo.opencodeAvailable ? (
+                            <p className={styles.runtimeNote} role="status">
+                              <Icon name="check" size={14} />
+                              OpenCode {runtimeInfo.opencodeVersion ?? ""} disponível neste
+                              dispositivo.
+                            </p>
+                          ) : (
+                            <div className={styles.runtimeNote} role="status">
+                              <Icon name="alert" size={14} />
+                              <span>
+                                {runtimeInfo.detail ?? "OpenCode não encontrado neste dispositivo."}
+                              </span>
+                              <button
+                                type="button"
+                                className="btn secondary sm"
+                                onClick={() => void loadRuntimes(true)}
+                              >
+                                <Icon name="refresh" size={13} />
+                                Verificar novamente
+                              </button>
+                            </div>
+                          )}
+                        </>
+                      ) : (
+                        <div className={styles.runtimeNote} role="status">
+                          <Icon name="alert" size={14} />
+                          <span>OpenCode não encontrado neste dispositivo.</span>
+                          <button
+                            type="button"
+                            className="btn secondary sm"
+                            onClick={() => void loadRuntimes(true)}
+                          >
+                            <Icon name="refresh" size={13} />
+                            Verificar novamente
+                          </button>
+                        </div>
+                      )}
                     </div>
-                    <p className={styles.runtimeNote} role="status">
-                      <Icon name="sparkle" size={14} />
-                      OpenCode é o runtime local integrado nesta versão.
-                    </p>
                     <FormErrorSummary id="newSessionErrorSummary" errors={errors} />
                     <label className={styles.field} htmlFor="nsTitle">
                       <span>Nome da sessão</span>
@@ -427,7 +530,10 @@ export function NewSessionWizard() {
                           <button
                             type="button"
                             className="btn secondary sm"
-                            onClick={(event) => void submit(event)}
+                            onClick={() => {
+                              setError(null);
+                              void loadRuntimes(true);
+                            }}
                           >
                             <Icon name="refresh" size={13} />
                             Tentar de novo
@@ -458,7 +564,12 @@ export function NewSessionWizard() {
                     Cancelar
                   </button>
                 )}
-                <button type="submit" className="btn primary" disabled={submitting}>
+                <button
+                  ref={createRef}
+                  type="submit"
+                  className="btn primary"
+                  disabled={submitting || (step === 3 && runtimeLoading)}
+                >
                   {step < 3 ? (
                     "Continuar"
                   ) : (

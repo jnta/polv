@@ -3,6 +3,7 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { useEffect, useMemo, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { AskCard } from "../../components/AskCard";
 import { type FormErrorItem, FormErrorSummary } from "../../components/FormErrorSummary";
 import { Icon } from "../../components/Icon";
 import { TagsEditor } from "../../components/TagsEditor";
@@ -364,8 +365,14 @@ function TaskRoomDialog({ task, snapshot }: { task: PolvNode; snapshot: Workspac
   const openConfirm = useWorkspace((s) => s.openConfirm);
   const openFocusFromRoom = useWorkspace((s) => s.openFocusFromRoom);
   const showToast = useWorkspace((s) => s.showToast);
+  const offline = useWorkspace((s) => s.offline);
+  const sessionSend = useWorkspace((s) => s.sessionSend);
+  const sessionQueueMessage = useWorkspace((s) => s.sessionQueueMessage);
+  const sessionRetry = useWorkspace((s) => s.sessionRetry);
+  const sessionCancel = useWorkspace((s) => s.sessionCancel);
 
   const [full, setFull] = useState(false);
+  const [sending, setSending] = useState(false);
   const [split, setSplit] = useState(46);
   const [mobilePane, setMobilePane] = useState<"context" | "chats">("context");
   const [editingTask, setEditingTask] = useState(false);
@@ -748,10 +755,55 @@ function TaskRoomDialog({ task, snapshot }: { task: PolvNode; snapshot: Workspac
 
   async function sendUpdate() {
     if (!activeChat) return;
-    const pinned: Record<string, number> = {};
-    for (const id of activeIds) pinned[id] = lookup.get(id)?.version ?? 0;
-    await updateNode(activeChat.id, { snapshot: pinned }, false);
-    showToast("Contexto atualizado; snapshot fixado nas versões atuais.");
+    try {
+      await sessionSend({ sessionId: activeChat.id, taskId: task.id, updateContext: true });
+      showToast("Contexto atualizado; nova sessão do agente iniciada.");
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Não foi possível atualizar o contexto.");
+    }
+  }
+
+  async function sendChatMessage(event: React.FormEvent) {
+    event.preventDefault();
+    if (!activeChat) return;
+    const text = draft.trim();
+    if (!text || activeChat.typing || sending) return;
+    setSending(true);
+    try {
+      if (offline || (typeof navigator !== "undefined" && navigator.onLine === false)) {
+        await sessionQueueMessage(activeChat.id, task.id, text);
+        setDraft("");
+        showToast("Você está offline. A mensagem ficou salva para tentar depois.");
+      } else {
+        await sessionSend({ sessionId: activeChat.id, taskId: task.id, text });
+        const latest = useWorkspace.getState().snapshot?.nodes.find((n) => n.id === activeChat.id);
+        if (latest?.error) setDraft(text);
+        else setDraft("");
+      }
+    } catch (err) {
+      setDraft(text);
+      showToast(err instanceof Error ? err.message : "Não foi possível enviar a mensagem.");
+    } finally {
+      setSending(false);
+    }
+  }
+
+  async function retryChat() {
+    if (!activeChat) return;
+    try {
+      await sessionRetry(activeChat.id, task.id);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Não foi possível tentar novamente.");
+    }
+  }
+
+  async function cancelChat() {
+    if (!activeChat) return;
+    try {
+      await sessionCancel(activeChat.id);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Não foi possível cancelar.");
+    }
   }
 
   function onSplitPointerDown(event: React.PointerEvent<HTMLDivElement>) {
@@ -824,77 +876,75 @@ function TaskRoomDialog({ task, snapshot }: { task: PolvNode; snapshot: Workspac
             onSave={(title, body) => saveDoc(doc, title, body)}
           />
         ) : (
-          <>
-            <section
-              className={styles.readerScroll}
-              tabIndex={0}
-              aria-label={`Leitura de ${doc.title}`}
-            >
-              <div className={styles.docPaper}>
-                <div className={styles.ftype}>
-                  <Icon name={NODE_ICON[doc.type]} size={13} />
-                  {NODE_LABEL[doc.type] ?? doc.type} · versão {doc.version} · ≈ {doc.tokens} tokens
-                </div>
-                <h3>{doc.title}</h3>
-                {doc.type === "note" ? (
-                  <p className={styles.noteReaderText}>{doc.text ?? ""}</p>
-                ) : doc.type === "document" ? (
-                  <div>
-                    <ReactMarkdown
-                      remarkPlugins={[remarkGfm]}
-                      components={{
-                        h1: ({ children }) => <h4>{children}</h4>,
-                        h2: ({ children }) => <h4>{children}</h4>,
-                        h3: ({ children }) => <h4>{children}</h4>,
-                        p: ({ children }) => <p>{children}</p>,
-                      }}
-                    >
-                      {doc.body ||
-                        (doc.sections ?? [])
-                          .map((section) => `## ${section.h}\n\n${section.p}`)
-                          .join("\n\n") ||
-                        doc.excerpt ||
-                        ""}
-                    </ReactMarkdown>
-                  </div>
-                ) : (
-                  <div className={styles.itemList}>
-                    {(doc.refs ?? []).length ? (
-                      (doc.refs ?? []).map((refId) => {
-                        const ref = lookup.get(refId);
-                        if (!ref) return null;
-                        return (
-                          <div className={styles.item} key={refId}>
-                            <span className={styles.itemOpen}>
-                              <span className={styles.itemIcon} aria-hidden="true">
-                                <Icon name={NODE_ICON[ref.type]} size={13} />
-                              </span>
-                              <span className={styles.itemTxt}>
-                                <strong>{ref.title}</strong>
-                                <small>
-                                  {NODE_LABEL[ref.type] ?? ref.type} · ≈ {ref.tokens} tokens · v
-                                  {ref.version}
-                                </small>
-                              </span>
-                            </span>
-                          </div>
-                        );
-                      })
-                    ) : (
-                      <p className={styles.emptyLine}>Sem referências.</p>
-                    )}
-                  </div>
-                )}
-                <div className={styles.metaLine}>
-                  {(doc.tags ?? []).map((tag) => (
-                    <span className="tag" key={tag}>
-                      {tag}
-                    </span>
-                  ))}
-                </div>
+          <section
+            className={styles.readerScroll}
+            tabIndex={0}
+            aria-label={`Leitura de ${doc.title}`}
+          >
+            <div className={styles.docPaper}>
+              <div className={styles.ftype}>
+                <Icon name={NODE_ICON[doc.type]} size={13} />
+                {NODE_LABEL[doc.type] ?? doc.type} · versão {doc.version} · ≈ {doc.tokens} tokens
               </div>
-            </section>
-          </>
+              <h3>{doc.title}</h3>
+              {doc.type === "note" ? (
+                <p className={styles.noteReaderText}>{doc.text ?? ""}</p>
+              ) : doc.type === "document" ? (
+                <div>
+                  <ReactMarkdown
+                    remarkPlugins={[remarkGfm]}
+                    components={{
+                      h1: ({ children }) => <h4>{children}</h4>,
+                      h2: ({ children }) => <h4>{children}</h4>,
+                      h3: ({ children }) => <h4>{children}</h4>,
+                      p: ({ children }) => <p>{children}</p>,
+                    }}
+                  >
+                    {doc.body ||
+                      (doc.sections ?? [])
+                        .map((section) => `## ${section.h}\n\n${section.p}`)
+                        .join("\n\n") ||
+                      doc.excerpt ||
+                      ""}
+                  </ReactMarkdown>
+                </div>
+              ) : (
+                <div className={styles.itemList}>
+                  {(doc.refs ?? []).length ? (
+                    (doc.refs ?? []).map((refId) => {
+                      const ref = lookup.get(refId);
+                      if (!ref) return null;
+                      return (
+                        <div className={styles.item} key={refId}>
+                          <span className={styles.itemOpen}>
+                            <span className={styles.itemIcon} aria-hidden="true">
+                              <Icon name={NODE_ICON[ref.type]} size={13} />
+                            </span>
+                            <span className={styles.itemTxt}>
+                              <strong>{ref.title}</strong>
+                              <small>
+                                {NODE_LABEL[ref.type] ?? ref.type} · ≈ {ref.tokens} tokens · v
+                                {ref.version}
+                              </small>
+                            </span>
+                          </span>
+                        </div>
+                      );
+                    })
+                  ) : (
+                    <p className={styles.emptyLine}>Sem referências.</p>
+                  )}
+                </div>
+              )}
+              <div className={styles.metaLine}>
+                {(doc.tags ?? []).map((tag) => (
+                  <span className="tag" key={tag}>
+                    {tag}
+                  </span>
+                ))}
+              </div>
+            </div>
+          </section>
         )}
       </>
     );
@@ -1393,6 +1443,57 @@ function TaskRoomDialog({ task, snapshot }: { task: PolvNode; snapshot: Workspac
                         </div>
                       </div>
                     ) : null}
+                    {activeChat.contextNotice ? (
+                      <div className="agentNotice" role="status">
+                        <span>{activeChat.contextNotice}</span>
+                      </div>
+                    ) : null}
+                    {activeChat.typing ? (
+                      <div className="agentRun" role="status" aria-live="polite">
+                        <span>OpenCode está respondendo…</span>
+                        <button
+                          type="button"
+                          className="btn secondary sm"
+                          onClick={() => void cancelChat()}
+                        >
+                          <Icon name="close" size={13} />
+                          Cancelar
+                        </button>
+                      </div>
+                    ) : null}
+                    {(activeChat.pendingAsks ?? []).length ? (
+                      <div className="askStack">
+                        {(activeChat.pendingAsks ?? []).map((ask) => (
+                          <AskCard key={ask.id} sessionId={activeChat.id} ask={ask} />
+                        ))}
+                      </div>
+                    ) : null}
+                    {activeChat.error ? (
+                      <div className="agentError" role="alert">
+                        <Icon name="alert" size={15} />
+                        <div>
+                          <strong>A resposta não foi concluída.</strong>
+                          <span>{activeChat.error}</span>
+                        </div>
+                        <button type="button" className="btn sm" onClick={() => void retryChat()}>
+                          <Icon name="refresh" size={13} />
+                          Tentar de novo
+                        </button>
+                      </div>
+                    ) : null}
+                    {!activeChat.typing && !activeChat.error && activeChat.cancelled ? (
+                      <div className="agentNotice" role="status">
+                        <span>Resposta cancelada.</span>
+                        <button
+                          type="button"
+                          className="btn ghost sm"
+                          onClick={() => void retryChat()}
+                        >
+                          <Icon name="refresh" size={13} />
+                          Tentar de novo
+                        </button>
+                      </div>
+                    ) : null}
                   </div>
 
                   <section className={styles.tray} aria-label="Contexto da conversa">
@@ -1539,20 +1640,25 @@ function TaskRoomDialog({ task, snapshot }: { task: PolvNode; snapshot: Workspac
                   <div className={styles.composer}>
                     <form
                       className={styles.composerForm}
-                      onSubmit={(event) => {
-                        event.preventDefault();
-                        if (!draft.trim()) return;
-                        showToast("Envio ao agente será ligado na fatia S9.");
-                      }}
+                      onSubmit={(event) => void sendChatMessage(event)}
                     >
                       <textarea
                         aria-label={`Mensagem para ${activeChat.title}`}
-                        placeholder="Pergunte ou peça uma mudança…"
+                        placeholder={
+                          activeChat.typing
+                            ? "Respondendo… cancele para enviar outra mensagem."
+                            : "Pergunte ou peça uma mudança…"
+                        }
                         rows={2}
                         value={draft}
+                        disabled={activeChat.typing || sending}
                         onChange={(event) => setDraft(event.target.value)}
                       />
-                      <button type="submit" aria-label="Enviar mensagem">
+                      <button
+                        type="submit"
+                        aria-label="Enviar mensagem"
+                        disabled={activeChat.typing || sending}
+                      >
                         <Icon name="send" size={15} />
                       </button>
                     </form>

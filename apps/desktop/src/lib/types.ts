@@ -35,6 +35,23 @@ export interface Board {
   [key: string]: unknown;
 }
 
+export interface RuntimeOption {
+  id: string;
+  agent: string;
+  model: string;
+  available: boolean;
+  providerId?: string;
+  modelId?: string;
+  variant?: string;
+}
+
+export interface RuntimeInfo {
+  options: RuntimeOption[];
+  opencodeAvailable: boolean;
+  opencodeVersion?: string;
+  detail?: string;
+}
+
 export interface Message {
   role: "user" | "assistant";
   text: string;
@@ -80,6 +97,9 @@ export interface PolvNode {
   refs?: string[];
   agent?: string;
   model?: string;
+  modelProvider?: string;
+  modelVariant?: string;
+  contextNotice?: string | null;
   status?: string;
   messages?: Message[];
   context?: string[];
@@ -88,8 +108,10 @@ export interface PolvNode {
   streamText?: string;
   error?: string | null;
   cancelled?: boolean;
+  expiredAsk?: string;
   excludedContext?: string[];
   lastPrompt?: string;
+  lastPromptId?: string;
   state?: "plan" | "run" | "review" | "done" | "pending" | "approved" | "rejected";
   goal?: string;
   needs?: boolean;
@@ -125,6 +147,7 @@ export interface FormField {
   description?: string;
   required?: boolean;
   options?: { value: string; label: string }[];
+  default?: unknown;
 }
 
 export interface Edge {

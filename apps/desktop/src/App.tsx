@@ -17,7 +17,14 @@ export default function App() {
   const load = useWorkspace((s) => s.load);
   const setOffline = useWorkspace((s) => s.setOffline);
   const setLocalError = useWorkspace((s) => s.setLocalError);
+  const offline = useWorkspace((s) => s.offline);
+  const sessionReconcile = useWorkspace((s) => s.sessionReconcile);
   const retryRef = useRef<HTMLButtonElement>(null);
+  const reconcileBusy = useRef(false);
+  const hasTypingSession = Boolean(
+    snapshot?.nodes.some((node) => node.type === "session" && node.typing),
+  );
+  const onboarded = Boolean(snapshot?.onboarded);
 
   useEffect(() => {
     void load();
@@ -68,6 +75,35 @@ export default function App() {
       window.removeEventListener("polv:save-error", onSaveError);
     };
   }, [setOffline, setLocalError]);
+
+  useEffect(() => {
+    if (!onboarded || offline) return;
+    let cancelled = false;
+    const reconcile = async () => {
+      if (cancelled || reconcileBusy.current) return;
+      reconcileBusy.current = true;
+      try {
+        await sessionReconcile();
+      } catch {
+        // sem serviço local: a próxima leitura/reconexão reconcilia de novo
+      } finally {
+        reconcileBusy.current = false;
+      }
+    };
+    void reconcile();
+    if (!hasTypingSession) {
+      return () => {
+        cancelled = true;
+      };
+    }
+    const first = window.setTimeout(() => void reconcile(), 140);
+    const timer = window.setInterval(() => void reconcile(), 650);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(first);
+      window.clearInterval(timer);
+    };
+  }, [onboarded, offline, hasTypingSession, sessionReconcile]);
 
   useEffect(() => {
     if (loadError && !snapshot) retryRef.current?.focus();
