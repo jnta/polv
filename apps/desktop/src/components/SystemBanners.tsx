@@ -34,11 +34,11 @@ export function SystemBanners() {
             className="btn secondary sm"
             onClick={() => {
               if (typeof navigator !== "undefined" && navigator.onLine === false) {
-                showToast("Ainda sem conexão. Verifique a rede e tente novamente.");
+                showToast(t("ui.ainda-sem-conexao-verifique-a-rede-e-ten"));
                 return;
               }
               setOffline(false);
-              showToast("Você está online novamente. As sessões podem continuar.");
+              showToast(t("ui.voce-esta-online-novamente-as-sessoes-po"));
             }}
           >
             <Icon name="refresh" size={13} />
@@ -61,7 +61,7 @@ export function SystemBanners() {
             className="btn secondary sm"
             onClick={() => {
               setLocalError(null);
-              void load().then(() => showToast("Alteração salva neste dispositivo."));
+              void load().then(() => showToast(t("ui.alteracao-salva-neste-dispositivo")));
             }}
           >
             <Icon name="refresh" size={13} />

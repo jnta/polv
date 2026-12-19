@@ -30,7 +30,7 @@ function NodeSelect({
   return (
     <Select.Root value={value} onValueChange={onChange}>
       <Select.Trigger className={styles.selectTrigger} aria-label={label}>
-        <Select.Value placeholder="Selecione um node" />
+        <Select.Value placeholder={t("ui.selecione-um-node")} />
         <Icon name="chevronDown" size={14} />
       </Select.Trigger>
       <Select.Portal>
@@ -80,7 +80,7 @@ export function RelationDialog({
   async function submit() {
     setError("");
     if (!from || !to || from === to) {
-      setError("Escolha dois nodes diferentes para relacionar.");
+      setError(t("ui.escolha-dois-nodes-diferentes-para-relac"));
       return;
     }
     setBusy(true);
@@ -111,10 +111,10 @@ export function RelationDialog({
           <div className="dialogHead">
             <div>
               <Dialog.Title id="relationTitle" asChild>
-                <h2>Relacionar nodes</h2>
+                <h2>{t("ui.relacionar-nodes")}</h2>
               </Dialog.Title>
               <Dialog.Description>
-                A relação tem tipo e direção; a frase completa fica legível na legenda.
+                {t("ui.a-relacao-tem-tipo-e-direcao-a-frase-com")}
               </Dialog.Description>
             </div>
             <Dialog.Close asChild>
@@ -125,12 +125,22 @@ export function RelationDialog({
           </div>
           <div className={styles.row}>
             <div className="field">
-              <span>De</span>
-              <NodeSelect value={from} onChange={setFrom} nodes={nodes} label="Node de origem" />
+              <span>{t("ui.de")}</span>
+              <NodeSelect
+                value={from}
+                onChange={setFrom}
+                nodes={nodes}
+                label={t("ui.node-de-origem")}
+              />
             </div>
             <div className="field">
-              <span>Para</span>
-              <NodeSelect value={to} onChange={setTo} nodes={nodes} label="Node de destino" />
+              <span>{t("ui.para")}</span>
+              <NodeSelect
+                value={to}
+                onChange={setTo}
+                nodes={nodes}
+                label={t("ui.node-de-destino")}
+              />
             </div>
           </div>
           <div className={styles.swapRow}>
@@ -143,14 +153,13 @@ export function RelationDialog({
                 setTo(from);
               }}
             >
-              <Icon name="refresh" size={13} />
-              Trocar direção
+              <Icon name="refresh" size={13} /> {t("ui.trocar-direcao")}
             </button>
           </div>
           <div className="field">
-            <span>Relação</span>
+            <span>{t("ui.relacao")}</span>
             <Select.Root value={relation} onValueChange={(v) => setRelation(v as RelationType)}>
-              <Select.Trigger className={styles.selectTrigger} aria-label="Tipo de relação">
+              <Select.Trigger className={styles.selectTrigger} aria-label={t("ui.tipo-de-relacao")}>
                 <Select.Value />
                 <Icon name="chevronDown" size={14} />
               </Select.Trigger>
@@ -188,8 +197,7 @@ export function RelationDialog({
               disabled={busy}
               onClick={() => void submit()}
             >
-              <Icon name="link" size={15} />
-              Criar relação
+              <Icon name="link" size={15} /> {t("ui.criar-relacao")}
             </button>
           </div>
         </Dialog.Content>

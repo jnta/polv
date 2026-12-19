@@ -60,10 +60,10 @@ export function TagsEditor({
             if (error) setError("");
           }}
           onKeyDown={(e) => {
-            if (e.key === "Enter" || e.key === ",") {
+            if (e.key === t("ui.enter") || e.key === ",") {
               e.preventDefault();
               void addTag(draft);
-            } else if (e.key === "Backspace" && !draft && tags.length) {
+            } else if (e.key === t("ui.backspace") && !draft && tags.length) {
               void removeTag(tags.length - 1);
             }
           }}

@@ -27,7 +27,7 @@ function moveColumnRefs(
   fromCol.refs = (fromCol.refs ?? []).filter((id) => id !== nodeId);
   toCol.refs = toCol.refs ?? [];
   if (!toCol.refs.includes(nodeId)) toCol.refs.push(nodeId);
-  useWorkspace.getState().showToast(`${label} movido para “${toCol.title}”.`);
+  useWorkspace.getState().showToast(t("ui.v0-movido-para-v1", { v0: label, v1: toCol.title }));
   return next;
 }
 
@@ -73,9 +73,9 @@ export function KanbanContainer({
     if (!target) return;
     target.refs = (target.refs ?? []).filter((id) => id !== nodeId);
     await persistColumns(next);
-    const title = lookup[nodeId]?.title ?? "Card";
-    showToast(`Card “${title}” removido do quadro. O node permanece no board.`, {
-      actionLabel: "Desfazer",
+    const title = lookup[nodeId]?.title ?? t("node.addCard");
+    showToast(t("ui.card-v0-removido-do-quadro-o-node-perman", { v0: title }), {
+      actionLabel: t("ui.desfazer"),
       duration: 7000,
       kind: "undo",
       onAction: async () => {
@@ -88,7 +88,7 @@ export function KanbanContainer({
           if (!c.refs.includes(nodeId)) c.refs.splice(Math.min(index, c.refs.length), 0, nodeId);
           await updateNode(node.id, { columns: restored }, true);
         }
-        showToast("Ação desfeita.");
+        showToast(t("ui.acao-desfeita"));
       },
     });
   }
@@ -96,8 +96,8 @@ export function KanbanContainer({
   async function removeColumn(col: KanbanColumn, index: number) {
     const next = columns.filter((c) => c.id !== col.id);
     await persistColumns(next);
-    showToast(`Coluna “${col.title}” removida. Os nodes continuam no board.`, {
-      actionLabel: "Desfazer",
+    showToast(t("ui.coluna-v0-removida-os-nodes-continuam-no", { v0: col.title }), {
+      actionLabel: t("ui.desfazer"),
       duration: 7000,
       kind: "undo",
       onAction: async () => {
@@ -108,7 +108,7 @@ export function KanbanContainer({
           restored.splice(Math.min(index, restored.length), 0, clone(col));
           await updateNode(node.id, { columns: restored }, true);
         }
-        showToast("Ação desfeita.");
+        showToast(t("ui.acao-desfeita"));
       },
     });
   }
@@ -120,8 +120,8 @@ export function KanbanContainer({
     col.refs = col.refs ?? [];
     if (!col.refs.includes(refId)) col.refs.push(refId);
     await persistColumns(next);
-    const title = lookup[refId]?.title ?? "Node";
-    showToast(`“${title}” adicionado como card.`);
+    const title = lookup[refId]?.title ?? t("ui.node");
+    showToast(t("ui.v0-adicionado-como-card", { v0: title }));
   }
 
   async function moveCardKeyboard(nodeId: string, colId: string, direction: -1 | 1) {
@@ -129,7 +129,13 @@ export function KanbanContainer({
     const nextIdx = idx + direction;
     if (idx < 0 || nextIdx < 0 || nextIdx >= columns.length) return;
     const target = columns[nextIdx];
-    const next = moveColumnRefs(columns, colId, target.id, nodeId, lookup[nodeId]?.title ?? "Card");
+    const next = moveColumnRefs(
+      columns,
+      colId,
+      target.id,
+      nodeId,
+      lookup[nodeId]?.title ?? t("node.addCard"),
+    );
     await persistColumns(next);
   }
 
@@ -142,7 +148,7 @@ export function KanbanContainer({
       sourceColId,
       targetColId,
       nodeId,
-      lookup[nodeId]?.title ?? "Card",
+      lookup[nodeId]?.title ?? t("node.addCard"),
     );
     if (next !== columns) await persistColumns(next);
   }
@@ -159,13 +165,13 @@ export function KanbanContainer({
         },
       ];
       await persistColumns(next);
-      showToast("Coluna adicionada.");
+      showToast(t("ui.coluna-adicionada"));
     } else if (prompt.mode === "rename" && prompt.colId) {
       const next = clone(columns);
       const col = next.find((c) => c.id === prompt.colId);
       if (col) col.title = value;
       await persistColumns(next);
-      showToast("Nome da coluna atualizado.");
+      showToast(t("ui.nome-da-coluna-atualizado"));
     }
   }
 
@@ -176,7 +182,7 @@ export function KanbanContainer({
       className="polvContainerBody"
       onClick={(e) => {
         const target = e.target as HTMLElement;
-        if (target.closest('button, input, [role="button"]')) e.stopPropagation();
+        if (target.closest(t("ui.button-input-role-button"))) e.stopPropagation();
       }}
       onDoubleClick={(e) => e.stopPropagation()}
     >
@@ -199,12 +205,12 @@ export function KanbanContainer({
         </span>
       </div>
       <div className="polvKanbanTitle">{node.title}</div>
-      <fieldset className="polvKanbanCols" aria-label="Colunas do quadro" tabIndex={0}>
+      <fieldset className="polvKanbanCols" aria-label={t("ui.colunas-do-quadro")} tabIndex={0}>
         {columns.map((col, colIndex) => (
           <section
             className="polvKanbanCol"
             key={col.id}
-            aria-label={`Coluna ${col.title}`}
+            aria-label={t("ui.coluna-v0", { v0: col.title })}
             onDragOver={(e) => {
               if (e.dataTransfer.types.includes("application/x-polv-card")) e.preventDefault();
             }}
@@ -222,7 +228,7 @@ export function KanbanContainer({
                 type="button"
                 className="nodrag colTitleBtn"
                 onClick={() => setPrompt({ mode: "rename", colId: col.id, initial: col.title })}
-                title={`Renomear coluna ${col.title}`}
+                title={t("ui.renomear-coluna-v0", { v0: col.title })}
               >
                 {col.title}
               </button>
@@ -231,7 +237,7 @@ export function KanbanContainer({
                 <button
                   type="button"
                   className="nodrag kIconBtn"
-                  aria-label={`Remover coluna ${col.title}`}
+                  aria-label={t("ui.remover-coluna-v0", { v0: col.title })}
                   onClick={() => void removeColumn(col, colIndex)}
                 >
                   <Icon name="close" size={11} />
@@ -241,7 +247,7 @@ export function KanbanContainer({
             <fieldset
               className="polvKanbanCards"
               tabIndex={0}
-              aria-label={`Cards da coluna ${col.title}`}
+              aria-label={t("ui.cards-da-coluna-v0", { v0: col.title })}
             >
               {(col.refs ?? []).map((refId, refIndex) => {
                 const ref = lookup[refId];
@@ -269,14 +275,16 @@ export function KanbanContainer({
                     >
                       <strong>{ref?.title ?? refId}</strong>
                       <span className="kCardFoot">
-                        <small>{ref ? NODE_LABEL[ref.type] : "Node"}</small>
-                        {impediment ? <small className="kCardWarn">Impedida</small> : null}
+                        <small>{ref ? NODE_LABEL[ref.type] : t("ui.node")}</small>
+                        {impediment ? (
+                          <small className="kCardWarn">{t("task.blocked")}</small>
+                        ) : null}
                       </span>
                     </button>
                     <button
                       type="button"
                       className="nodrag kIconBtn"
-                      aria-label={`Remover ${ref?.title ?? refId} do quadro`}
+                      aria-label={t("ui.remover-v0-do-quadro", { v0: ref?.title ?? refId })}
                       onClick={(e) => {
                         e.stopPropagation();
                         void removeCard(col, refId, refIndex);
@@ -293,7 +301,7 @@ export function KanbanContainer({
               className="polvContainerAdd nodrag"
               onClick={() => setPickerCol(col.id)}
             >
-              + Card
+              {t("ui.card")}
             </button>
           </section>
         ))}
@@ -304,9 +312,9 @@ export function KanbanContainer({
           className="polvContainerAdd nodrag"
           onClick={() => setPrompt({ mode: "add" })}
         >
-          + Nova coluna
+          {t("ui.nova-coluna")}
         </button>
-        <span className="polvMetaMono">Arraste cards ou use ← → para mover</span>
+        <span className="polvMetaMono">{t("ui.arraste-cards-ou-use-para-mover")}</span>
       </div>
 
       <TextPromptDialog
@@ -314,10 +322,10 @@ export function KanbanContainer({
         onOpenChange={(open) => {
           if (!open) setPrompt(null);
         }}
-        title={prompt?.mode === "rename" ? "Renomear coluna" : "Nova coluna"}
-        label="Nome da coluna"
+        title={prompt?.mode === "rename" ? t("ui.renomear-coluna") : t("node.addColumn")}
+        label={t("ui.nome-da-coluna")}
         initialValue={prompt?.initial ?? ""}
-        submitLabel={prompt?.mode === "rename" ? "Salvar nome" : "Adicionar coluna"}
+        submitLabel={prompt?.mode === "rename" ? t("ui.salvar-nome") : t("ui.adicionar-coluna")}
         onSubmit={handlePromptSubmit}
       />
       <LinkPickerDialog
@@ -325,8 +333,8 @@ export function KanbanContainer({
         onOpenChange={(open) => {
           if (!open) setPickerCol(null);
         }}
-        title="Adicionar card"
-        description="Escolha um node do workspace para referenciar nesta coluna. O node não é duplicado."
+        title={t("ui.adicionar-card")}
+        description={t("ui.escolha-um-node-do-workspace-para-referen")}
         candidates={candidates}
         onPick={async (id) => {
           if (pickerCol) await addCard(pickerCol, id);
@@ -385,11 +393,9 @@ export function ListContainer({
     await persistItems(next);
     const linked = Boolean(item.nodeId);
     showToast(
-      linked
-        ? "Item removido da lista. O node vinculado permanece no board."
-        : "Item removido da lista.",
+      linked ? t("ui.item-removido-da-lista-o-node-vinculado-") : t("ui.item-removido-da-lista"),
       {
-        actionLabel: "Desfazer",
+        actionLabel: t("ui.desfazer"),
         duration: 7000,
         kind: "undo",
         onAction: async () => {
@@ -400,7 +406,7 @@ export function ListContainer({
             restored.splice(Math.min(index, restored.length), 0, clone(item));
             await updateNode(node.id, { items: restored }, true);
           }
-          showToast("Ação desfeita.");
+          showToast(t("ui.acao-desfeita"));
         },
       },
     );
@@ -421,7 +427,7 @@ export function ListContainer({
     ];
     await persistItems(next);
     setNewItem("");
-    showToast("Item adicionado à lista.");
+    showToast(t("ui.item-adicionado-a-lista"));
   }
 
   async function linkNode(id: string) {
@@ -435,7 +441,7 @@ export function ListContainer({
       },
     ];
     await persistItems(next);
-    showToast(`“${lookup[id]?.title ?? "Node"}” vinculado à lista.`);
+    showToast(t("ui.v0-vinculado-a-lista", { v0: lookup[id]?.title ?? "Node" }));
   }
 
   return (
@@ -445,7 +451,7 @@ export function ListContainer({
       className="polvContainerBody"
       onClick={(e) => {
         const target = e.target as HTMLElement;
-        if (target.closest('button, input, [role="button"]')) e.stopPropagation();
+        if (target.closest(t("ui.button-input-role-button"))) e.stopPropagation();
       }}
       onDoubleClick={(e) => e.stopPropagation()}
     >
@@ -456,7 +462,7 @@ export function ListContainer({
             {t("nodeType.list")}
           </span>
           <span className="polvNodeSub">
-            {done} de {items.length} itens
+            {done} {t("ui.de.089153")} {items.length} {t("ui.itens")}
           </span>
         </div>
         <span className="polvNodeTags">
@@ -468,7 +474,11 @@ export function ListContainer({
         </span>
       </div>
       <div className="polvKanbanTitle">{node.title}</div>
-      <ul className="polvListRows" tabIndex={0} aria-label={`Itens da lista ${node.title}`}>
+      <ul
+        className="polvListRows"
+        tabIndex={0}
+        aria-label={t("ui.itens-da-lista-v0", { v0: node.title })}
+      >
         {items.map((item, index) => {
           const linked = item.nodeId ? lookup[item.nodeId] : null;
           return (
@@ -478,8 +488,8 @@ export function ListContainer({
                 type="button"
                 role="checkbox"
                 aria-checked={item.checked}
-                aria-label={`Marcar item ${item.text || linked?.title || "item"}`}
-                className={`polvCheckbox nodrag ${item.checked ? "checked" : ""}`}
+                aria-label={t("ui.marcar-item-v0", { v0: item.text || linked?.title || "item" })}
+                className={t("ui.polvcheckbox-nodrag-v0", { v0: item.checked ? "checked" : "" })}
                 onClick={() => void toggleItem(index)}
               >
                 {item.checked ? <Icon name="check" size={10} /> : null}
@@ -499,7 +509,9 @@ export function ListContainer({
               <button
                 type="button"
                 className="nodrag kIconBtn"
-                aria-label={`Remover ${item.text || linked?.title || "item"} da lista`}
+                aria-label={t("ui.remover-v0-da-lista", {
+                  v0: item.text || linked?.title || "item",
+                })}
                 onClick={() => void removeItem(item, index)}
               >
                 <Icon name="close" size={11} />
@@ -511,32 +523,32 @@ export function ListContainer({
       <div className="polvListFoot">
         <form className="nodrag listAddForm" onSubmit={(e) => void addFreeItem(e)}>
           <label className="listNewLabel" htmlFor={`list-new-${node.id}`}>
-            Novo item
+            {t("ui.novo-item")}
           </label>
           <div className="listAddRow">
             <input
               id={`list-new-${node.id}`}
               className="input nodrag"
-              placeholder="Adicionar item…"
-              aria-label="Adicionar item à lista"
+              placeholder={t("node.newItemPlaceholder")}
+              aria-label={t("ui.adicionar-item-a-lista")}
               value={newItem}
               onChange={(e) => setNewItem(e.target.value)}
               maxLength={120}
             />
             <button type="submit" className="btn secondary sm nodrag">
-              Item
+              {t("ui.item")}
             </button>
           </div>
         </form>
         <button type="button" className="polvLinkBtn nodrag" onClick={() => setPickerOpen(true)}>
-          Vincular node
+          {t("node.linkNode")}
         </button>
       </div>
       <LinkPickerDialog
         open={pickerOpen}
         onOpenChange={setPickerOpen}
-        title="Vincular node à lista"
-        description="O item guarda um link para um node existente no board."
+        title={t("ui.vincular-node-a-lista")}
+        description={t("ui.o-item-guarda-um-link-para-um-node-exis")}
         candidates={candidates}
         onPick={async (id) => {
           await linkNode(id);

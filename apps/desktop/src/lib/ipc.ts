@@ -1,4 +1,5 @@
 import { invoke as tauriInvoke } from "@tauri-apps/api/core";
+import { t } from "../i18n/ptBR";
 
 export class IpcError extends Error {
   code: string;
@@ -18,13 +19,10 @@ function normalizeError(raw: unknown): IpcError {
         ? obj.message
         : typeof obj.error === "string"
           ? obj.error
-          : "Não foi possível concluir a operação.";
+          : t("error.generic");
     return new IpcError(code, message);
   }
-  return new IpcError(
-    "error",
-    typeof raw === "string" ? raw : "Não foi possível concluir a operação.",
-  );
+  return new IpcError("error", typeof raw === "string" ? raw : t("error.generic"));
 }
 
 function inTauri(): boolean {
@@ -41,14 +39,14 @@ export async function invoke<T>(command: string, args: Record<string, unknown> =
   }
   let response: Response;
   try {
-    response = await fetch(`/__ipc/${command}`, {
+    response = await fetch(t("ui.ipc-v0", { v0: command }), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(args),
     });
   } catch {
     window.dispatchEvent(new CustomEvent("polv:save-error"));
-    throw new IpcError("network", "Não foi possível conectar ao serviço local da Polv.");
+    throw new IpcError("network", t("ui.nao-foi-possivel-conectar-ao-servico-loc"));
   }
   let payload: unknown = null;
   try {

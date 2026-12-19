@@ -38,6 +38,14 @@ test("workspace, focus dialog and 320px have no serious or critical axe violatio
   expect(roomSerious.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);
   await page.keyboard.press("Escape");
 
+  await page.getByRole("button", { name: "Configurações" }).click();
+  const settings = await new AxeBuilder({ page }).analyze();
+  const settingsSerious = settings.violations.filter(
+    (v) => v.impact === "serious" || v.impact === "critical",
+  );
+  expect(settingsSerious.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);
+  await page.getByRole("button", { name: "Voltar ao workspace" }).click();
+
   await page.setViewportSize({ width: 320, height: 640 });
   await page.getByRole("button", { name: "Abrir navegação" }).click();
   await page.getByRole("button", { name: "Organização", exact: true }).click();

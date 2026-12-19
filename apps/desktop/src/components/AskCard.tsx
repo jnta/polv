@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { t } from "../i18n/ptBR";
 import type { FormField, PendingAsk } from "../lib/types";
 import { useWorkspace } from "../store/workspace";
 import styles from "./AskCard.module.css";
@@ -34,12 +35,14 @@ export function AskCard({ sessionId, ask }: { sessionId: string; ask: PendingAsk
       await permissionReply(sessionId, ask.id, decision);
       const latest = useWorkspace.getState().snapshot?.nodes.find((node) => node.id === sessionId);
       if (latest?.expiredAsk === ask.id) {
-        showToast("Pedido expirado; o cartão foi removido.");
+        showToast(t("ui.pedido-expirado-o-cartao-foi-removido"));
       } else {
-        showToast(decision === "once" ? "Permissão concedida uma vez." : "Pedido recusado.");
+        showToast(
+          decision === "once" ? t("ui.permissao-concedida-uma-vez") : t("ui.pedido-recusado"),
+        );
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Não foi possível responder ao pedido.");
+      setError(err instanceof Error ? err.message : t("ui.nao-foi-possivel-responder-ao-pedido"));
     } finally {
       setBusy(false);
     }
@@ -55,7 +58,7 @@ export function AskCard({ sessionId, ask }: { sessionId: string; ask: PendingAsk
       return value === undefined || String(value).trim() === "";
     });
     if (missing) {
-      setError(`Preencha o campo “${missing.title || missing.key}”.`);
+      setError(t("ui.preencha-o-campo-v0", { v0: missing.title || missing.key }));
       return;
     }
     const answer: Record<string, unknown> = {};
@@ -71,7 +74,7 @@ export function AskCard({ sessionId, ask }: { sessionId: string; ask: PendingAsk
       if (field.type === "number" || field.type === "integer") {
         const num = Number(raw);
         if (Number.isNaN(num)) {
-          setError(`Informe um número válido em “${field.title || field.key}”.`);
+          setError(t("ui.informe-um-numero-valido-em-v0", { v0: field.title || field.key }));
           return;
         }
         answer[field.key] = field.type === "integer" ? Math.trunc(num) : num;
@@ -89,12 +92,14 @@ export function AskCard({ sessionId, ask }: { sessionId: string; ask: PendingAsk
       await formReply(sessionId, ask.id, answer);
       const latest = useWorkspace.getState().snapshot?.nodes.find((node) => node.id === sessionId);
       if (latest?.expiredAsk === ask.id) {
-        showToast("Formulário expirado; o cartão foi removido.");
+        showToast(t("ui.formulario-expirado-o-cartao-foi-removid"));
       } else {
-        showToast("Resposta enviada ao agente.");
+        showToast(t("ui.resposta-enviada-ao-agente"));
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Não foi possível responder ao formulário.");
+      setError(
+        err instanceof Error ? err.message : t("ui.nao-foi-possivel-responder-ao-formulario"),
+      );
     } finally {
       setBusy(false);
     }
@@ -107,21 +112,25 @@ export function AskCard({ sessionId, ask }: { sessionId: string; ask: PendingAsk
 
   if (ask.kind === "permission") {
     return (
-      <section className={styles.card} aria-label={`Pedido de permissão: ${ask.action ?? "ação"}`}>
+      <section
+        className={styles.card}
+        aria-label={t("ui.pedido-de-permissao-v0", { v0: ask.action ?? "ação" })}
+      >
         <div className={styles.head}>
           <span className={styles.badge}>
-            <Icon name="shield" size={12} />
-            Precisa de você
+            <Icon name="shield" size={12} /> {t("task.needs")}
           </span>
           <span className={styles.pending} role="status">
-            Aguardando sua resposta
+            {t("ui.aguardando-sua-resposta")}
           </span>
         </div>
-        <div className={styles.title}>Permissão solicitada: {ask.action || "ação"}</div>
+        <div className={styles.title}>
+          {t("ui.permissao-solicitada")} {ask.action || t("ui.acao")}
+        </div>
         <div className={styles.details}>
           {ask.resources?.length ? (
             <div className={styles.row}>
-              <strong>Recursos</strong>
+              <strong>{t("ui.recursos")}</strong>
               <span className={styles.resources}>
                 {ask.resources.map((resource) => (
                   <span className={styles.resource} key={resource}>
@@ -133,7 +142,7 @@ export function AskCard({ sessionId, ask }: { sessionId: string; ask: PendingAsk
           ) : null}
           {ask.message ? (
             <div className={styles.row}>
-              <strong>Descrição</strong>
+              <strong>{t("ui.descricao")}</strong>
               <span>{ask.message}</span>
             </div>
           ) : null}
@@ -151,8 +160,7 @@ export function AskCard({ sessionId, ask }: { sessionId: string; ask: PendingAsk
             disabled={busy}
             onClick={() => void decide("reject")}
           >
-            <Icon name="close" size={13} />
-            Recusar
+            <Icon name="close" size={13} /> {t("ui.recusar")}
           </button>
           <button
             type="button"
@@ -160,8 +168,7 @@ export function AskCard({ sessionId, ask }: { sessionId: string; ask: PendingAsk
             disabled={busy}
             onClick={() => void decide("once")}
           >
-            <Icon name="check" size={13} />
-            Permitir uma vez
+            <Icon name="check" size={13} /> {t("ui.permitir-uma-vez")}
           </button>
         </div>
       </section>
@@ -171,20 +178,19 @@ export function AskCard({ sessionId, ask }: { sessionId: string; ask: PendingAsk
   return (
     <form
       className={styles.card}
-      aria-label={`Formulário: ${ask.title || "Agente"}`}
+      aria-label={t("ui.formulario-v0", { v0: ask.title || "Agente" })}
       onSubmit={(e) => void submitForm(e)}
       noValidate
     >
       <div className={styles.head}>
         <span className={styles.badge}>
-          <Icon name="chat" size={12} />
-          Precisa de você
+          <Icon name="chat" size={12} /> {t("task.needs")}
         </span>
         <span className={styles.pending} role="status">
-          Aguardando sua resposta
+          {t("ui.aguardando-sua-resposta")}
         </span>
       </div>
-      <div className={styles.title}>{ask.title || "Formulário do agente"}</div>
+      <div className={styles.title}>{ask.title || t("ui.formulario-do-agente")}</div>
       <div className={styles.fields}>
         {fields.map((field) => {
           const label = field.title || field.key;
@@ -244,7 +250,7 @@ export function AskCard({ sessionId, ask }: { sessionId: string; ask: PendingAsk
                   value={String(values[field.key] ?? "")}
                   onChange={(event) => updateField(field, event.target.value)}
                 >
-                  <option value="">Selecione…</option>
+                  <option value="">{t("ui.selecione")}</option>
                   {field.options.map((option) => (
                     <option key={option.value} value={option.value}>
                       {option.label}
@@ -287,7 +293,7 @@ export function AskCard({ sessionId, ask }: { sessionId: string; ask: PendingAsk
       <div className={styles.actions}>
         <button type="submit" className="btn primary sm" disabled={busy}>
           <Icon name="check" size={13} />
-          {busy ? "Enviando…" : "Responder"}
+          {busy ? "Enviando…" : t("ui.responder")}
         </button>
       </div>
     </form>

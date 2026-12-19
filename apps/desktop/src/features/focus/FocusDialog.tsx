@@ -26,56 +26,56 @@ const DELETE_COPY: Record<string, { art: string; label: string; noun: string; de
   note: {
     art: "a nota",
     label: "nota",
-    noun: "Nota excluída.",
-    desc: "A nota sai do board e as relações ligadas a ela são removidas. Os demais nodes permanecem.",
+    noun: t("ui.nota-excluida"),
+    desc: t("ui.a-nota-sai-do-board-e-as-relacoes-ligada"),
   },
   document: {
     art: "o documento",
     label: "documento",
-    noun: "Documento excluído.",
-    desc: "O documento sai do board e é desvinculado das tasks. O arquivo original não é apagado do dispositivo.",
+    noun: t("ui.documento-excluido"),
+    desc: t("ui.o-documento-sai-do-board-e-e-desvinculad"),
   },
   context: {
     art: "o contexto",
     label: "contexto",
-    noun: "Contexto excluído.",
-    desc: "O contexto sai do board; os nodes referenciados por ele permanecem no board.",
+    noun: t("ui.contexto-excluido"),
+    desc: t("ui.o-contexto-sai-do-board-os-nodes-referen"),
   },
   session: {
-    art: "a sessão",
-    label: "sessão",
-    noun: "Sessão excluída.",
-    desc: "A sessão sai do board e é desvinculada das tasks. O contexto referenciado permanece no board.",
+    art: t("ui.a-sessao"),
+    label: t("ui.sessao"),
+    noun: t("ui.sessao-excluida"),
+    desc: t("ui.a-sessao-sai-do-board-e-e-desvinculada-d"),
   },
   task: {
     art: "a task",
     label: "task",
-    noun: "Task excluída.",
-    desc: "A task sai do board com critérios e registro de aceite. Documentos, conversas e artefatos vinculados permanecem no board.",
+    noun: t("ui.task-excluida"),
+    desc: t("ui.a-task-sai-do-board-com-criterios-e-regi"),
   },
   approval: {
-    art: "a aprovação",
-    label: "aprovação",
-    noun: "Aprovação excluída.",
-    desc: "A aprovação sai do board com o registro de decisão. O node avaliado permanece no board.",
+    art: t("ui.a-aprovacao"),
+    label: t("ui.aprovacao.da5e65"),
+    noun: t("ui.aprovacao-excluida"),
+    desc: t("ui.a-aprovacao-sai-do-board-com-o-registro-"),
   },
   artifact: {
     art: "o artefato",
     label: "artefato",
-    noun: "Artefato excluído.",
-    desc: "O artefato sai do board e é desvinculado da task. O arquivo original não é apagado do dispositivo.",
+    noun: t("ui.artefato-excluido"),
+    desc: t("ui.o-artefato-sai-do-board-e-e-desvinculado"),
   },
   kanban: {
-    art: "o quadro Kanban",
-    label: "quadro Kanban",
-    noun: "Kanban excluído.",
-    desc: "O quadro Kanban sai do board. Os nodes referenciados continuam no board.",
+    art: t("ui.o-quadro-kanban"),
+    label: t("ui.quadro-kanban"),
+    noun: t("ui.kanban-excluido"),
+    desc: t("ui.o-quadro-kanban-sai-do-board-os-nodes-re"),
   },
   list: {
     art: "a lista",
     label: "lista",
-    noun: "Lista excluída.",
-    desc: "A lista sai do board. Os nodes referenciados continuam no board.",
+    noun: t("ui.lista-excluida"),
+    desc: t("ui.a-lista-sai-do-board-os-nodes-referencia"),
   },
 };
 
@@ -137,13 +137,13 @@ function NoteScreen({ node }: { node: PolvNode }) {
     setTitleError(false);
     if (clean === node.title) return;
     await updateNode(node.id, { title: clean }, true);
-    showToast(`Nota atualizado · versão ${node.version + 1}.`);
+    showToast(t("ui.nota-atualizado-versao-v0", { v0: node.version + 1 }));
   }
 
   async function commitText() {
     if (text === (node.text ?? "")) return;
     await updateNode(node.id, { text }, true);
-    showToast(`Nota atualizado · versão ${node.version + 1}.`);
+    showToast(t("ui.nota-atualizado-versao-v0", { v0: node.version + 1 }));
   }
 
   return (
@@ -152,7 +152,7 @@ function NoteScreen({ node }: { node: PolvNode }) {
         {node.title}
       </h2>
       <label className="srOnly" htmlFor="noteTitle">
-        Título da nota
+        {t("ui.titulo-da-nota")}
       </label>
       <div className={styles.titleField}>
         <textarea
@@ -170,7 +170,7 @@ function NoteScreen({ node }: { node: PolvNode }) {
           }}
           onBlur={() => void commitTitle()}
           onKeyDown={(e) => {
-            if (e.key === "Enter") {
+            if (e.key === t("ui.enter")) {
               e.preventDefault();
               e.currentTarget.blur();
             }
@@ -178,15 +178,16 @@ function NoteScreen({ node }: { node: PolvNode }) {
         />
         {titleError ? (
           <span id="noteTitleErr" className={styles.titleErr} role="alert">
-            O título não pode ficar vazio.
+            {t("ui.o-titulo-nao-pode-ficar-vazio")}
           </span>
         ) : null}
         <span id="noteTitleCount" className={styles.titleCount}>
-          {title.length}/120 caracteres
+          {title.length}
+          {t("ui.120-caracteres")}
         </span>
       </div>
       <label className="srOnly" htmlFor="noteText">
-        Texto da nota
+        {t("ui.texto-da-nota")}
       </label>
       <textarea
         id="noteText"
@@ -200,18 +201,16 @@ function NoteScreen({ node }: { node: PolvNode }) {
         tags={node.tags ?? []}
         onChange={async (next) => {
           await updateNode(node.id, { tags: next }, true);
-          showToast(`Nota atualizado · versão ${node.version + 1}.`);
+          showToast(t("ui.nota-atualizado-versao-v0", { v0: node.version + 1 }));
         }}
       />
       <div className={styles.noteMetaRow}>
         <small className={styles.screenStat}>
-          ≈ {node.tokens} tokens · versão {node.version} · {node.source || "Nota"}
+          ≈ {node.tokens} {t("ui.tokens-versao")} {node.version} ·{" "}
+          {node.source || t("canvas.newNote")}
         </small>
       </div>
-      <p className={styles.screenNote}>
-        As edições são salvas ao sair do campo. Sessões que usaram uma versão anterior mostram o
-        aviso de fonte alterada.
-      </p>
+      <p className={styles.screenNote}>{t("ui.as-edicoes-sao-salvas-ao-sair-do-campo-s")}</p>
     </div>
   );
 }
@@ -223,14 +222,18 @@ function DocumentScreen({ node }: { node: PolvNode }) {
         {node.title}
       </h2>
       <div className={styles.docMeta}>
-        <span>{node.meta || "Documento"}</span>
+        <span>{node.meta || t("nodeType.document")}</span>
         <span>·</span>
-        <span>≈ {node.tokens} tokens</span>
+        <span>
+          ≈ {node.tokens} {t("ui.tokens")}
+        </span>
         <span>·</span>
-        <span>versão {node.version}</span>
+        <span>
+          {t("ui.versao")} {node.version}
+        </span>
       </div>
       {/* biome-ignore lint/a11y/noNoninteractiveTabindex: scrollable document region must be keyboard focusable */}
-      <section className={styles.docBody} tabIndex={0} aria-label="Conteúdo do documento">
+      <section className={styles.docBody} tabIndex={0} aria-label={t("ui.conteudo-do-documento")}>
         <ReactMarkdown
           remarkPlugins={[remarkGfm]}
           components={{
@@ -260,10 +263,10 @@ function ContextScreen({ node }: { node: PolvNode }) {
 
   async function removeRef(id: string, index: number) {
     const next = refs.filter((r) => r !== id);
-    const title = snapshot?.nodes.find((n) => n.id === id)?.title ?? "Node";
+    const title = snapshot?.nodes.find((n) => n.id === id)?.title ?? t("ui.node");
     await updateNode(node.id, { refs: next }, true);
-    showToast(`“${title}” removido do contexto. O node permanece no board.`, {
-      actionLabel: "Desfazer",
+    showToast(t("ui.v0-removido-do-contexto-o-node-permanece", { v0: title }), {
+      actionLabel: t("ui.desfazer"),
       duration: 7000,
       kind: "undo",
       onAction: async () => {
@@ -274,7 +277,7 @@ function ContextScreen({ node }: { node: PolvNode }) {
           restored.splice(Math.min(index, restored.length), 0, id);
           await useWorkspace.getState().updateNode(node.id, { refs: restored }, true);
         }
-        useWorkspace.getState().showToast("Ação desfeita.");
+        useWorkspace.getState().showToast(t("ui.acao-desfeita"));
       },
     });
   }
@@ -286,17 +289,14 @@ function ContextScreen({ node }: { node: PolvNode }) {
           {node.title}
         </h2>
         <span className={styles.screenStat}>
-          {items.length} {items.length === 1 ? "fonte" : "fontes"} · ≈ {tokens} tokens
+          {items.length} {items.length === 1 ? "fonte" : "fontes"} · ≈ {tokens} {t("ui.tokens")}
         </span>
       </div>
-      <p className={styles.screenNote}>
-        Este Context guarda referências, não cópias. Selecione o node no canvas e use “Nova sessão”
-        para levá-lo inteiro, ou remova um item abaixo.
-      </p>
+      <p className={styles.screenNote}>{t("ui.este-context-guarda-referencias-nao-copi")}</p>
       <div className={styles.refList}>
         {items.length === 0 ? (
           <div className={styles.refRow}>
-            <span className={styles.refRowMeta}>Nenhuma fonte neste contexto.</span>
+            <span className={styles.refRowMeta}>{t("ui.nenhuma-fonte-neste-contexto")}</span>
           </div>
         ) : (
           items.map((item, index) => (
@@ -314,7 +314,7 @@ function ContextScreen({ node }: { node: PolvNode }) {
               <button
                 type="button"
                 className="iconBtn"
-                aria-label={`Remover ${item.title} do contexto`}
+                aria-label={t("ui.remover-v0-do-contexto", { v0: item.title })}
                 onClick={() => void removeRef(item.id, index)}
               >
                 <Icon name="close" size={14} />
@@ -325,8 +325,7 @@ function ContextScreen({ node }: { node: PolvNode }) {
       </div>
       <TagRow tags={node.tags ?? []} />
       <p className={styles.screenNote} style={{ display: "flex", alignItems: "center", gap: 6 }}>
-        <Icon name="context" size={14} />
-        Estimativa informativa · o tamanho é aproximado e cada sessão fixa as versões no envio.
+        <Icon name="context" size={14} /> {t("ui.estimativa-informativa-o-tamanho-e-aprox")}
       </p>
     </div>
   );
@@ -345,6 +344,7 @@ function SessionScreen({ node }: { node: PolvNode }) {
   const [busy, setBusy] = useState(false);
   const messages = node.messages ?? [];
   const pendingAsks = node.pendingAsks ?? [];
+  const chatLogLabel = t("ui.historico-da-conversa");
   const contextIds = (node.context ?? []).filter(
     (id) => !(node.excludedContext ?? []).includes(id),
   );
@@ -357,15 +357,15 @@ function SessionScreen({ node }: { node: PolvNode }) {
   async function removeContext(id: string) {
     const next = [...(node.excludedContext ?? []), id];
     await updateNode(node.id, { excludedContext: next }, true);
-    showToast("Item removido do contexto da sessão. O node permanece no board.", {
-      actionLabel: "Desfazer",
+    showToast(t("ui.item-removido-do-contexto-da-sessao-o-no"), {
+      actionLabel: t("ui.desfazer"),
       duration: 7000,
       kind: "undo",
       onAction: async () => {
         await useWorkspace
           .getState()
           .updateNode(node.id, { excludedContext: (next ?? []).filter((x) => x !== id) }, true);
-        useWorkspace.getState().showToast("Ação desfeita.");
+        useWorkspace.getState().showToast(t("ui.acao-desfeita"));
       },
     });
   }
@@ -379,20 +379,20 @@ function SessionScreen({ node }: { node: PolvNode }) {
       if (offline || (typeof navigator !== "undefined" && navigator.onLine === false)) {
         await sessionQueueMessage(node.id, null, text);
         setDraft("");
-        showToast("Você está offline. A mensagem ficou salva para tentar depois.");
+        showToast(t("ui.voce-esta-offline-a-mensagem-ficou-salva"));
       } else {
         await sessionSend({ sessionId: node.id, text });
         const latest = useWorkspace.getState().snapshot?.nodes.find((n) => n.id === node.id);
         if (latest?.error) {
           setDraft(text);
-          showToast("Não foi possível falar com o agente agora.");
+          showToast(t("ui.nao-foi-possivel-falar-com-o-agente-agor"));
         } else {
           setDraft("");
         }
       }
     } catch (err) {
       setDraft(text);
-      showToast(err instanceof Error ? err.message : "Não foi possível enviar a mensagem.");
+      showToast(err instanceof Error ? err.message : t("ui.nao-foi-possivel-enviar-a-mensagem"));
     } finally {
       setBusy(false);
     }
@@ -402,37 +402,37 @@ function SessionScreen({ node }: { node: PolvNode }) {
     try {
       await sessionRetry(node.id, null);
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Não foi possível tentar novamente.");
+      showToast(err instanceof Error ? err.message : t("ui.nao-foi-possivel-tentar-novamente"));
     }
   }
 
   async function cancel() {
     try {
       await sessionCancel(node.id);
-      showToast("Resposta cancelada. As mensagens já enviadas foram preservadas.");
+      showToast(t("ui.resposta-cancelada-as-mensagens-ja-envia"));
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Não foi possível cancelar a resposta.");
+      showToast(err instanceof Error ? err.message : t("ui.nao-foi-possivel-cancelar-a-resposta"));
     }
   }
 
   async function sendUpdate() {
     try {
       await sessionSend({ sessionId: node.id, updateContext: true });
-      showToast("Contexto atualizado; nova sessão do agente iniciada.");
+      showToast(t("ui.contexto-atualizado-nova-sessao-do-agent"));
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Não foi possível atualizar o contexto.");
+      showToast(err instanceof Error ? err.message : t("ui.nao-foi-possivel-atualizar-o-contexto"));
     }
   }
 
   const statusLabel = pendingAsks.length
-    ? "Aguardando sua resposta"
+    ? t("ui.aguardando-sua-resposta")
     : node.typing
-      ? "OpenCode está respondendo…"
+      ? t("ui.opencode-esta-respondendo")
       : node.status === "failed" && node.error
-        ? "Falha na rodada"
+        ? t("ui.falha-na-rodada")
         : node.status === "waiting"
-          ? "Aguardando resposta"
-          : "Ao vivo";
+          ? t("ui.aguardando-resposta")
+          : t("ui.ao-vivo");
 
   return (
     <div className={styles.sessionFocus}>
@@ -450,7 +450,7 @@ function SessionScreen({ node }: { node: PolvNode }) {
           <TagRow tags={node.tags ?? []} />
         </div>
         {/* biome-ignore lint/a11y/noNoninteractiveTabindex: conversation log must be keyboard scrollable */}
-        <div className={styles.chatLog} role="log" aria-label="Histórico da conversa" tabIndex={0}>
+        <div className={styles.chatLog} role="log" aria-label={chatLogLabel} tabIndex={0}>
           {messages.map((m) => (
             <div
               className={`${styles.msgRow} ${m.role === "user" ? styles.user : ""}`}
@@ -464,7 +464,7 @@ function SessionScreen({ node }: { node: PolvNode }) {
               </span>
               <div>
                 <div className={styles.msgMeta}>
-                  {m.role === "user" ? "Você" : node.agent || "Agente"}
+                  {m.role === "user" ? t("ui.voce") : node.agent || t("ui.agente")}
                 </div>
                 <div className={styles.msgBubble}>{m.text}</div>
               </div>
@@ -487,10 +487,9 @@ function SessionScreen({ node }: { node: PolvNode }) {
                   <i />
                   <i />
                 </span>
-                <span>OpenCode está respondendo…</span>
+                <span>{t("ui.opencode-esta-respondendo")}</span>
                 <button type="button" className="btn secondary sm" onClick={() => void cancel()}>
-                  <Icon name="close" size={13} />
-                  Cancelar
+                  <Icon name="close" size={13} /> {t("common.cancel")}
                 </button>
               </div>
               {node.streamText ? (
@@ -499,7 +498,7 @@ function SessionScreen({ node }: { node: PolvNode }) {
                     P
                   </span>
                   <div>
-                    <div className={styles.msgMeta}>{node.agent || "Agente"}</div>
+                    <div className={styles.msgMeta}>{node.agent || t("ui.agente")}</div>
                     <div className={styles.msgBubble} aria-hidden="true">
                       {node.streamText}
                     </div>
@@ -512,22 +511,20 @@ function SessionScreen({ node }: { node: PolvNode }) {
             <div className={styles.agentError} role="alert">
               <Icon name="alert" size={15} />
               <div className={styles.agentErrorText}>
-                <strong>Não foi possível concluir a resposta.</strong>
+                <strong>{t("ui.nao-foi-possivel-concluir-a-resposta")}</strong>
                 <span>{node.error}</span>
               </div>
               <button type="button" className="btn secondary sm" onClick={() => void retry()}>
-                <Icon name="refresh" size={13} />
-                Tentar de novo
+                <Icon name="refresh" size={13} /> {t("common.retry")}
               </button>
             </div>
           ) : null}
           {!node.typing && !node.error && node.cancelled ? (
             <div className={styles.agentNotice} role="status">
               <Icon name="close" size={14} />
-              <span>Resposta cancelada.</span>
+              <span>{t("ui.resposta-cancelada")}</span>
               <button type="button" className="btn ghost sm" onClick={() => void retry()}>
-                <Icon name="refresh" size={13} />
-                Tentar de novo
+                <Icon name="refresh" size={13} /> {t("common.retry")}
               </button>
             </div>
           ) : null}
@@ -535,36 +532,37 @@ function SessionScreen({ node }: { node: PolvNode }) {
         <div className={styles.chatComposer}>
           <form className={styles.composerForm} onSubmit={(e) => void submitMessage(e)}>
             <textarea
-              aria-label="Mensagem para a sessão"
+              aria-label={t("ui.mensagem-para-a-sessao")}
               placeholder={
                 node.typing
-                  ? "Respondendo… cancele para enviar outra mensagem."
-                  : "Pergunte ou peça uma mudança…"
+                  ? t("ui.respondendo-cancele-para-enviar-outra-me")
+                  : t("ui.pergunte-ou-peca-uma-mudanca")
               }
               rows={2}
               value={draft}
               disabled={node.typing}
               onChange={(e) => setDraft(e.target.value)}
             />
-            <button type="submit" aria-label="Enviar mensagem" disabled={busy || node.typing}>
+            <button
+              type="submit"
+              aria-label={t("ui.enviar-mensagem")}
+              disabled={busy || node.typing}
+            >
               <Icon name="send" size={15} />
             </button>
           </form>
         </div>
       </div>
-      <aside className={styles.contextSide} aria-label="Contexto da sessão">
+      <aside className={styles.contextSide} aria-label={t("ui.contexto-da-sessao")}>
         <div className={styles.contextSideHead}>
           <h3>
-            <Icon name="context" size={14} />
-            Contexto da sessão
+            <Icon name="context" size={14} /> {t("ui.contexto-da-sessao")}
           </h3>
           <span className={styles.screenStat}>
-            {items.length} {items.length === 1 ? "fonte" : "fontes"} · ≈ {tokens} tokens
+            {items.length} {items.length === 1 ? "fonte" : "fontes"} · ≈ {tokens} {t("ui.tokens")}
           </span>
         </div>
-        <p className={styles.sideHelp}>
-          O agente lê apenas o que está aqui. O snapshot fixa as versões no envio.
-        </p>
+        <p className={styles.sideHelp}>{t("ui.o-agente-le-apenas-o-que-esta-aqui-o-sna")}</p>
         <div className={styles.refList}>
           {items.map((item) => (
             <div className={styles.refRow} key={item.id}>
@@ -573,7 +571,7 @@ function SessionScreen({ node }: { node: PolvNode }) {
               <button
                 type="button"
                 className="iconBtn"
-                aria-label={`Remover ${item.title} do contexto`}
+                aria-label={t("ui.remover-v0-do-contexto", { v0: item.title })}
                 onClick={() => void removeContext(item.id)}
               >
                 <Icon name="close" size={14} />
@@ -584,26 +582,30 @@ function SessionScreen({ node }: { node: PolvNode }) {
         <div className={styles.snapshotBox}>
           <strong>
             <Icon name="shield" size={13} />
-            {node.snapshot ? `Snapshot ativo · ≈ ${tokens} tokens` : "Snapshot ainda não enviado"}
+            {node.snapshot
+              ? t("ui.snapshot-ativo-v0-tokens", { v0: tokens })
+              : t("ui.snapshot-ainda-nao-enviado")}
           </strong>
           <span>
             {node.snapshot
-              ? `Versões fixadas no último envio: ${Object.keys(node.snapshot).length} ${
-                  Object.keys(node.snapshot).length === 1 ? "item" : "itens"
-                }.`
-              : "O próximo envio fixa as versões atuais dos itens."}
+              ? t("ui.versoes-fixadas-no-ultimo-envio-v0-v1", {
+                  v0: Object.keys(node.snapshot).length,
+                  v1: Object.keys(node.snapshot).length === 1 ? "item" : "itens",
+                })
+              : t("ui.o-proximo-envio-fixa-as-versoes-atuais-d")}
           </span>
         </div>
         {dirty.length ? (
           <div className={styles.dirtyBox}>
             <strong>
-              {dirty.length === 1 ? "1 fonte mudou" : `${dirty.length} fontes mudaram`} desde o
-              último envio
+              {dirty.length === 1
+                ? t("ui.1-fonte-mudou")
+                : t("ui.v0-fontes-mudaram", { v0: dirty.length })}{" "}
+              {t("ui.desde-o-ultimo-envio")}
             </strong>
             <span>{dirty.map((d) => d.title).join(", ")}</span>
             <button type="button" className="btn sm" onClick={() => void sendUpdate()}>
-              <Icon name="refresh" size={13} />
-              Enviar atualização ao agente
+              <Icon name="refresh" size={13} /> {t("ui.enviar-atualizacao-ao-agente")}
             </button>
           </div>
         ) : null}
@@ -618,11 +620,17 @@ function ApprovalScreen({ node }: { node: PolvNode }) {
   const state = node.state ?? "pending";
   const kind = state === "approved" ? "approved" : state === "rejected" ? "rejected" : "review";
   const kicker =
-    state === "approved" ? "Aprovada" : state === "rejected" ? "Recusada" : "Aguardando decisão";
+    state === "approved"
+      ? t("ui.aprovada")
+      : state === "rejected"
+        ? t("ui.recusada")
+        : t("ui.aguardando-decisao");
 
   async function decide(next: "approved" | "rejected") {
     await updateNode(node.id, { state: next, needs: false }, true);
-    showToast(next === "approved" ? "Aprovação registrada." : "Ajustes solicitados à sessão.");
+    showToast(
+      next === "approved" ? t("ui.aprovacao-registrada") : t("ui.ajustes-solicitados-a-sessao"),
+    );
   }
 
   return (
@@ -639,40 +647,39 @@ function ApprovalScreen({ node }: { node: PolvNode }) {
       </h2>
       <p className={styles.approvalDesc}>{node.desc}</p>
       <div className={styles.screenMetaLine}>
-        <span>Solicitado por {node.requester || "—"}</span>
+        <span>
+          {t("ui.solicitado-por")} {node.requester || "—"}
+        </span>
         <span>·</span>
-        <span>≈ {node.tokens} tokens</span>
+        <span>
+          ≈ {node.tokens} {t("ui.tokens")}
+        </span>
       </div>
       <TagRow tags={node.tags ?? []} />
       {state === "pending" ? (
         <div className={styles.approvalActions}>
           <button type="button" className="btn secondary" onClick={() => void decide("rejected")}>
-            <Icon name="close" size={15} />
-            Pedir ajustes
+            <Icon name="close" size={15} /> {t("ui.pedir-ajustes")}
           </button>
           <button type="button" className="btn primary" onClick={() => void decide("approved")}>
-            <Icon name="check" size={15} />
-            Aprovar
+            <Icon name="check" size={15} /> {t("ui.aprovar")}
           </button>
         </div>
       ) : (
         <div className={styles.snapshotBox}>
           <strong>
             {state === "approved"
-              ? "Aprovada · decisão registrada"
-              : "Ajustes solicitados · decisão registrada"}
+              ? t("ui.aprovada-decisao-registrada")
+              : t("ui.ajustes-solicitados-decisao-registrada")}
           </strong>
           <span>
             {state === "approved"
-              ? "A decisão de aprovação foi registrada e está vinculada a este pedido."
-              : "O pedido voltou para a sessão solicitante com ajustes."}
+              ? t("ui.a-decisao-de-aprovacao-foi-registrada-e-")
+              : t("ui.o-pedido-voltou-para-a-sessao-solicitant")}
           </span>
         </div>
       )}
-      <p className={styles.screenNote}>
-        A aprovação registra uma decisão humana: o agente pode solicitar e apresentar evidências,
-        mas não aprovar em seu nome.
-      </p>
+      <p className={styles.screenNote}>{t("ui.a-aprovacao-registra-uma-decisao-humana-")}</p>
     </div>
   );
 }
@@ -701,7 +708,7 @@ function ArtifactScreen({ node }: { node: PolvNode }) {
               fontWeight: 600,
             }}
           >
-            Resumo do pedido
+            {t("ui.resumo-do-pedido")}
           </div>
           <div
             style={{
@@ -711,8 +718,8 @@ function ArtifactScreen({ node }: { node: PolvNode }) {
               color: "var(--lq-text-muted)",
             }}
           >
-            <span>Frete</span>
-            <strong>Antes de pagar</strong>
+            <span>{t("ui.frete")}</span>
+            <strong>{t("ui.antes-de-pagar")}</strong>
           </div>
         </div>
       </div>
@@ -722,15 +729,15 @@ function ArtifactScreen({ node }: { node: PolvNode }) {
         </h2>
         <dl className={styles.artifactFacts}>
           <div>
-            <dt>Arquivo</dt>
-            <dd>{node.meta || "Artefato"}</dd>
+            <dt>{t("ui.arquivo")}</dt>
+            <dd>{node.meta || t("nodeType.artifact")}</dd>
           </div>
           <div>
-            <dt>Contexto</dt>
-            <dd>Produzido na task “Resumo do pedido com frete”.</dd>
+            <dt>{t("nodeType.context")}</dt>
+            <dd>{t("ui.produzido-na-task-resumo-do-pedido-com-f")}</dd>
           </div>
           <div>
-            <dt>Tags</dt>
+            <dt>{t("tags.label")}</dt>
             <dd>
               <TagRow tags={node.tags ?? []} />
             </dd>
@@ -738,8 +745,7 @@ function ArtifactScreen({ node }: { node: PolvNode }) {
         </dl>
         {linked ? (
           <button type="button" className="btn primary" onClick={() => openTarget(linked.id)}>
-            <Icon name="shield" size={15} />
-            Abrir aprovação vinculada
+            <Icon name="shield" size={15} /> {t("ui.abrir-aprovacao-vinculada")}
           </button>
         ) : null}
       </div>
@@ -774,7 +780,12 @@ function ContainerScreen({ node, kind }: { node: PolvNode; kind: "kanban" | "lis
     setError(false);
     if (clean === node.title) return;
     await updateNode(node.id, { title: clean }, true);
-    showToast(`${kind === "kanban" ? "Quadro" : "Lista"} atualizado · versão ${node.version + 1}.`);
+    showToast(
+      t("ui.v0-atualizado-versao-v1", {
+        v0: kind === "kanban" ? "Quadro" : "Lista",
+        v1: node.version + 1,
+      }),
+    );
   }
 
   return (
@@ -785,7 +796,7 @@ function ContainerScreen({ node, kind }: { node: PolvNode; kind: "kanban" | "lis
       <div className={styles.containerHead}>
         <div className={styles.titleField} style={{ flex: 1 }}>
           <label className="srOnly" htmlFor="containerTitle">
-            {kind === "kanban" ? "Título do quadro" : "Título da lista"}
+            {kind === "kanban" ? t("ui.titulo-do-quadro") : t("ui.titulo-da-lista")}
           </label>
           <textarea
             id="containerTitle"
@@ -801,7 +812,7 @@ function ContainerScreen({ node, kind }: { node: PolvNode; kind: "kanban" | "lis
             }}
             onBlur={() => void commitTitle()}
             onKeyDown={(e) => {
-              if (e.key === "Enter") {
+              if (e.key === t("ui.enter")) {
                 e.preventDefault();
                 e.currentTarget.blur();
               }
@@ -809,10 +820,13 @@ function ContainerScreen({ node, kind }: { node: PolvNode; kind: "kanban" | "lis
           />
           {error ? (
             <span className={styles.titleErr} role="alert">
-              O título não pode ficar vazio.
+              {t("ui.o-titulo-nao-pode-ficar-vazio")}
             </span>
           ) : (
-            <span className={styles.titleCount}>{title.length}/120 caracteres</span>
+            <span className={styles.titleCount}>
+              {title.length}
+              {t("ui.120-caracteres")}
+            </span>
           )}
         </div>
         <div className={styles.containerTags}>
@@ -821,7 +835,10 @@ function ContainerScreen({ node, kind }: { node: PolvNode; kind: "kanban" | "lis
             onChange={async (next) => {
               await updateNode(node.id, { tags: next }, true);
               showToast(
-                `${kind === "kanban" ? "Quadro" : "Lista"} atualizado · versão ${node.version + 1}.`,
+                t("ui.v0-atualizado-versao-v1", {
+                  v0: kind === "kanban" ? "Quadro" : "Lista",
+                  v1: node.version + 1,
+                }),
               );
             }}
           />
@@ -851,7 +868,9 @@ export function FocusDialog() {
   function restoreFocus(id: string) {
     requestAnimationFrame(() => {
       const target =
-        document.querySelector<HTMLElement>(`.polvNode[data-node-id="${id}"] .polvExpandBtn`) ??
+        document.querySelector<HTMLElement>(
+          t("ui.polvnode-data-node-id-v0-polvexpandbtn", { v0: id }),
+        ) ??
         document.getElementById("stage") ??
         document.querySelector<HTMLElement>("[data-memory-heading]");
       target?.focus();
@@ -867,7 +886,7 @@ export function FocusDialog() {
       requestAnimationFrame(() => {
         const target =
           document.querySelector<HTMLElement>(
-            `.polvNode[data-node-id="${returnToRoom}"] .polvExpandBtn`,
+            t("ui.polvnode-data-node-id-v0-polvexpandbtn", { v0: returnToRoom }),
           ) ?? document.getElementById("stage");
         target?.focus();
       });
@@ -885,19 +904,19 @@ export function FocusDialog() {
       ? snapshot?.boards
         ? (Object.values(snapshot.boards)
             .flatMap((b) => b.phases ?? [])
-            .find((p) => p.id === node.phase)?.name ?? "Fase")
-        : "Fase"
-      : (snapshot?.boards?.[node.board]?.name ?? "Board");
+            .find((p) => p.id === node.phase)?.name ?? t("ui.fase"))
+        : t("ui.fase")
+      : (snapshot?.boards?.[node.board]?.name ?? t("ui.board.8fc123"));
 
   function requestDelete() {
     if (!node) return;
     const copy = DELETE_COPY[node.type] ?? DELETE_COPY.note;
     openConfirm({
-      title: `Excluir ${copy.art} “${node.title}”?`,
+      title: t("ui.excluir-v0-v1", { v0: copy.art, v1: node.title }),
       desc: copy.desc,
-      detail: "Esta ação não pode ser desfeita.",
-      cancelLabel: `Manter ${copy.label}`,
-      confirmLabel: `Excluir ${copy.label}`,
+      detail: t("settings.reset.irreversible"),
+      cancelLabel: t("ui.manter-v0", { v0: copy.label }),
+      confirmLabel: t("ui.excluir-v0", { v0: copy.label }),
       onConfirm: async () => {
         await deleteNode(node.id);
         setFocusId(null);
@@ -907,7 +926,7 @@ export function FocusDialog() {
     });
   }
 
-  const typeLabel = t(`nodeType.${node.type}` as Parameters<typeof t>[0]);
+  const typeLabel = t(t("ui.nodetype-v0", { v0: node.type }) as Parameters<typeof t>[0]);
 
   return (
     <Dialog.Root open onOpenChange={(open) => (!open ? closeDialog() : undefined)}>
@@ -930,15 +949,18 @@ export function FocusDialog() {
             <div className={styles.headerActions}>
               {roomReturnTaskId ? (
                 <button type="button" className="btn ghost sm" onClick={backToRoom}>
-                  <Icon name="arrowLeft" size={13} />
-                  Voltar à Sala
+                  <Icon name="arrowLeft" size={13} /> {t("ui.voltar-a-sala")}
                 </button>
               ) : null}
               <button type="button" className="btn ghost sm" onClick={requestDelete}>
-                <Icon name="trash" size={13} />
-                Excluir
+                <Icon name="trash" size={13} /> {t("common.delete")}
               </button>
-              <button type="button" className="iconBtn" aria-label="Fechar" onClick={closeDialog}>
+              <button
+                type="button"
+                className="iconBtn"
+                aria-label={t("common.close")}
+                onClick={closeDialog}
+              >
                 <Icon name="close" size={16} />
               </button>
             </div>

@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { t } from "../i18n/ptBR";
 import { invoke } from "../lib/ipc";
 import type {
   Edge,
@@ -205,7 +206,10 @@ export const useWorkspace = create<WorkspaceStore>((set, get) => ({
       const snapshot = await invoke<WorkspaceSnapshot>("workspace_load");
       set({ snapshot, loading: false });
     } catch (err) {
-      set({ loading: false, loadError: err instanceof Error ? err.message : "Falha ao carregar" });
+      set({
+        loading: false,
+        loadError: err instanceof Error ? err.message : t("ui.falha-ao-carregar"),
+      });
     }
   },
 
@@ -234,7 +238,7 @@ export const useWorkspace = create<WorkspaceStore>((set, get) => ({
       filters: { ...DEFAULT_FILTER },
       tool: "select",
     });
-    get().showToast("Backup importado neste dispositivo.");
+    get().showToast(t("ui.backup-importado-neste-dispositivo"));
   },
 
   resetWorkspace: async () => {
@@ -251,7 +255,7 @@ export const useWorkspace = create<WorkspaceStore>((set, get) => ({
       filters: { ...DEFAULT_FILTER },
       tool: "select",
     });
-    get().showToast("Dados locais apagados. O onboarding foi reaberto.");
+    get().showToast(t("ui.dados-locais-apagados-o-onboarding-foi-r"));
   },
 
   updateWorkspaceName: async (name) => {
@@ -274,7 +278,7 @@ export const useWorkspace = create<WorkspaceStore>((set, get) => ({
       filters: { ...DEFAULT_FILTER },
       tool: "select",
     });
-    get().showToast("Workspace de exemplo carregado.");
+    get().showToast(t("toast.exampleLoaded"));
   },
 
   createBoard: async (name, template) => {
@@ -302,7 +306,7 @@ export const useWorkspace = create<WorkspaceStore>((set, get) => ({
       selected: [],
       focusId: null,
     });
-    get().showToast("Board excluído.");
+    get().showToast(t("ui.board-excluido"));
   },
 
   setPreference: async (key, value) => {
@@ -519,7 +523,7 @@ export const useWorkspace = create<WorkspaceStore>((set, get) => ({
   closeNewSession: () => set({ newSessionRequest: null }),
   createSession: async (input) => {
     const snapshot = get().snapshot;
-    if (!snapshot) throw new Error("Workspace indisponível.");
+    if (!snapshot) throw new Error(t("ui.workspace-indisponivel"));
     let width = 900;
     let height = 640;
     if (input.board === "phase" && input.phase) {
@@ -564,8 +568,11 @@ export const useWorkspace = create<WorkspaceStore>((set, get) => ({
     });
     get().showToast(
       input.context.length
-        ? `Sessão criada com ${input.context.length} ${input.context.length === 1 ? "fonte" : "fontes"} de contexto.`
-        : "Nova sessão criada.",
+        ? t("ui.sessao-criada-com-v0-v1-de-contexto", {
+            v0: input.context.length,
+            v1: input.context.length === 1 ? "fonte" : "fontes",
+          })
+        : t("ui.nova-sessao-criada"),
     );
     return res.nodeId;
   },

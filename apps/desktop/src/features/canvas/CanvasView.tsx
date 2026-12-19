@@ -66,11 +66,11 @@ const REL_ARROW: Record<RelationType, boolean> = {
 };
 
 const QUICK_FILTERS: { value: string; label: string }[] = [
-  { value: "all", label: "Tudo" },
-  { value: "needs", label: "Precisa de você" },
-  { value: "blocked", label: "Impedidos" },
-  { value: "progress", label: "Em andamento" },
-  { value: "done", label: "Concluídos" },
+  { value: "all", label: t("ui.tudo") },
+  { value: "needs", label: t("task.needs") },
+  { value: "blocked", label: t("ui.impedidos") },
+  { value: "progress", label: t("ui.em-andamento") },
+  { value: "done", label: t("ui.concluidos") },
 ];
 
 function RadixSelect({
@@ -221,7 +221,7 @@ function BoardCanvasInner() {
     if (!chosen.length) return;
     const scopes = new Set(chosen.map(scopeOfNode));
     if (scopes.size !== 1) {
-      showToast("Selecione nodes do mesmo board ou fase.");
+      showToast(t("ui.selecione-nodes-do-mesmo-board-ou-fase"));
       return;
     }
     const scope = [...scopes][0] ?? null;
@@ -245,7 +245,7 @@ function BoardCanvasInner() {
       step: 1,
       scope,
       contextIds: ids,
-      suggestedTitle: `Sessão · ${base || "Nova exploração"}`,
+      suggestedTitle: t("ui.sessao-v0", { v0: base || t("ui.nova-exploracao") }),
     });
   }, [snapshot.nodes, selected, showToast, openNewSession]);
 
@@ -259,11 +259,14 @@ function BoardCanvasInner() {
         return n.board === "phase" && (board.phases ?? []).some((p) => p.id === n.phase);
       }).length;
       openConfirm({
-        title: `Excluir o board “${board.name}”?`,
-        desc: `O board, ${count} ${count === 1 ? "node" : "nodes"} e as relações deste board saem do workspace.`,
-        detail: "Esta ação não pode ser desfeita.",
-        cancelLabel: "Manter board",
-        confirmLabel: "Excluir board",
+        title: t("ui.excluir-o-board-v0", { v0: board.name }),
+        desc: t("ui.o-board-v0-v1-e-as-relacoes-deste-board-", {
+          v0: count,
+          v1: count === 1 ? "node" : "nodes",
+        }),
+        detail: t("settings.reset.irreversible"),
+        cancelLabel: t("ui.manter-board"),
+        confirmLabel: t("board.delete"),
         onConfirm: () => deleteBoard(boardId),
       });
     },
@@ -281,7 +284,7 @@ function BoardCanvasInner() {
           kind: "task",
           board: "phase",
           phase: pid,
-          title: "Novo entregável",
+          title: t("ui.novo-entregavel"),
           x: 34 + (count % 3) * 356,
           y: 148 + Math.floor(count / 3) * 270,
           w: 330,
@@ -293,14 +296,14 @@ function BoardCanvasInner() {
             state: "plan",
             needs: false,
             impediment: null,
-            goal: "Descreva o resultado esperado em uma frase.",
-            criteria: [{ text: "Definir o primeiro critério de aceite.", checked: false }],
-            tags: ["integração"],
+            goal: t("ui.descreva-o-resultado-esperado-em-uma-fra"),
+            criteria: [{ text: t("ui.definir-o-primeiro-criterio-de-aceite"), checked: false }],
+            tags: [t("ui.integracao")],
             tokens: 250,
           },
           false,
         );
-        showToast(`Entregável adicionado em ${phase?.name ?? "fase"}.`);
+        showToast(t("ui.entregavel-adicionado-em-v0", { v0: phase?.name ?? "fase" }));
       } catch (err) {
         showToast(err instanceof Error ? err.message : t("error.generic"));
       }
@@ -312,7 +315,7 @@ function BoardCanvasInner() {
     async (nodeId: string, phaseId: string) => {
       try {
         await moveDeliverable(nodeId, phaseId);
-        showToast("Entregável movido de fase.");
+        showToast(t("ui.entregavel-movido-de-fase"));
       } catch (err) {
         showToast(err instanceof Error ? err.message : t("error.generic"));
       }
@@ -619,9 +622,9 @@ function BoardCanvasInner() {
       setBusy(true);
       try {
         const defaults: Record<string, { title: string; w: number; h: number }> = {
-          note: { title: "Nova nota", w: 240, h: 180 },
-          list: { title: "Nova lista", w: 340, h: 360 },
-          kanban: { title: "Novo quadro Kanban", w: 560, h: 380 },
+          note: { title: t("ui.nova-nota"), w: 240, h: 180 },
+          list: { title: t("ui.nova-lista"), w: 340, h: 360 },
+          kanban: { title: t("ui.novo-quadro-kanban"), w: 560, h: 380 },
         };
         const def = defaults[kind];
         let x: number;
@@ -721,7 +724,9 @@ function BoardCanvasInner() {
     if (!pendingFocusNode) return;
     const id = pendingFocusNode;
     const timer = window.setTimeout(() => {
-      const el = document.querySelector<HTMLElement>(`[data-node-id="${CSS.escape(id)}"]`);
+      const el = document.querySelector<HTMLElement>(
+        t("ui.data-node-id-v0", { v0: CSS.escape(id) }),
+      );
       if (el) {
         el.focus({ preventScroll: true });
         setPendingFocusNode(null);
@@ -735,7 +740,7 @@ function BoardCanvasInner() {
       const target = e.target as HTMLElement | null;
       if (
         target &&
-        (target.closest("input, textarea, select, [contenteditable='true']") ||
+        (target.closest(t("ui.input-textarea-select-contenteditable-tr")) ||
           target.getAttribute("role") === "textbox")
       ) {
         return;
@@ -751,7 +756,7 @@ function BoardCanvasInner() {
         void zoomOut({ duration: 0 });
       } else if (e.key === "0") {
         void zoomTo(1, { duration: 0 });
-      } else if (e.key === "Escape") {
+      } else if (e.key === t("ui.escape")) {
         clearSelection();
       }
     }
@@ -760,7 +765,7 @@ function BoardCanvasInner() {
   }, [setTool, zoomIn, zoomOut, zoomTo, clearSelection]);
 
   const emptyBoard = activeBoard && activeBoard.layout !== "roadmap" && baseScopeNodes.length === 0;
-  const filterActive = filterLabel(filters) !== "Tudo";
+  const filterActive = filterLabel(filters) !== t("ui.tudo");
   const hasBoards = boards.length > 0;
   const availableTags = useMemo(() => {
     const tags = new Set<string>();
@@ -780,7 +785,10 @@ function BoardCanvasInner() {
   return (
     <main id="stage" tabIndex={-1} className={styles.canvasShell}>
       <div className={styles.filterBar}>
-        <fieldset className={`${styles.filterChips} groupReset`} aria-label="Filtros rápidos">
+        <fieldset
+          className={t("ui.v0-groupreset", { v0: styles.filterChips })}
+          aria-label={t("ui.filtros-rapidos")}
+        >
           {QUICK_FILTERS.map((qf) => {
             const count =
               qf.value === "all"
@@ -801,11 +809,11 @@ function BoardCanvasInner() {
           })}
         </fieldset>
         <RadixSelect
-          label="Filtrar por tag"
+          label={t("ui.filtrar-por-tag")}
           value={filters.tag ?? "all"}
           onChange={(v) => setFilter({ tag: v === "all" ? null : v })}
           options={[
-            { value: "all", label: "Todas as tags" },
+            { value: "all", label: t("ui.todas-as-tags") },
             ...availableTags
               .sort((a, b) => {
                 const ca = baseScopeNodes.filter((n) => (n.tags ?? []).includes(a)).length;
@@ -816,11 +824,11 @@ function BoardCanvasInner() {
           ]}
         />
         <RadixSelect
-          label="Filtrar por tipo de node"
+          label={t("ui.filtrar-por-tipo-de-node")}
           value={filters.type}
           onChange={(v) => setFilter({ type: v })}
           options={[
-            { value: "all", label: "Todos os tipos" },
+            { value: "all", label: t("ui.todos-os-tipos") },
             ...typeOptions.map((type) => ({ value: type, label: NODE_LABEL[type] })),
           ]}
         />
@@ -869,7 +877,7 @@ function BoardCanvasInner() {
 
         {emptyBoard ? (
           <div className={styles.emptyBoardOverlay}>
-            <div className="emptyState" style={{ margin: "0 auto", padding: 18 }}>
+            <div className="emptyState" style={{ margin: t("ui.0-auto"), padding: 18 }}>
               <span className="emptyIcon">
                 <Icon name="note" size={22} />
               </span>
@@ -889,7 +897,7 @@ function BoardCanvasInner() {
         ) : null}
 
         {selected.length > 0 ? (
-          <div className={styles.selectionBar} role="toolbar" aria-label="Seleção">
+          <div className={styles.selectionBar} role="toolbar" aria-label={t("ui.selecao")}>
             <span className={styles.selectionCount}>
               {t("selection.count", { count: selected.length })}
             </span>
@@ -934,7 +942,10 @@ function BoardCanvasInner() {
           />
         ) : null}
 
-        <fieldset className={`${styles.legendBar} groupReset`} aria-label={t("canvas.legend")}>
+        <fieldset
+          className={t("ui.v0-groupreset", { v0: styles.legendBar })}
+          aria-label={t("canvas.legend")}
+        >
           {RELATION_FILTER_ORDER.map((rel) => {
             const pressed = relationFilter.includes(rel);
             return (
@@ -949,7 +960,7 @@ function BoardCanvasInner() {
                 {rel === "context"
                   ? "contexto"
                   : rel === "reference"
-                    ? "referência"
+                    ? t("ui.referencia")
                     : rel === "depends"
                       ? "depende de"
                       : rel === "produces"
@@ -960,7 +971,7 @@ function BoardCanvasInner() {
           })}
         </fieldset>
 
-        <div className={styles.toolDock} role="toolbar" aria-label="Ferramentas do canvas">
+        <div className={styles.toolDock} role="toolbar" aria-label={t("ui.ferramentas-do-canvas")}>
           <button
             type="button"
             className={styles.toolBtn}
@@ -1017,7 +1028,10 @@ function BoardCanvasInner() {
           </DropdownMenu.Root>
         </div>
 
-        <fieldset className={`${styles.zoomDock} groupReset`} aria-label="Zoom">
+        <fieldset
+          className={t("ui.v0-groupreset", { v0: styles.zoomDock })}
+          aria-label={t("ui.zoom")}
+        >
           <button
             type="button"
             className={styles.toolBtn}

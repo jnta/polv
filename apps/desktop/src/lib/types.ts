@@ -1,3 +1,4 @@
+import { t } from "../i18n/ptBR";
 export type NodeType =
   | "note"
   | "document"
@@ -193,15 +194,15 @@ export interface WorkspaceSnapshot {
 }
 
 export const NODE_LABEL: Record<NodeType, string> = {
-  note: "Nota",
-  document: "Documento",
-  context: "Contexto",
-  session: "Sessão de agente",
-  task: "Task",
-  approval: "Aprovação",
-  artifact: "Artefato",
-  kanban: "Kanban",
-  list: "Lista",
+  note: t("canvas.newNote"),
+  document: t("nodeType.document"),
+  context: t("nodeType.context"),
+  session: t("nodeType.session"),
+  task: t("nodeType.task"),
+  approval: t("nodeType.approval"),
+  artifact: t("nodeType.artifact"),
+  kanban: t("onboarding.template.kanban"),
+  list: t("canvas.newList"),
 };
 
 export const NODE_ICON: Record<NodeType, string> = {
@@ -218,7 +219,7 @@ export const NODE_ICON: Record<NodeType, string> = {
 
 export const REL_LABEL: Record<RelationType, string> = {
   context: "contexto",
-  reference: "referência",
+  reference: t("ui.referencia"),
   depends: "depende de",
   produces: "produz",
   evaluates: "avalia",
@@ -234,15 +235,15 @@ export const REL_ORDER: RelationType[] = [
 ];
 
 export const TASK_STATE_LABEL: Record<string, string> = {
-  plan: "Em planejamento",
-  run: "Em execução",
-  review: "Em revisão",
-  done: "Concluída",
+  plan: t("status.plan"),
+  run: t("status.run"),
+  review: t("status.review"),
+  done: t("status.done"),
 };
 
 export const SESSION_STATUS_LABEL: Record<string, string> = {
-  active: "Ao vivo",
-  waiting: "Aguardando resposta",
-  failed: "Falha na rodada",
-  closed: "Encerrada",
+  active: t("ui.ao-vivo"),
+  waiting: t("ui.aguardando-resposta"),
+  failed: t("ui.falha-na-rodada"),
+  closed: t("ui.encerrada"),
 };

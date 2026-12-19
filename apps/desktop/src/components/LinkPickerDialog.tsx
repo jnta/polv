@@ -73,8 +73,8 @@ export function LinkPickerDialog({
               id="linkPickerSearch"
               className="input"
               type="search"
-              placeholder="Buscar node…"
-              aria-label="Buscar node para vincular"
+              placeholder={t("ui.buscar-node")}
+              aria-label={t("ui.buscar-node-para-vincular")}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
             />
@@ -90,7 +90,7 @@ export function LinkPickerDialog({
           >
             {filtered.length === 0 ? (
               <p className="fieldHint" style={{ padding: 12 }}>
-                Todos os nodes disponíveis já estão vinculados.
+                {t("ui.todos-os-nodes-disponiveis-ja-estao-vinc")}
               </p>
             ) : (
               filtered.map((n) => (

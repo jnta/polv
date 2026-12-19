@@ -1,3 +1,4 @@
+import { t } from "../../i18n/ptBR";
 export interface UsageWindow {
   percent: number;
   limited: boolean;
@@ -127,13 +128,13 @@ export function formatShortDay(ms: number): string {
 }
 
 export function formatFullDate(ms: number | null): string {
-  if (ms === null) return "data não informada";
+  if (ms === null) return t("ui.data-nao-informada");
   const date = new Date(ms);
   return `${date.getDate()} ${MONTHS[date.getMonth()]} ${date.getFullYear()}`;
 }
 
 export function formatDateRange(from: number | null, to: number | null): string {
-  if (from === null || to === null) return "período não informado";
+  if (from === null || to === null) return t("ui.periodo-nao-informado");
   const a = new Date(from);
   const b = new Date(to);
   if (a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth()) {
@@ -149,10 +150,14 @@ export function formatDateRange(from: number | null, to: number | null): string 
 export function formatCompactNumber(value: number): string {
   if (!Number.isFinite(value)) return "0";
   if (Math.abs(value) >= 1_000_000) {
-    return `${(value / 1_000_000).toLocaleString("pt-BR", { maximumFractionDigits: 2 })} mi`;
+    return t("ui.v0-mi", {
+      v0: (value / 1_000_000).toLocaleString("pt-BR", { maximumFractionDigits: 2 }),
+    });
   }
   if (Math.abs(value) >= 1_000) {
-    return `${(value / 1_000).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} mil`;
+    return t("ui.v0-mil", {
+      v0: (value / 1_000).toLocaleString("pt-BR", { maximumFractionDigits: 1 }),
+    });
   }
   return value.toLocaleString("pt-BR");
 }
@@ -223,24 +228,24 @@ export function parseUsage(usage: unknown, nowMs: number): UsageSummary | null {
   const monthlyPercent = monthly ? monthly.percent : null;
 
   let verdictKind: UsageSummary["verdictKind"] = "unknown";
-  let verdictLabel = "Consumo do ciclo";
+  let verdictLabel = t("ui.consumo-do-ciclo");
   if (monthly) {
     if (monthly.limited) {
       verdictKind = "limited";
-      verdictLabel = "Limite mensal atingido";
+      verdictLabel = t("ui.limite-mensal-atingido");
     } else if (monthly.percent > idealPercent) {
       verdictKind = "above";
-      verdictLabel = "Acima do limite projetado";
+      verdictLabel = t("ui.acima-do-limite-projetado");
     } else {
       verdictKind = "within";
-      verdictLabel = "Dentro do limite projetado";
+      verdictLabel = t("ui.dentro-do-limite-projetado");
     }
   }
 
   let consequence = "";
   const renewalLabel = formatFullDate(renewal);
   if (monthly?.limited) {
-    consequence = `O limite mensal foi atingido; a renovação ocorre em ${renewalLabel}.`;
+    consequence = t("ui.o-limite-mensal-foi-atingido-a-renovacao", { v0: renewalLabel });
   } else if (monthly && monthly.percent > idealPercent) {
     const elapsedDays = Math.max(0.25, elapsedFraction * ((window.end - window.start) / DAY));
     const dailyRate = monthly.percent / elapsedDays;
@@ -249,27 +254,29 @@ export function parseUsage(usage: unknown, nowMs: number): UsageSummary | null {
       const exhaustedAt = nowMs + daysToExhaust * DAY;
       if (renewal !== null && exhaustedAt < renewal - DAY) {
         const daysBefore = Math.max(1, Math.round((renewal - exhaustedAt) / DAY));
-        consequence = `No ritmo atual, os tokens acabam em ${formatShortDay(exhaustedAt)}, ${daysBefore} ${
-          daysBefore === 1 ? "dia" : "dias"
-        } antes de renovar.`;
+        consequence = t("ui.no-ritmo-atual-os-tokens-acabam-em-v0-v1", {
+          v0: formatShortDay(exhaustedAt),
+          v1: daysBefore,
+          v2: daysBefore === 1 ? "dia" : "dias",
+        });
       } else {
-        consequence = `No ritmo atual, os tokens duram até a renovação em ${renewalLabel}.`;
+        consequence = t("ui.no-ritmo-atual-os-tokens-duram-ate-a-ren", { v0: renewalLabel });
       }
     } else {
-      consequence = `No ritmo atual, os tokens duram até a renovação em ${renewalLabel}.`;
+      consequence = t("ui.no-ritmo-atual-os-tokens-duram-ate-a-ren", { v0: renewalLabel });
     }
   } else if (monthly) {
-    consequence = `No ritmo atual, os tokens duram até a renovação em ${renewalLabel}.`;
+    consequence = t("ui.no-ritmo-atual-os-tokens-duram-ate-a-ren", { v0: renewalLabel });
   } else if (renewal !== null) {
-    consequence = `Acompanhe o orçamento até a renovação em ${renewalLabel}.`;
+    consequence = t("ui.acompanhe-o-orcamento-ate-a-renovacao-em", { v0: renewalLabel });
   } else {
-    consequence = "A API não informou datas de renovação para este ciclo.";
+    consequence = t("ui.a-api-nao-informou-datas-de-renovacao-pa");
   }
 
   const windows: UsageSummary["windows"] = [];
-  if (rolling) windows.push({ key: "rolling", label: "Janela móvel", window: rolling });
-  if (weekly) windows.push({ key: "weekly", label: "Semanal", window: weekly });
-  if (monthly) windows.push({ key: "monthly", label: "Mensal", window: monthly });
+  if (rolling) windows.push({ key: "rolling", label: t("ui.janela-movel"), window: rolling });
+  if (weekly) windows.push({ key: "weekly", label: t("ui.semanal"), window: weekly });
+  if (monthly) windows.push({ key: "monthly", label: t("ui.mensal"), window: monthly });
 
   return {
     windows,

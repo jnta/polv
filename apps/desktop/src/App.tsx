@@ -37,7 +37,7 @@ export default function App() {
       const target = event.target as HTMLElement | null;
       const typing = Boolean(
         target &&
-          (target.closest("input, textarea, select, [contenteditable='true']") ||
+          (target.closest(t("ui.input-textarea-select-contenteditable-tr")) ||
             target.getAttribute("role") === "textbox"),
       );
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
@@ -65,7 +65,7 @@ export default function App() {
     if (typeof navigator !== "undefined" && navigator.onLine === false) setOffline(true);
     const onOffline = () => setOffline(true);
     const onOnline = () => setOffline(false);
-    const onSaveError = () => setLocalError("Falha ao salvar");
+    const onSaveError = () => setLocalError(t("ui.falha-ao-salvar"));
     window.addEventListener("offline", onOffline);
     window.addEventListener("online", onOnline);
     window.addEventListener("polv:save-error", onSaveError);

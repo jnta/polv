@@ -27,8 +27,8 @@ export function FormErrorSummary({
   if (errors.length === 0) return null;
 
   return (
-    <div className="formErrorSummary" role="alert" aria-labelledby={`${id}Title`}>
-      <p id={`${id}Title`} ref={headingRef} tabIndex={-1}>
+    <div className="formErrorSummary" role="alert" aria-labelledby={t("ui.v0-title", { v0: id })}>
+      <p id={t("ui.v0-title", { v0: id })} ref={headingRef} tabIndex={-1}>
         {title}
       </p>
       <ul>

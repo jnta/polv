@@ -13,11 +13,11 @@ export function Onboarding() {
   const loadExample = useWorkspace((s) => s.loadExample);
 
   const [editingName, setEditingName] = useState(false);
-  const [nameDraft, setNameDraft] = useState(snapshot?.workspaceName ?? "Workspace local");
+  const [nameDraft, setNameDraft] = useState(snapshot?.workspaceName ?? t("ui.workspace-local"));
   const [dialogOpen, setDialogOpen] = useState(false);
   const nameInputRef = useRef<HTMLInputElement>(null);
   const primaryRef = useRef<HTMLButtonElement>(null);
-  const workspaceName = snapshot?.workspaceName ?? "Workspace local";
+  const workspaceName = snapshot?.workspaceName ?? t("ui.workspace-local");
 
   useEffect(() => {
     primaryRef.current?.focus();
@@ -38,7 +38,7 @@ export function Onboarding() {
     const next = nameDraft.trim();
     setEditingName(false);
     if (!next) {
-      setNameDraft("Workspace local");
+      setNameDraft(t("ui.workspace-local"));
       await updateWorkspaceName("");
       return;
     }
@@ -72,10 +72,10 @@ export function Onboarding() {
               onChange={(e) => setNameDraft(e.target.value)}
               onBlur={() => void commitName()}
               onKeyDown={(e) => {
-                if (e.key === "Enter") {
+                if (e.key === t("ui.enter")) {
                   e.preventDefault();
                   void commitName();
-                } else if (e.key === "Escape") {
+                } else if (e.key === t("ui.escape")) {
                   e.preventDefault();
                   setNameDraft(workspaceName);
                   setEditingName(false);
@@ -125,31 +125,31 @@ export function Onboarding() {
         <div className={`${styles.card} ${styles.cardNote}`}>
           <div className={styles.cardKicker}>
             <Icon name="note" size={14} />
-            <span>Nota</span>
+            <span>{t("canvas.newNote")}</span>
           </div>
-          <div className={`${styles.cardTitle} ${styles.serifTitle}`}>Pesquisa de checkout</div>
-          <div className={styles.cardMeta}>
-            “Só descobri o valor do frete depois de preencher tudo.”
+          <div className={`${styles.cardTitle} ${styles.serifTitle}`}>
+            {t("ui.pesquisa-de-checkout")}
           </div>
+          <div className={styles.cardMeta}>{t("ui.so-descobri-o-valor-do-frete-depois-de-p")}</div>
         </div>
         <div className={`${styles.card} ${styles.cardContext}`}>
           <div className={styles.cardKicker}>
             <Icon name="context" size={14} />
-            <span>Contexto</span>
+            <span>{t("nodeType.context")}</span>
           </div>
-          <div className={styles.cardTitle}>Redesenho do checkout</div>
-          <div className={styles.cardMeta}>2 fontes · ≈ 960 tokens</div>
+          <div className={styles.cardTitle}>{t("ui.redesenho-do-checkout")}</div>
+          <div className={styles.cardMeta}>{t("ui.2-fontes-960-tokens")}</div>
         </div>
         <div className={`${styles.card} ${styles.cardTask}`}>
           <div className={styles.cardKicker}>
             <Icon name="checkSquare" size={14} />
-            <span>Task</span>
+            <span>{t("nodeType.task")}</span>
           </div>
-          <div className={styles.cardTitle}>Checkout em uma etapa</div>
+          <div className={styles.cardTitle}>{t("ui.checkout-em-uma-etapa")}</div>
           <div className={styles.cardBar}>
             <div className={styles.cardBarFill} />
           </div>
-          <div className={styles.cardMeta}>Em execução · Precisa de você</div>
+          <div className={styles.cardMeta}>{t("ui.em-execucao-precisa-de-voce")}</div>
         </div>
       </aside>
 

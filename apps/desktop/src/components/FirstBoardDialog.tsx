@@ -29,14 +29,14 @@ export function FirstBoardDialog({
 }) {
   const createBoard = useWorkspace((s) => s.createBoard);
   const showToast = useWorkspace((s) => s.showToast);
-  const [boardName, setBoardName] = useState("Meu primeiro board");
+  const [boardName, setBoardName] = useState(t("ui.meu-primeiro-board"));
   const [template, setTemplate] = useState<string>("blank");
   const [nameError, setNameError] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const nameInputRef = useRef<HTMLInputElement>(null);
 
   function reset() {
-    setBoardName("Meu primeiro board");
+    setBoardName(t("ui.meu-primeiro-board"));
     setTemplate("blank");
     setNameError(false);
   }

@@ -38,7 +38,7 @@ export function TextPromptDialog({
     e.preventDefault();
     const clean = value.trim();
     if (!clean) {
-      setError("Informe um nome para continuar.");
+      setError(t("ui.informe-um-nome-para-continuar"));
       inputRef.current?.focus();
       return;
     }

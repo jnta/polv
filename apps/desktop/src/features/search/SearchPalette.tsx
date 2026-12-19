@@ -2,6 +2,7 @@ import * as Dialog from "@radix-ui/react-dialog";
 import * as Select from "@radix-ui/react-select";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "../../components/Icon";
+import { t } from "../../i18n/ptBR";
 import { invoke } from "../../lib/ipc";
 import { NODE_ICON, NODE_LABEL, type NodeType, type PolvNode } from "../../lib/types";
 import { useWorkspace } from "../../store/workspace";
@@ -100,7 +101,7 @@ export function SearchPalette() {
         })
         .catch((err: unknown) => {
           if (cancelled) return;
-          setError(err instanceof Error ? err.message : "Falha na busca local.");
+          setError(err instanceof Error ? err.message : t("ui.falha-na-busca-local"));
           setLoading(false);
         });
     }, 60);
@@ -120,7 +121,8 @@ export function SearchPalette() {
   }, [results.length]);
 
   const boardOptions = useMemo(
-    () => (snapshot ? boardFilterOptions(snapshot) : [{ value: "all", label: "Todos os boards" }]),
+    () =>
+      snapshot ? boardFilterOptions(snapshot) : [{ value: "all", label: t("ui.todos-os-boards") }],
     [snapshot],
   );
   const typeOptions = useMemo(() => {
@@ -128,7 +130,7 @@ export function SearchPalette() {
     for (const node of snapshot?.nodes ?? []) present.add(node.type);
     const ordered = Object.keys(NODE_LABEL).filter((t) => present.has(t as NodeType));
     return [
-      { value: "all", label: "Todos os tipos" },
+      { value: "all", label: t("ui.todos-os-tipos") },
       ...ordered.map((t) => ({ value: t, label: NODE_LABEL[t as NodeType] })),
     ];
   }, [snapshot]);
@@ -165,14 +167,14 @@ export function SearchPalette() {
     } else if (event.key === "ArrowUp") {
       event.preventDefault();
       if (results.length) setSelectedIndex((i) => Math.max(i - 1, 0));
-    } else if (event.key === "Enter") {
+    } else if (event.key === t("ui.enter")) {
       event.preventDefault();
       const chosen = results[selectedIndex];
       if (chosen) openNode(chosen);
-    } else if (event.key === "Home") {
+    } else if (event.key === t("ui.home")) {
       event.preventDefault();
       setSelectedIndex(0);
-    } else if (event.key === "End") {
+    } else if (event.key === t("ui.end")) {
       event.preventDefault();
       setSelectedIndex(Math.max(results.length - 1, 0));
     }
@@ -199,13 +201,18 @@ export function SearchPalette() {
           <div className={styles.head}>
             <div>
               <Dialog.Title id="searchTitle" asChild>
-                <h2>Buscar nodes</h2>
+                <h2>{t("shell.search")}</h2>
               </Dialog.Title>
               <Dialog.Description id="searchDesc">
-                Busca local em título, texto e tags. Filtre por tipo ou board.
+                {t("ui.busca-local-em-titulo-texto-e-tags-filtr")}
               </Dialog.Description>
             </div>
-            <button type="button" className="iconBtn" aria-label="Fechar" onClick={closeSearch}>
+            <button
+              type="button"
+              className="iconBtn"
+              aria-label={t("common.close")}
+              onClick={closeSearch}
+            >
               <Icon name="close" size={17} />
             </button>
           </div>
@@ -220,8 +227,8 @@ export function SearchPalette() {
               aria-haspopup="listbox"
               aria-controls="searchResults"
               aria-activedescendant={activeId}
-              aria-label="Buscar nodes"
-              placeholder="Buscar por título, texto ou tag…"
+              aria-label={t("shell.search")}
+              placeholder={t("ui.buscar-por-titulo-texto-ou-tag")}
               autoComplete="off"
               value={query}
               onChange={(event) => {
@@ -232,7 +239,7 @@ export function SearchPalette() {
             />
             <div className={styles.filters}>
               <FilterSelect
-                label="Filtrar busca por tipo"
+                label={t("ui.filtrar-busca-por-tipo")}
                 value={typeFilter}
                 onChange={(value) => {
                   setTypeFilter(value);
@@ -241,7 +248,7 @@ export function SearchPalette() {
                 options={typeOptions}
               />
               <FilterSelect
-                label="Filtrar busca por board"
+                label={t("ui.filtrar-busca-por-board")}
                 value={boardFilter}
                 onChange={(value) => {
                   setBoardFilter(value);
@@ -253,14 +260,14 @@ export function SearchPalette() {
                 {loading
                   ? "Buscando…"
                   : error
-                    ? "Erro na busca"
+                    ? t("ui.erro-na-busca")
                     : `${results.length} ${results.length === 1 ? "node" : "nodes"}`}
               </span>
             </div>
 
             {query.trim() === "" && recents.length > 0 ? (
               <div className={styles.recents}>
-                <span className={styles.recentsLabel}>Buscas recentes</span>
+                <span className={styles.recentsLabel}>{t("ui.buscas-recentes")}</span>
                 {recents.map((recent) => (
                   <button
                     key={recent}
@@ -285,7 +292,7 @@ export function SearchPalette() {
                     inputRef.current?.focus();
                   }}
                 >
-                  Limpar
+                  {t("common.clear")}
                 </button>
               </div>
             ) : null}
@@ -294,15 +301,15 @@ export function SearchPalette() {
               id="searchResults"
               className={styles.results}
               role="listbox"
-              aria-label="Resultados da busca"
+              aria-label={t("ui.resultados-da-busca")}
               aria-busy={loading}
               tabIndex={-1}
             >
               {loading ? (
                 <>
                   <div className={styles.status} role="status">
-                    <span className={styles.spinner} aria-hidden="true" />
-                    Buscando em títulos, textos e tags…
+                    <span className={styles.spinner} aria-hidden="true" />{" "}
+                    {t("ui.buscando-em-titulos-textos-e-tags")}
                   </div>
                   {[0, 1, 2].map((i) => (
                     <div className={styles.skeletonRow} key={i} aria-hidden="true">
@@ -318,8 +325,8 @@ export function SearchPalette() {
                 <div className={styles.error} role="alert">
                   <Icon name="alert" size={15} />
                   <div className={styles.errorText}>
-                    <strong>Não foi possível buscar agora.</strong>
-                    <span>O índice local não respondeu. Seus dados continuam no dispositivo.</span>
+                    <strong>{t("ui.nao-foi-possivel-buscar-agora")}</strong>
+                    <span>{t("ui.o-indice-local-nao-respondeu-seus-dados-")}</span>
                   </div>
                   <div className={styles.errorActions}>
                     <button
@@ -327,12 +334,11 @@ export function SearchPalette() {
                       className="btn secondary sm"
                       onClick={() => setRetryKey((k) => k + 1)}
                     >
-                      <Icon name="refresh" size={13} />
-                      Tentar de novo
+                      <Icon name="refresh" size={13} /> {t("common.retry")}
                     </button>
                     {filtersOn ? (
                       <button type="button" className="btn ghost sm" onClick={clearFilters}>
-                        Limpar filtros
+                        {t("ui.limpar-filtros")}
                       </button>
                     ) : null}
                   </div>
@@ -342,24 +348,30 @@ export function SearchPalette() {
                   <span className={styles.status}>
                     <Icon name="search" size={18} />
                   </span>
-                  <strong>Nenhum node no workspace</strong>
-                  <p>Crie um board e adicione uma nota para começar a buscar.</p>
+                  <strong>{t("ui.nenhum-node-no-workspace")}</strong>
+                  <p>{t("ui.crie-um-board-e-adicione-uma-nota-para-c")}</p>
                 </div>
               ) : results.length === 0 ? (
                 <div className={styles.empty}>
                   <span className={styles.status}>
                     <Icon name="search" size={18} />
                   </span>
-                  <strong>Nenhum node encontrado</strong>
+                  <strong>{t("ui.nenhum-node-encontrado")}</strong>
                   <p>
                     {query.trim()
-                      ? `Nada corresponde a “${query.trim()}”${typeFilter !== "all" || boardFilter !== "all" ? " com os filtros atuais" : ""}. Tente outro termo ou verifique a grafia.`
-                      : "Nenhum node corresponde aos filtros atuais."}
+                      ? t("ui.nada-corresponde-a-v0-v1-tente-outro-ter", {
+                          v0: query.trim(),
+                          v1:
+                            typeFilter !== "all" || boardFilter !== "all"
+                              ? " com os filtros atuais"
+                              : "",
+                        })
+                      : t("ui.nenhum-node-corresponde-aos-filtros-atua")}
                   </p>
                   <div className={styles.emptyActions}>
                     {filtersOn ? (
                       <button type="button" className="btn secondary sm" onClick={clearFilters}>
-                        Limpar filtros
+                        {t("ui.limpar-filtros")}
                       </button>
                     ) : null}
                   </div>
@@ -402,17 +414,17 @@ export function SearchPalette() {
             <div className={styles.hints} aria-hidden="true">
               <span>
                 <kbd>↑</kbd>
-                <kbd>↓</kbd> navegar
+                <kbd>↓</kbd> {t("ui.navegar")}
               </span>
               <span>
-                <kbd>Enter</kbd> abrir
+                <kbd>{t("ui.enter")}</kbd> {t("ui.abrir")}
               </span>
               <span>
-                <kbd>Esc</kbd> fechar
+                <kbd>{t("ui.esc")}</kbd> {t("ui.fechar")}
               </span>
               <span>
-                <kbd>Ctrl</kbd>
-                <kbd>K</kbd> abrir a busca
+                <kbd>{t("ui.ctrl")}</kbd>
+                <kbd>K</kbd> {t("ui.abrir-a-busca")}
               </span>
             </div>
           </div>

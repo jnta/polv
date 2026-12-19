@@ -1,3 +1,4 @@
+import { t } from "../../i18n/ptBR";
 export interface DocSection {
   h: string;
   p: string;
@@ -16,12 +17,12 @@ export function parseDocSections(body: string): DocSection[] {
     }
     if (!line.trim()) continue;
     if (!current) {
-      current = { h: "Conteúdo", p: "" };
+      current = { h: t("ui.conteudo"), p: "" };
       sections.push(current);
     }
     current.p += `${current.p ? "\n" : ""}${line}`;
   }
-  return sections.length ? sections : [{ h: "Conteúdo", p: "" }];
+  return sections.length ? sections : [{ h: t("ui.conteudo"), p: "" }];
 }
 
 export function docFirstParagraph(body: string, fallback: string): string {
@@ -37,5 +38,5 @@ export function docSectionsOf(node: {
 }): DocSection[] {
   if (node.body) return parseDocSections(node.body);
   if (node.sections?.length) return node.sections;
-  return [{ h: "Resumo", p: node.excerpt ?? "" }];
+  return [{ h: t("ui.resumo"), p: node.excerpt ?? "" }];
 }

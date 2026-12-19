@@ -1,6 +1,7 @@
 import * as Select from "@radix-ui/react-select";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "../../components/Icon";
+import { t } from "../../i18n/ptBR";
 import { NODE_ICON, type PolvNode, type WorkspaceSnapshot } from "../../lib/types";
 import { useWorkspace } from "../../store/workspace";
 import { boardFilterOptions, boardLabel, normalizeSearch, scopeOfNode } from "../search/search";
@@ -104,7 +105,8 @@ export function MemoryPage() {
   }, []);
 
   const boardOptions = useMemo(
-    () => (snapshot ? boardFilterOptions(snapshot) : [{ value: "all", label: "Todos os boards" }]),
+    () =>
+      snapshot ? boardFilterOptions(snapshot) : [{ value: "all", label: t("ui.todos-os-boards") }],
     [snapshot],
   );
 
@@ -137,48 +139,60 @@ export function MemoryPage() {
   const metaForContext = (node: PolvNode) => {
     const items = activeContextItems(node, snapshot);
     const tokens = items.reduce((sum, n) => sum + (n.tokens || 0), 0);
-    return `${items.length} ${items.length === 1 ? "fonte" : "fontes"} · ≈ ${tokens} tokens · v${node.version} · ${boardLabel(node, snapshot)}`;
+    return t("ui.v0-v1-v2-tokens-v-v3-v4", {
+      v0: items.length,
+      v1: items.length === 1 ? "fonte" : "fontes",
+      v2: tokens,
+      v3: node.version,
+      v4: boardLabel(node, snapshot),
+    });
   };
 
   const metaForSession = (node: PolvNode) => {
     const items = activeContextItems(node, snapshot);
     const tokens = items.reduce((sum, n) => sum + (n.tokens || 0), 0);
-    return `${items.length} ${items.length === 1 ? "fonte" : "fontes"} · ≈ ${tokens} tokens`;
+    return t("ui.v0-v1-v2-tokens", {
+      v0: items.length,
+      v1: items.length === 1 ? "fonte" : "fontes",
+      v2: tokens,
+    });
   };
 
   return (
-    <main className={styles.page} aria-label="Memória de contextos">
+    <main className={styles.page} aria-label={t("shell.memory")}>
       <div className={styles.inner}>
         <header className={styles.head}>
           <div>
             <h1 ref={headingRef} tabIndex={-1} data-memory-heading>
-              Memória
+              {t("ui.memoria")}
             </h1>
-            <p>
-              Contextos reutilizáveis, sessões e snapshots deste workspace. Tudo é local e continua
-              disponível offline.
-            </p>
+            <p>{t("ui.contextos-reutilizaveis-sessoes-e-snapsh")}</p>
           </div>
           <div className={styles.stats}>
             <span>
               {contexts.length} {contexts.length === 1 ? "contexto" : "contextos"}
             </span>
             <span>
-              {sessions.length} {sessions.length === 1 ? "sessão" : "sessões"}
+              {sessions.length} {sessions.length === 1 ? t("ui.sessao") : t("ui.sessoes")}
             </span>
-            <span>{snapshotCount} com snapshot</span>
+            <span>
+              {snapshotCount} {t("ui.com-snapshot")}
+            </span>
           </div>
         </header>
 
-        <fieldset className={`${styles.filters} groupReset`} aria-label="Filtros da memória">
+        <fieldset
+          className={t("ui.v0-groupreset", { v0: styles.filters })}
+          aria-label={t("ui.filtros-da-memoria")}
+        >
           <div className={styles.searchWrap}>
             <Icon name="search" size={16} />
             <input
               ref={searchRef}
               className={styles.search}
               type="search"
-              placeholder="Filtrar por título, tag ou fonte…"
-              aria-label="Filtrar contextos e sessões"
+              placeholder={t("ui.filtrar-por-titulo-tag-ou-fonte")}
+              aria-label={t("ui.filtrar-contextos-e-sessoes")}
               autoComplete="off"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
@@ -186,7 +200,7 @@ export function MemoryPage() {
           </div>
           <div className={styles.boardWrap}>
             <BoardSelect
-              label="Filtrar memória por board"
+              label={t("ui.filtrar-memoria-por-board")}
               value={board}
               onChange={setBoard}
               options={boardOptions}
@@ -197,8 +211,8 @@ export function MemoryPage() {
               type="checkbox"
               checked={onlySnapshot}
               onChange={(event) => setOnlySnapshot(event.target.checked)}
-            />
-            Só sessões com snapshot
+            />{" "}
+            {t("ui.so-sessoes-com-snapshot")}
           </label>
           <button
             type="button"
@@ -206,7 +220,7 @@ export function MemoryPage() {
             disabled={!filtersOn}
             onClick={clearFilters}
           >
-            Limpar filtros
+            {t("ui.limpar-filtros")}
           </button>
         </fieldset>
 
@@ -215,15 +229,11 @@ export function MemoryPage() {
             <span className={styles.emptyIcon}>
               <Icon name="book" size={22} />
             </span>
-            <h2>Sua memória começa com o primeiro contexto</h2>
-            <p>
-              Crie um Contexto a partir de nodes selecionados no canvas ou abra uma sessão de
-              agente. Contextos e sessões aparecem aqui para reutilizar.
-            </p>
+            <h2>{t("ui.sua-memoria-comeca-com-o-primeiro-contex")}</h2>
+            <p>{t("ui.crie-um-contexto-a-partir-de-nodes-selec")}</p>
             <div className={styles.emptyActions}>
               <button type="button" className="btn primary" onClick={() => setView("global")}>
-                <Icon name="layers" size={15} />
-                Ir para o canvas
+                <Icon name="layers" size={15} /> {t("shell.skipToCanvas")}
               </button>
             </div>
           </div>
@@ -234,23 +244,22 @@ export function MemoryPage() {
             </span>
             <h2>
               {onlySnapshot && query.trim() === "" && board === "all"
-                ? "Nenhuma sessão com snapshot ainda"
-                : "Nenhum resultado com estes filtros"}
+                ? t("ui.nenhuma-sessao-com-snapshot-ainda")
+                : t("ui.nenhum-resultado-com-estes-filtros")}
             </h2>
             <p>
               {onlySnapshot && query.trim() === "" && board === "all"
-                ? "Envie uma mensagem em uma sessão para fixar o primeiro snapshot."
-                : "Ajuste a busca ou o board para encontrar contextos e sessões reutilizáveis."}
+                ? t("ui.envie-uma-mensagem-em-uma-sessao-para-fi")
+                : t("ui.ajuste-a-busca-ou-o-board-para-encontrar")}
             </p>
             <div className={styles.emptyActions}>
               {filtersOn ? (
                 <button type="button" className="btn secondary" onClick={clearFilters}>
-                  Limpar filtros
+                  {t("ui.limpar-filtros")}
                 </button>
               ) : null}
               <button type="button" className="btn primary" onClick={() => setView("global")}>
-                <Icon name="layers" size={15} />
-                Ir para o canvas
+                <Icon name="layers" size={15} /> {t("shell.skipToCanvas")}
               </button>
             </div>
           </div>
@@ -259,7 +268,7 @@ export function MemoryPage() {
             {!onlySnapshot && visibleContexts.length > 0 ? (
               <section className={styles.section} aria-labelledby="memCtxTitle">
                 <div className={styles.sectionHead}>
-                  <h2 id="memCtxTitle">Contextos reutilizáveis</h2>
+                  <h2 id="memCtxTitle">{t("ui.contextos-reutilizaveis")}</h2>
                   <span>
                     {visibleContexts.length}{" "}
                     {visibleContexts.length === 1 ? "contexto" : "contextos"}
@@ -289,8 +298,7 @@ export function MemoryPage() {
                         className="btn secondary"
                         onClick={() => openNode(node)}
                       >
-                        <Icon name="arrowUpRight" size={14} />
-                        Abrir contexto
+                        <Icon name="arrowUpRight" size={14} /> {t("ui.abrir-contexto")}
                       </button>
                       <button
                         type="button"
@@ -303,12 +311,13 @@ export function MemoryPage() {
                             step: 2,
                             scope: scopeOfNode(node),
                             contextIds: refs,
-                            suggestedTitle: `Sessão · ${node.title.replace(/^Contexto · /, "")}`,
+                            suggestedTitle: t("ui.sessao-v0", {
+                              v0: node.title.replace(/^Contexto · /, ""),
+                            }),
                           });
                         }}
                       >
-                        <Icon name="sparkle" size={14} />
-                        Nova sessão com contexto
+                        <Icon name="sparkle" size={14} /> {t("ui.nova-sessao-com-contexto")}
                       </button>
                     </div>
                   </div>
@@ -319,9 +328,10 @@ export function MemoryPage() {
             {visibleSessions.length > 0 ? (
               <section className={styles.section} aria-labelledby="memSessTitle">
                 <div className={styles.sectionHead}>
-                  <h2 id="memSessTitle">Sessões e snapshots</h2>
+                  <h2 id="memSessTitle">{t("ui.sessoes-e-snapshots")}</h2>
                   <span>
-                    {visibleSessions.length} {visibleSessions.length === 1 ? "sessão" : "sessões"}
+                    {visibleSessions.length}{" "}
+                    {visibleSessions.length === 1 ? t("ui.sessao") : t("ui.sessoes")}
                   </span>
                 </div>
                 {visibleSessions.map((node) => (
@@ -332,13 +342,14 @@ export function MemoryPage() {
                     <div className={styles.txt}>
                       <strong>{node.title}</strong>
                       <span className={styles.meta}>
-                        {node.agent || "Agente"} · {metaForSession(node)} ·{" "}
+                        {node.agent || t("ui.agente")} · {metaForSession(node)} ·{" "}
                         {node.snapshot ? (
                           <span className={styles.snapOn}>
-                            Snapshot ativo ({Object.keys(node.snapshot).length})
+                            {t("ui.snapshot-ativo")}
+                            {Object.keys(node.snapshot).length})
                           </span>
                         ) : (
-                          "Sem snapshot"
+                          t("ui.sem-snapshot")
                         )}{" "}
                         · v{node.version} · {boardLabel(node, snapshot)}
                       </span>
@@ -358,8 +369,7 @@ export function MemoryPage() {
                         className="btn secondary"
                         onClick={() => openNode(node)}
                       >
-                        <Icon name="arrowUpRight" size={14} />
-                        Abrir sessão
+                        <Icon name="arrowUpRight" size={14} /> {t("ui.abrir-sessao")}
                       </button>
                     </div>
                   </div>

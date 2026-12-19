@@ -3,6 +3,7 @@ import * as Select from "@radix-ui/react-select";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { type FormErrorItem, FormErrorSummary } from "../../components/FormErrorSummary";
 import { Icon } from "../../components/Icon";
+import { t } from "../../i18n/ptBR";
 import { invoke } from "../../lib/ipc";
 import {
   NODE_ICON,
@@ -15,11 +16,11 @@ import { useWorkspace } from "../../store/workspace";
 import { scopeOfNode } from "../search/search";
 import styles from "./NewSessionWizard.module.css";
 
-const STEP_NAMES = ["Destino", "Contexto", "Agente e nome"];
+const STEP_NAMES = [t("ui.destino"), t("nodeType.context"), t("ui.agente-e-nome")];
 const STEP_INTROS = [
-  "Escolha onde a sessão nasce no workspace.",
-  "Decida o que o agente pode ler nesta sessão.",
-  "Escolha o runtime local e dê um nome à sessão.",
+  t("ui.escolha-onde-a-sessao-nasce-no-workspace"),
+  t("ui.decida-o-que-o-agente-pode-ler-nesta-ses"),
+  t("ui.escolha-o-runtime-local-e-de-um-nome-a-s"),
 ];
 
 interface DestinationOption {
@@ -34,7 +35,7 @@ function destinationOptions(snapshot: WorkspaceSnapshot): DestinationOption[] {
   for (const board of boards) {
     if (board.layout !== "roadmap") options.push({ value: board.id, label: board.name });
     for (const phase of board.phases ?? []) {
-      phases.push({ value: phase.id, label: `Roadmap · ${phase.name}` });
+      phases.push({ value: phase.id, label: t("ui.roadmap-v0", { v0: phase.name }) });
     }
   }
   return [...options, ...phases];
@@ -88,7 +89,7 @@ export function NewSessionWizard() {
   const [step, setStep] = useState(1);
   const [scope, setScope] = useState<string | null>(null);
   const [context, setContext] = useState<string[]>([]);
-  const [title, setTitle] = useState("Sessão · Nova exploração");
+  const [title, setTitle] = useState(t("ui.sessao-nova-exploracao"));
   const [runtime, setRuntime] = useState("opencode:default");
   const [runtimeInfo, setRuntimeInfo] = useState<RuntimeInfo | null>(null);
   const [runtimeLoading, setRuntimeLoading] = useState(false);
@@ -107,7 +108,7 @@ export function NewSessionWizard() {
     setStep(request.step);
     setScope(request.scope);
     setContext(request.contextIds);
-    setTitle(request.suggestedTitle ?? "Sessão · Nova exploração");
+    setTitle(request.suggestedTitle ?? t("ui.sessao-nova-exploracao"));
     setRuntime("opencode:default");
     setTitleError(false);
     setError(null);
@@ -127,7 +128,9 @@ export function NewSessionWizard() {
       if (info.opencodeAvailable) setError(null);
     } catch (err) {
       setRuntimeInfo(null);
-      setError(err instanceof Error ? err.message : "Não foi possível verificar o OpenCode local.");
+      setError(
+        err instanceof Error ? err.message : t("ui.nao-foi-possivel-verificar-o-opencode-lo"),
+      );
     } finally {
       setRuntimeLoading(false);
       if (focusCreate) {
@@ -169,7 +172,7 @@ export function NewSessionWizard() {
     : [];
 
   const addOptions: DestinationOption[] = [
-    { value: "__add__", label: "Adicionar node ao contexto…" },
+    { value: "__add__", label: t("ui.adicionar-node-ao-contexto") },
     ...candidates.map((n) => ({
       value: n.id,
       label: `${NODE_LABEL[n.type] ?? n.type} · ${n.title}`,
@@ -214,15 +217,13 @@ export function NewSessionWizard() {
       return;
     }
     if (!scope) {
-      setError("Crie um board antes de abrir uma sessão.");
+      setError(t("ui.crie-um-board-antes-de-abrir-uma-sessao"));
       return;
     }
     const runtimeOption = runtimeInfo?.options.find((o) => o.id === runtime);
     if (!runtimeOption?.available) {
       const label = runtimeOption?.agent ?? "OpenCode";
-      setError(
-        `O runtime ${label} não foi encontrado neste dispositivo. Abra ou reconecte o runtime e tente de novo.`,
-      );
+      setError(t("ui.o-runtime-v0-nao-foi-encontrado-neste-di", { v0: label }));
       return;
     }
     setTitleError(false);
@@ -242,7 +243,7 @@ export function NewSessionWizard() {
         modelVariant: runtimeOption.variant,
       });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Não foi possível iniciar a sessão.");
+      setError(err instanceof Error ? err.message : t("ui.nao-foi-possivel-iniciar-a-sessao"));
       setSubmitting(false);
     }
   }
@@ -251,8 +252,8 @@ export function NewSessionWizard() {
     ? [
         {
           fieldId: "nsTitle",
-          label: "Nome da sessão",
-          message: "Dê um nome à sessão.",
+          label: t("ui.nome-da-sessao"),
+          message: t("ui.de-um-nome-a-sessao"),
         },
       ]
     : [];
@@ -281,14 +282,20 @@ export function NewSessionWizard() {
               </span>
               <div>
                 <Dialog.Title id="newSessionTitle" asChild>
-                  <h2>Nova sessão</h2>
+                  <h2>{t("shell.newSession")}</h2>
                 </Dialog.Title>
                 <Dialog.Description id="newSessionDesc">
-                  Passo {step} de 3 · {STEP_NAMES[step - 1]}. {STEP_INTROS[step - 1]}
+                  {t("ui.passo")} {step} {t("ui.de-3")} {STEP_NAMES[step - 1]}.{" "}
+                  {STEP_INTROS[step - 1]}
                 </Dialog.Description>
               </div>
             </div>
-            <button type="button" className="iconBtn" aria-label="Fechar" onClick={closeNewSession}>
+            <button
+              type="button"
+              className="iconBtn"
+              aria-label={t("common.close")}
+              onClick={closeNewSession}
+            >
               <Icon name="close" size={17} />
             </button>
           </div>
@@ -316,9 +323,9 @@ export function NewSessionWizard() {
                 {step === 1 ? (
                   <>
                     <div className={styles.field}>
-                      <span>Board ou fase de destino</span>
+                      <span>{t("ui.board-ou-fase-de-destino")}</span>
                       <WizardSelect
-                        label="Board ou fase de destino"
+                        label={t("ui.board-ou-fase-de-destino")}
                         value={scope ?? ""}
                         onChange={(value) => {
                           setScope(value);
@@ -334,9 +341,7 @@ export function NewSessionWizard() {
                       />
                     </div>
                     <p className={styles.hint}>
-                      A sessão nasce neste board, no centro da viewport. Se já houver um node ali,
-                      ela procura o espaço livre mais próximo sem sobrepor. Fases do roadmap viram
-                      sub-canvas.
+                      {t("ui.a-sessao-nasce-neste-board-no-centro-da-")}
                     </p>
                   </>
                 ) : null}
@@ -345,8 +350,8 @@ export function NewSessionWizard() {
                   <>
                     <div className={styles.ctxHead}>
                       <span>
-                        <strong>{items.length}</strong> {items.length === 1 ? "fonte" : "fontes"} no
-                        contexto · ≈ {tokens} tokens
+                        <strong>{items.length}</strong> {items.length === 1 ? "fonte" : "fontes"}{" "}
+                        {t("ui.no-contexto")} {tokens} {t("ui.tokens")}
                       </span>
                     </div>
                     {items.length ? (
@@ -359,14 +364,15 @@ export function NewSessionWizard() {
                             <span className={styles.chipTxt}>
                               <strong>{node.title}</strong>
                               <small>
-                                {NODE_LABEL[node.type]} · ≈ {node.tokens} tokens · v{node.version}
+                                {NODE_LABEL[node.type]} · ≈ {node.tokens} {t("ui.tokens-v")}
+                                {node.version}
                               </small>
                             </span>
                             <button
                               type="button"
                               className={styles.chipRemove}
                               data-step-focus={items[0]?.id === node.id ? "" : undefined}
-                              aria-label={`Remover ${node.title} do contexto`}
+                              aria-label={t("ui.remover-v0-do-contexto", { v0: node.title })}
                               onClick={() => removeContext(node.id)}
                             >
                               <Icon name="close" size={13} />
@@ -376,15 +382,14 @@ export function NewSessionWizard() {
                       </div>
                     ) : (
                       <p className={styles.emptyCtx}>
-                        Sem contexto por enquanto. Você pode adicionar nodes abaixo ou criar a
-                        sessão e trazer contexto depois.
+                        {t("ui.sem-contexto-por-enquanto-voce-pode-adic")}
                       </p>
                     )}
                     {candidates.length ? (
                       <div className={styles.field}>
-                        <span>Adicionar contexto</span>
+                        <span>{t("ui.adicionar-contexto")}</span>
                         <WizardSelect
-                          label="Adicionar node ao contexto"
+                          label={t("ui.adicionar-node-ao-contexto-picker")}
                           value={addValue}
                           onChange={(value) => {
                             setAddValue(value);
@@ -395,13 +400,11 @@ export function NewSessionWizard() {
                       </div>
                     ) : (
                       <p className={styles.hint}>
-                        Nenhum outro node neste destino ainda. Crie a sessão e adicione contexto
-                        depois.
+                        {t("ui.nenhum-outro-node-neste-destino-ainda-cr")}
                       </p>
                     )}
                     <p className={styles.hint}>
-                      O agente lê apenas o que está aqui. Ao criar, as versões atuais são fixadas em
-                      um snapshot inicial — itens fora da bandeja nunca entram no contexto.
+                      {t("ui.o-agente-le-apenas-o-que-esta-aqui-ao-cr")}
                     </p>
                   </>
                 ) : null}
@@ -409,18 +412,18 @@ export function NewSessionWizard() {
                 {step === 3 ? (
                   <>
                     <div className={styles.field}>
-                      <span>Agente e modelo</span>
+                      <span>{t("ui.agente-e-modelo")}</span>
                       {runtimeLoading ? (
                         <p className={styles.runtimeNote} role="status">
-                          <span className={styles.spinner} aria-hidden="true" />
-                          Consultando o OpenCode local…
+                          <span className={styles.spinner} aria-hidden="true" />{" "}
+                          {t("ui.consultando-o-opencode-local")}
                         </p>
                       ) : runtimeInfo ? (
                         <>
                           <div
                             className={styles.runtimeList}
                             role="radiogroup"
-                            aria-label="Agente e modelo"
+                            aria-label={t("ui.agente-e-modelo")}
                           >
                             {runtimeInfo.options.map((option) => (
                               <label
@@ -443,30 +446,30 @@ export function NewSessionWizard() {
                                   {option.agent} · {option.model}
                                 </span>
                                 <span className={styles.runtimeMeta}>
-                                  {option.available ? "disponível" : "não encontrado"}
+                                  {option.available ? t("ui.disponivel") : t("ui.nao-encontrado")}
                                 </span>
                               </label>
                             ))}
                           </div>
                           {runtimeInfo.opencodeAvailable ? (
                             <p className={styles.runtimeNote} role="status">
-                              <Icon name="check" size={14} />
-                              OpenCode {runtimeInfo.opencodeVersion ?? ""} disponível neste
-                              dispositivo.
+                              <Icon name="check" size={14} /> {t("ui.opencode")}{" "}
+                              {runtimeInfo.opencodeVersion ?? ""}{" "}
+                              {t("ui.disponivel-neste-dispositivo")}
                             </p>
                           ) : (
                             <div className={styles.runtimeNote} role="status">
                               <Icon name="alert" size={14} />
                               <span>
-                                {runtimeInfo.detail ?? "OpenCode não encontrado neste dispositivo."}
+                                {runtimeInfo.detail ??
+                                  t("ui.opencode-nao-encontrado-neste-dispositiv")}
                               </span>
                               <button
                                 type="button"
                                 className="btn secondary sm"
                                 onClick={() => void loadRuntimes(true)}
                               >
-                                <Icon name="refresh" size={13} />
-                                Verificar novamente
+                                <Icon name="refresh" size={13} /> {t("ui.verificar-novamente")}
                               </button>
                             </div>
                           )}
@@ -474,21 +477,20 @@ export function NewSessionWizard() {
                       ) : (
                         <div className={styles.runtimeNote} role="status">
                           <Icon name="alert" size={14} />
-                          <span>OpenCode não encontrado neste dispositivo.</span>
+                          <span>{t("ui.opencode-nao-encontrado-neste-dispositiv")}</span>
                           <button
                             type="button"
                             className="btn secondary sm"
                             onClick={() => void loadRuntimes(true)}
                           >
-                            <Icon name="refresh" size={13} />
-                            Verificar novamente
+                            <Icon name="refresh" size={13} /> {t("ui.verificar-novamente")}
                           </button>
                         </div>
                       )}
                     </div>
                     <FormErrorSummary id="newSessionErrorSummary" errors={errors} />
                     <label className={styles.field} htmlFor="nsTitle">
-                      <span>Nome da sessão</span>
+                      <span>{t("ui.nome-da-sessao")}</span>
                       <input
                         ref={titleRef}
                         id="nsTitle"
@@ -507,23 +509,23 @@ export function NewSessionWizard() {
                       />
                       {titleError ? (
                         <span className={styles.titleErr} id="nsTitleErr">
-                          Dê um nome à sessão.
+                          {t("ui.de-um-nome-a-sessao")}
                         </span>
                       ) : null}
                     </label>
                     <p className={styles.snapshot}>
                       <Icon name="shield" size={15} />
                       <span>
-                        Snapshot inicial: {items.length} {items.length === 1 ? "fonte" : "fontes"} ·
-                        ≈ {tokens} tokens fixados nas versões atuais. O agente não lê nada fora
-                        deste contexto.
+                        {t("ui.snapshot-inicial")} {items.length}{" "}
+                        {items.length === 1 ? "fonte" : "fontes"} · ≈ {tokens}{" "}
+                        {t("ui.tokens-fixados-nas-versoes-atuais-o-agen")}
                       </span>
                     </p>
                     {error ? (
                       <div className={styles.error} role="alert">
                         <Icon name="alert" size={15} />
                         <div className={styles.errorText}>
-                          <strong>Não foi possível iniciar a sessão.</strong>
+                          <strong>{t("ui.nao-foi-possivel-iniciar-a-sessao")}</strong>
                           <span>{error}</span>
                         </div>
                         <div className={styles.errorActions}>
@@ -535,8 +537,7 @@ export function NewSessionWizard() {
                               void loadRuntimes(true);
                             }}
                           >
-                            <Icon name="refresh" size={13} />
-                            Tentar de novo
+                            <Icon name="refresh" size={13} /> {t("common.retry")}
                           </button>
                         </div>
                       </div>
@@ -556,12 +557,11 @@ export function NewSessionWizard() {
                       setStep((s) => Math.max(1, s - 1));
                     }}
                   >
-                    <Icon name="arrowLeft" size={14} />
-                    Voltar
+                    <Icon name="arrowLeft" size={14} /> {t("common.back")}
                   </button>
                 ) : (
                   <button type="button" className="btn secondary" onClick={closeNewSession}>
-                    Cancelar
+                    {t("common.cancel")}
                   </button>
                 )}
                 <button
@@ -571,11 +571,11 @@ export function NewSessionWizard() {
                   disabled={submitting || (step === 3 && runtimeLoading)}
                 >
                   {step < 3 ? (
-                    "Continuar"
+                    t("ui.continuar")
                   ) : (
                     <>
                       <Icon name="sparkle" size={14} />
-                      {submitting ? "Criando…" : "Criar sessão"}
+                      {submitting ? "Criando…" : t("ui.criar-sessao")}
                     </>
                   )}
                 </button>

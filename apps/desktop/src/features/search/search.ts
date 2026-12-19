@@ -1,3 +1,4 @@
+import { t } from "../../i18n/ptBR";
 import { type Board, NODE_LABEL, type PolvNode, type WorkspaceSnapshot } from "../../lib/types";
 
 export const SEARCH_RECENTS_KEY = "polv.searchRecent";
@@ -23,9 +24,9 @@ export function phaseName(snapshot: WorkspaceSnapshot, phaseId: string): string 
 
 export function boardLabel(node: PolvNode, snapshot: WorkspaceSnapshot): string {
   if (node.board === "phase" && node.phase) {
-    return `Roadmap · ${phaseName(snapshot, node.phase) ?? node.phase}`;
+    return t("ui.roadmap-v0", { v0: phaseName(snapshot, node.phase) ?? node.phase });
   }
-  return snapshot.boards[node.board]?.name ?? "Workspace";
+  return snapshot.boards[node.board]?.name ?? t("ui.workspace");
 }
 
 export function matchesSearchFilters(node: PolvNode, type: string, board: string): boolean {
@@ -126,7 +127,8 @@ export function filterSearchResults(
 
 export function resultMeta(node: PolvNode, snapshot: WorkspaceSnapshot): string {
   const label = NODE_LABEL[node.type] ?? node.type;
-  const snapshotMark = node.type === "session" && node.snapshot ? " · snapshot ativo" : "";
+  const snapshotMark =
+    node.type === "session" && node.snapshot ? t("ui.snapshot-ativo.9fabcb") : "";
   return `${label} · ${boardLabel(node, snapshot)}${snapshotMark}`;
 }
 
@@ -137,12 +139,12 @@ export interface BoardFilterOption {
 
 export function boardFilterOptions(snapshot: WorkspaceSnapshot): BoardFilterOption[] {
   const boards = Object.values(snapshot.boards).sort((a, b) => a.y - b.y || a.x - b.x);
-  const options: BoardFilterOption[] = [{ value: "all", label: "Todos os boards" }];
+  const options: BoardFilterOption[] = [{ value: "all", label: t("ui.todos-os-boards") }];
   const phaseOptions: BoardFilterOption[] = [];
   for (const board of boards) {
     options.push({ value: board.id, label: board.name });
     for (const phase of board.phases ?? []) {
-      phaseOptions.push({ value: phase.id, label: `Roadmap · ${phase.name}` });
+      phaseOptions.push({ value: phase.id, label: t("ui.roadmap-v0", { v0: phase.name }) });
     }
   }
   return [...options, ...phaseOptions];
@@ -150,7 +152,7 @@ export function boardFilterOptions(snapshot: WorkspaceSnapshot): BoardFilterOpti
 
 export function boardNameById(snapshot: WorkspaceSnapshot, boardId: string): string {
   const board: Board | undefined = snapshot.boards[boardId];
-  return board?.name ?? "Workspace";
+  return board?.name ?? t("ui.workspace");
 }
 
 const memoryStore = new Map<string, string>();

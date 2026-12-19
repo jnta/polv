@@ -32,7 +32,7 @@ export function Shell() {
   useEffect(() => {
     if (!railOpen) return;
     function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape") setRailOpen(false);
+      if (e.key === t("ui.escape")) setRailOpen(false);
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -58,14 +58,14 @@ export function Shell() {
       </a>
       <aside
         className={`${styles.rail} ${railOpen ? styles.railOpen : ""}`}
-        aria-label="Navegação do workspace"
+        aria-label={t("ui.navegacao-do-workspace")}
       >
         <div className={styles.brand}>
           <img className={styles.brandLogo} src={logoCream} alt={t("onboarding.brandAlt")} />
           <img className={styles.brandSymbol} src={symbolCream} alt={t("onboarding.brandAlt")} />
           <button
             type="button"
-            className={`${styles.railToggle} iconBtn`}
+            className={t("ui.v0-iconbtn", { v0: styles.railToggle })}
             aria-label={railCollapsed ? t("shell.expandRail") : t("shell.collapseRail")}
             title={railCollapsed ? t("shell.expandRail") : t("shell.collapseRail")}
             onClick={() => void setPreference("railCollapsed", railCollapsed ? "0" : "1")}
@@ -73,7 +73,7 @@ export function Shell() {
             <Icon name="chevronLeft" size={16} />
           </button>
         </div>
-        <nav className={styles.railNav} aria-label="Principal">
+        <nav className={styles.railNav} aria-label={t("ui.principal")}>
           <button
             type="button"
             data-nav="global"
@@ -109,7 +109,7 @@ export function Shell() {
           </button>
         </nav>
         <div className={styles.railLabel}>{t("shell.boards")}</div>
-        <nav className={styles.railNav} aria-label="Boards">
+        <nav className={styles.railNav} aria-label={t("ui.boards")}>
           {boards.map((b) => (
             <button
               key={b.id}
@@ -159,7 +159,7 @@ export function Shell() {
             ref={settingsBtnRef}
             type="button"
             data-nav="settings"
-            className={`iconBtn ${view === "settings" ? styles.settingsActive : ""}`}
+            className={t("ui.iconbtn-v0", { v0: view === "settings" ? styles.settingsActive : "" })}
             aria-label={t("shell.settings")}
             title={t("shell.settings")}
             aria-current={view === "settings" ? "page" : undefined}
@@ -201,9 +201,9 @@ export function Shell() {
             {activeBoard?.name ??
               activePhase?.name ??
               (view === "memory"
-                ? "Memória"
+                ? t("ui.memoria")
                 : view === "settings"
-                  ? "Configurações"
+                  ? t("shell.settings")
                   : t("shell.global"))}
           </span>
         </div>

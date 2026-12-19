@@ -7,6 +7,7 @@ import { AskCard } from "../../components/AskCard";
 import { type FormErrorItem, FormErrorSummary } from "../../components/FormErrorSummary";
 import { Icon } from "../../components/Icon";
 import { TagsEditor } from "../../components/TagsEditor";
+import { t } from "../../i18n/ptBR";
 import {
   type Criterion,
   NODE_ICON,
@@ -30,11 +31,11 @@ function taskLocationLabel(task: PolvNode, snapshot: WorkspaceSnapshot): string 
   if (task.board === "phase" && task.phase) {
     for (const board of Object.values(snapshot.boards)) {
       const phase = (board.phases ?? []).find((p) => p.id === task.phase);
-      if (phase) return `Roadmap · ${phase.name}`;
+      if (phase) return t("ui.roadmap-v0", { v0: phase.name });
     }
-    return "Roadmap";
+    return t("ui.roadmap");
   }
-  return `Board ${snapshot.boards[task.board]?.name ?? "Workspace"}`;
+  return t("ui.board-v0", { v0: snapshot.boards[task.board]?.name ?? "Workspace" });
 }
 
 function taskContextIds(task: PolvNode, lookup: Map<string, PolvNode>): string[] {
@@ -55,13 +56,16 @@ function taskContextIds(task: PolvNode, lookup: Map<string, PolvNode>): string[]
 
 function actionReason(task: PolvNode, criteria: Criterion[]): string {
   if (task.state === "run" && task.impediment) {
-    return "Resolva o impedimento antes de enviar a task para revisão.";
+    return t("ui.resolva-o-impedimento-antes-de-enviar-a-");
   }
   if (task.state === "review") {
-    if (task.impediment) return "Resolva o impedimento antes de aceitar a entrega.";
+    if (task.impediment) return t("ui.resolva-o-impedimento-antes-de-aceitar-a");
     const missing = criteria.filter((c) => !c.checked).length;
     if (missing) {
-      return `Marque ${missing} ${missing === 1 ? "critério pendente" : "critérios pendentes"} para habilitar o aceite.`;
+      return t("ui.marque-v0-v1-para-habilitar-o-aceite", {
+        v0: missing,
+        v1: missing === 1 ? t("ui.criterio-pendente") : t("ui.criterios-pendentes"),
+      });
     }
   }
   return "";
@@ -84,15 +88,15 @@ function TaskEditForm({ task, onDone }: { task: PolvNode; onDone: () => void }) 
     if (!cleanTitle) {
       nextErrors.push({
         fieldId: "roomTaskTitle",
-        label: "Título",
-        message: "Informe um título para a task.",
+        label: t("ui.titulo"),
+        message: t("ui.informe-um-titulo-para-a-task"),
       });
     }
     if (!cleanGoal) {
       nextErrors.push({
         fieldId: "roomTaskGoal",
-        label: "Resultado esperado",
-        message: "Descreva o resultado esperado.",
+        label: t("ui.resultado-esperado"),
+        message: t("ui.descreva-o-resultado-esperado"),
       });
     }
     setErrors(nextErrors);
@@ -100,14 +104,14 @@ function TaskEditForm({ task, onDone }: { task: PolvNode; onDone: () => void }) 
     setBusy(true);
     try {
       await updateNode(task.id, { title: cleanTitle, goal: cleanGoal, tags }, true);
-      showToast(`Task atualizada · versão ${task.version + 1}.`);
+      showToast(t("ui.task-atualizada-versao-v0", { v0: task.version + 1 }));
       onDone();
     } catch (err) {
       setErrors([
         {
           fieldId: "roomTaskTitle",
-          label: "Task",
-          message: err instanceof Error ? err.message : "Não foi possível salvar a task.",
+          label: t("nodeType.task"),
+          message: err instanceof Error ? err.message : t("ui.nao-foi-possivel-salvar-a-task"),
         },
       ]);
     } finally {
@@ -119,7 +123,7 @@ function TaskEditForm({ task, onDone }: { task: PolvNode; onDone: () => void }) 
     <form className={styles.taskForm} onSubmit={(e) => void submit(e)} noValidate>
       <FormErrorSummary id="taskEditErrorSummary" errors={errors} />
       <label className={styles.field} htmlFor="roomTaskTitle">
-        <span>Título</span>
+        <span>{t("ui.titulo")}</span>
         <input
           id="roomTaskTitle"
           name="title"
@@ -134,7 +138,7 @@ function TaskEditForm({ task, onDone }: { task: PolvNode; onDone: () => void }) 
         />
       </label>
       <label className={styles.field} htmlFor="roomTaskGoal">
-        <span>Resultado esperado</span>
+        <span>{t("ui.resultado-esperado")}</span>
         <textarea
           id="roomTaskGoal"
           name="goal"
@@ -150,11 +154,11 @@ function TaskEditForm({ task, onDone }: { task: PolvNode; onDone: () => void }) 
       <TagsEditor tags={tags} onChange={(next) => setTags(next)} />
       <div className={styles.formActions}>
         <button type="button" className="btn secondary" disabled={busy} onClick={onDone}>
-          Cancelar
+          {t("common.cancel")}
         </button>
         <button type="submit" className="btn primary" disabled={busy}>
           <Icon name="check" size={15} />
-          {busy ? "Salvando…" : "Salvar task"}
+          {busy ? "Salvando…" : t("ui.salvar-task")}
         </button>
       </div>
     </form>
@@ -183,7 +187,9 @@ function DocEditor({
     event.preventDefault();
     const clean = title.replace(/\s+/g, " ").trim();
     if (!clean) {
-      setErrors([{ fieldId: "roomDocTitle", label: "Título", message: "Informe um título." }]);
+      setErrors([
+        { fieldId: "roomDocTitle", label: t("ui.titulo"), message: t("ui.informe-um-titulo") },
+      ]);
       return;
     }
     setErrors([]);
@@ -194,8 +200,8 @@ function DocEditor({
       setErrors([
         {
           fieldId: "roomDocTitle",
-          label: "Documento",
-          message: err instanceof Error ? err.message : "Não foi possível salvar o documento.",
+          label: t("nodeType.document"),
+          message: err instanceof Error ? err.message : t("ui.nao-foi-possivel-salvar-o-documento"),
         },
       ]);
     } finally {
@@ -207,7 +213,7 @@ function DocEditor({
     <form className={styles.docEditor} onSubmit={(e) => void submit(e)} noValidate>
       <FormErrorSummary id="docEditErrorSummary" errors={errors} />
       <label className={styles.field} htmlFor="roomDocTitle">
-        <span>Título</span>
+        <span>{t("ui.titulo")}</span>
         <input
           id="roomDocTitle"
           value={title}
@@ -221,7 +227,7 @@ function DocEditor({
         />
       </label>
       <label className={styles.field} htmlFor="roomDocBody">
-        <span>Conteúdo</span>
+        <span>{t("ui.conteudo")}</span>
         <textarea
           id="roomDocBody"
           rows={9}
@@ -231,11 +237,11 @@ function DocEditor({
       </label>
       <div className={styles.formActions}>
         <button type="button" className="btn secondary" disabled={busy} onClick={onCancel}>
-          Cancelar
+          {t("common.cancel")}
         </button>
         <button type="submit" className="btn primary" disabled={busy}>
           <Icon name="check" size={15} />
-          {busy ? "Salvando…" : "Salvar documento"}
+          {busy ? "Salvando…" : t("ui.salvar-documento")}
         </button>
       </div>
     </form>
@@ -284,7 +290,7 @@ function RoomPicker({
       .toLowerCase();
     return blob.includes(normalized);
   });
-  const title = kind === "chat" ? "Vincular conversa" : "Vincular documento";
+  const title = kind === "chat" ? t("ui.vincular-conversa") : t("ui.vincular-documento");
 
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: backdrop closes the picker when clicked
@@ -294,7 +300,7 @@ function RoomPicker({
         if (event.target === event.currentTarget) onClose();
       }}
       onKeyDown={(event) => {
-        if (event.key === "Escape") {
+        if (event.key === t("ui.escape")) {
           event.stopPropagation();
           onClose();
         }
@@ -303,20 +309,25 @@ function RoomPicker({
       <div className={styles.picker} role="dialog" aria-modal="true" aria-label={title}>
         <div className={styles.pickerHead}>
           <h3>{title}</h3>
-          <button type="button" className={styles.iconBtn} aria-label="Fechar" onClick={onClose}>
+          <button
+            type="button"
+            className={styles.iconBtn}
+            aria-label={t("common.close")}
+            onClick={onClose}
+          >
             <Icon name="close" size={14} />
           </button>
         </div>
         <button type="button" className="btn primary" onClick={() => void onCreate()}>
           <Icon name="plus" size={14} />
-          {kind === "chat" ? "Nova conversa" : "Novo documento"}
+          {kind === "chat" ? t("ui.nova-conversa") : t("ui.novo-documento")}
         </button>
         <input
           ref={inputRef}
           className={styles.pickerSearch}
           type="search"
-          placeholder="Buscar nodes…"
-          aria-label="Buscar nodes para vincular"
+          placeholder={t("ui.buscar-nodes")}
+          aria-label={t("ui.buscar-nodes-para-vincular")}
           value={query}
           onChange={(event) => setQuery(event.target.value)}
         />
@@ -337,8 +348,8 @@ function RoomPicker({
                   <small>
                     {NODE_LABEL[node.type] ?? node.type} ·{" "}
                     {node.board === "phase"
-                      ? "Roadmap"
-                      : (snapshot.boards[node.board]?.name ?? "Workspace")}
+                      ? t("ui.roadmap")
+                      : (snapshot.boards[node.board]?.name ?? t("ui.workspace"))}
                   </small>
                 </span>
               </button>
@@ -346,8 +357,8 @@ function RoomPicker({
           ) : (
             <p className={styles.emptyLine}>
               {candidates.length
-                ? "Nenhum node encontrado para esta busca."
-                : "Nenhum node disponível para vincular."}
+                ? t("ui.nenhum-node-encontrado-para-esta-busca")
+                : t("ui.nenhum-node-disponivel-para-vincular")}
             </p>
           )}
         </div>
@@ -454,24 +465,26 @@ function TaskRoomDialog({ task, snapshot }: { task: PolvNode; snapshot: Workspac
     setRoomTaskId(null);
     requestAnimationFrame(() => {
       const target =
-        document.querySelector<HTMLElement>(`.polvNode[data-node-id="${id}"] .polvExpandBtn`) ??
+        document.querySelector<HTMLElement>(
+          t("ui.polvnode-data-node-id-v0-polvexpandbtn", { v0: id }),
+        ) ??
         document.getElementById("stage") ??
-        document.querySelector<HTMLElement>("main[aria-label='Memória de contextos'] h1");
+        document.querySelector<HTMLElement>(t("ui.main-aria-label-memoria-de-contextos-h1"));
       target?.focus();
     });
   }
 
   function requestDelete() {
     openConfirm({
-      title: `Excluir a task “${task.title}”?`,
-      desc: "A task sai do board com critérios e registro de aceite. Documentos, conversas e artefatos vinculados permanecem no board.",
-      detail: "Esta ação não pode ser desfeita.",
-      cancelLabel: "Manter task",
-      confirmLabel: "Excluir task",
+      title: t("ui.excluir-a-task-v0", { v0: task.title }),
+      desc: t("ui.a-task-sai-do-board-com-criterios-e-regi"),
+      detail: t("settings.reset.irreversible"),
+      cancelLabel: t("ui.manter-task"),
+      confirmLabel: t("ui.excluir-task"),
       onConfirm: async () => {
         await deleteNode(task.id);
         setRoomTaskId(null);
-        showToast("Task excluída.");
+        showToast(t("ui.task-excluida"));
         requestAnimationFrame(() => document.getElementById("stage")?.focus());
       },
     });
@@ -482,7 +495,7 @@ function TaskRoomDialog({ task, snapshot }: { task: PolvNode; snapshot: Workspac
       await updateNode(task.id, patch, bump);
       return true;
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Não foi possível salvar a task.");
+      showToast(err instanceof Error ? err.message : t("ui.nao-foi-possivel-salvar-a-task"));
       return false;
     }
   }
@@ -490,24 +503,24 @@ function TaskRoomDialog({ task, snapshot }: { task: PolvNode; snapshot: Workspac
   async function transition(to: "run" | "review" | "done") {
     if (to === "run") {
       if (await patchTask({ state: "run", needs: false }, true)) {
-        showToast(`“${task.title}” iniciada.`);
+        showToast(t("ui.v0-iniciada", { v0: task.title }));
       }
     } else if (to === "review") {
       if (task.impediment) return;
       if (await patchTask({ state: "review", needs: true }, true)) {
-        showToast(`“${task.title}” enviada para revisão.`);
+        showToast(t("ui.v0-enviada-para-revisao", { v0: task.title }));
       }
     } else if (to === "done") {
       if (acceptDisabled) return;
       if (await patchTask({ state: "done", needs: false, impediment: null }, true)) {
-        showToast(`“${task.title}” concluída · aceite humano registrado.`);
+        showToast(t("ui.v0-concluida-aceite-humano-registrado", { v0: task.title }));
       }
     }
   }
 
   async function clearImpediment() {
     if (await patchTask({ impediment: null, impedimentKind: null }, true)) {
-      showToast("Impedimento resolvido. A task pode seguir o fluxo.");
+      showToast(t("ui.impedimento-resolvido-a-task-pode-seguir"));
     }
   }
 
@@ -518,7 +531,7 @@ function TaskRoomDialog({ task, snapshot }: { task: PolvNode; snapshot: Workspac
       await updateNode(task.id, { criteria: next }, true);
     } catch (err) {
       setCriteriaOverride(null);
-      showToast(err instanceof Error ? err.message : "Não foi possível salvar a task.");
+      showToast(err instanceof Error ? err.message : t("ui.nao-foi-possivel-salvar-a-task"));
     }
   }
 
@@ -527,8 +540,8 @@ function TaskRoomDialog({ task, snapshot }: { task: PolvNode; snapshot: Workspac
     if (!removed) return;
     const next = criteria.filter((_, i) => i !== index);
     await updateNode(task.id, { criteria: next }, true);
-    showToast("Critério removido da task.", {
-      actionLabel: "Desfazer",
+    showToast(t("ui.criterio-removido-da-task"), {
+      actionLabel: t("ui.desfazer"),
       duration: 7000,
       kind: "undo",
       onAction: async () => {
@@ -539,7 +552,7 @@ function TaskRoomDialog({ task, snapshot }: { task: PolvNode; snapshot: Workspac
           restored.splice(Math.min(index, restored.length), 0, removed);
           await useWorkspace.getState().updateNode(task.id, { criteria: restored }, true);
         }
-        useWorkspace.getState().showToast("Ação desfeita.");
+        useWorkspace.getState().showToast(t("ui.acao-desfeita"));
       },
     });
   }
@@ -551,7 +564,7 @@ function TaskRoomDialog({ task, snapshot }: { task: PolvNode; snapshot: Workspac
     const next = [...criteria, { text, checked: false }];
     if (await patchTask({ criteria: next }, true)) {
       setNewCriterion("");
-      showToast("Critério adicionado.");
+      showToast(t("ui.criterio-adicionado"));
     }
   }
 
@@ -564,8 +577,8 @@ function TaskRoomDialog({ task, snapshot }: { task: PolvNode; snapshot: Workspac
       setDocId(null);
       setDocEditing(false);
     }
-    showToast(`Documento “${doc.title}” desvinculado da task. O node continua no board.`, {
-      actionLabel: "Desfazer",
+    showToast(t("ui.documento-v0-desvinculado-da-task-o-node", { v0: doc.title }), {
+      actionLabel: t("ui.desfazer"),
       duration: 7000,
       kind: "undo",
       onAction: async () => {
@@ -576,7 +589,7 @@ function TaskRoomDialog({ task, snapshot }: { task: PolvNode; snapshot: Workspac
           restored.splice(Math.max(0, Math.min(index, restored.length)), 0, doc.id);
           await useWorkspace.getState().updateNode(task.id, { docs: restored }, true);
         }
-        useWorkspace.getState().showToast("Ação desfeita.");
+        useWorkspace.getState().showToast(t("ui.acao-desfeita"));
       },
     });
   }
@@ -584,22 +597,26 @@ function TaskRoomDialog({ task, snapshot }: { task: PolvNode; snapshot: Workspac
   async function saveDoc(doc: PolvNode, title: string, body: string) {
     const version = doc.version + 1;
     if (doc.type === "note") {
-      await updateNode(doc.id, { title, text: body, meta: `Nota · v${version}` }, true);
+      await updateNode(
+        doc.id,
+        { title, text: body, meta: t("ui.nota-v-v0", { v0: version }) },
+        true,
+      );
     } else {
       await updateNode(
         doc.id,
         {
           title,
           body,
-          excerpt: docFirstParagraph(body, doc.excerpt ?? "Documento"),
+          excerpt: docFirstParagraph(body, doc.excerpt ?? t("nodeType.document")),
           sections: parseDocSections(body),
-          meta: `Documento · v${version}`,
+          meta: t("ui.documento-v-v0", { v0: version }),
         },
         true,
       );
     }
     setDocEditing(false);
-    showToast(`“${title}” atualizado · versão ${version}.`);
+    showToast(t("ui.v0-atualizado-versao-v1.2183eb", { v0: title, v1: version }));
   }
 
   async function linkDoc(id: string) {
@@ -610,7 +627,7 @@ function TaskRoomDialog({ task, snapshot }: { task: PolvNode; snapshot: Workspac
       if (!(await patchTask({ docs: [...docs, id] }, true))) return;
     }
     setPicker(null);
-    showToast("Documento vinculado à task.");
+    showToast(t("ui.documento-vinculado-a-task"));
   }
 
   async function createDoc() {
@@ -619,7 +636,7 @@ function TaskRoomDialog({ task, snapshot }: { task: PolvNode; snapshot: Workspac
       kind: "document",
       board: home.board,
       phase: home.phase,
-      title: "Novo documento",
+      title: t("ui.novo-documento"),
       x: task.x + task.w + 36,
       y: task.y + task.h + 24,
       w: 280,
@@ -629,10 +646,12 @@ function TaskRoomDialog({ task, snapshot }: { task: PolvNode; snapshot: Workspac
     await updateNode(
       id,
       {
-        meta: "Documento · v1",
-        excerpt: "Documento vinculado à task.",
-        body: "## Contexto\n\nEscreva aqui o contexto deste documento.",
-        sections: [{ h: "Contexto", p: "Escreva aqui o contexto deste documento." }],
+        meta: t("ui.documento-v1"),
+        excerpt: t("ui.documento-vinculado-a-task"),
+        body: t("ui.contexto-escreva-aqui-o-contexto-deste-d"),
+        sections: [
+          { h: t("nodeType.context"), p: t("ui.escreva-aqui-o-contexto-deste-documento") },
+        ],
         tags: ["documento"],
         tokens: 200,
       },
@@ -644,7 +663,7 @@ function TaskRoomDialog({ task, snapshot }: { task: PolvNode; snapshot: Workspac
     setDocId(id);
     setDocEditing(true);
     setMobilePane("context");
-    showToast("Novo documento criado no board e vinculado à task.");
+    showToast(t("ui.novo-documento-criado-no-board-e-vincula"));
   }
 
   async function unlinkChat(chat: PolvNode) {
@@ -656,8 +675,8 @@ function TaskRoomDialog({ task, snapshot }: { task: PolvNode; snapshot: Workspac
       const remaining = chatNodes.filter((c) => c.id !== chat.id);
       setActiveChatId(remaining[0]?.id ?? null);
     }
-    showToast(`Conversa “${chat.title}” desvinculada da task. O node continua no board.`, {
-      actionLabel: "Desfazer",
+    showToast(t("ui.conversa-v0-desvinculada-da-task-o-node-", { v0: chat.title }), {
+      actionLabel: t("ui.desfazer"),
       duration: 7000,
       kind: "undo",
       onAction: async () => {
@@ -669,7 +688,7 @@ function TaskRoomDialog({ task, snapshot }: { task: PolvNode; snapshot: Workspac
           await useWorkspace.getState().updateNode(task.id, { chats: restored }, true);
         }
         setActiveChatId(chat.id);
-        useWorkspace.getState().showToast("Ação desfeita.");
+        useWorkspace.getState().showToast(t("ui.acao-desfeita"));
       },
     });
   }
@@ -684,7 +703,7 @@ function TaskRoomDialog({ task, snapshot }: { task: PolvNode; snapshot: Workspac
     setActiveChatId(id);
     setPicker(null);
     setMobilePane("chats");
-    showToast("Conversa vinculada à task.");
+    showToast(t("ui.conversa-vinculada-a-task"));
   }
 
   async function createChat() {
@@ -693,7 +712,7 @@ function TaskRoomDialog({ task, snapshot }: { task: PolvNode; snapshot: Workspac
       kind: "session",
       board: home.board,
       phase: home.phase,
-      title: "Sessão · Nova conversa",
+      title: t("ui.sessao-nova-conversa"),
       x: task.x + task.w + 36,
       y: task.y,
       w: 305,
@@ -711,7 +730,7 @@ function TaskRoomDialog({ task, snapshot }: { task: PolvNode; snapshot: Workspac
         messages: [
           {
             role: "assistant",
-            text: `Nova conversa vinculada a ${task.title}. O Contexto da Task já está na bandeja.`,
+            text: t("ui.nova-conversa-vinculada-a-v0-o-contexto-", { v0: task.title }),
           },
         ],
         tags: ["ia"],
@@ -724,18 +743,18 @@ function TaskRoomDialog({ task, snapshot }: { task: PolvNode; snapshot: Workspac
     setActiveChatId(id);
     setPicker(null);
     setMobilePane("chats");
-    showToast("Nova conversa criada no board e vinculada à task.");
+    showToast(t("ui.nova-conversa-criada-no-board-e-vinculad"));
   }
 
   async function removeContextItem(id: string) {
     if (!activeChat) return;
     const chatId = activeChat.id;
-    const title = lookup.get(id)?.title ?? "Item";
+    const title = lookup.get(id)?.title ?? t("ui.item");
     const previous = activeChat.excludedContext ?? [];
     if (previous.includes(id)) return;
     await updateNode(chatId, { excludedContext: [...previous, id] }, false);
-    showToast(`“${title}” removido do contexto desta conversa. O node permanece no board.`, {
-      actionLabel: "Desfazer",
+    showToast(t("ui.v0-removido-do-contexto-desta-conversa-o", { v0: title }), {
+      actionLabel: t("ui.desfazer"),
       duration: 7000,
       kind: "undo",
       onAction: async () => {
@@ -743,7 +762,7 @@ function TaskRoomDialog({ task, snapshot }: { task: PolvNode; snapshot: Workspac
         if (!cur) return;
         const restored = (cur.excludedContext ?? []).filter((x) => x !== id);
         await useWorkspace.getState().updateNode(chatId, { excludedContext: restored }, false);
-        useWorkspace.getState().showToast("Ação desfeita.");
+        useWorkspace.getState().showToast(t("ui.acao-desfeita"));
       },
     });
   }
@@ -757,9 +776,9 @@ function TaskRoomDialog({ task, snapshot }: { task: PolvNode; snapshot: Workspac
     if (!activeChat) return;
     try {
       await sessionSend({ sessionId: activeChat.id, taskId: task.id, updateContext: true });
-      showToast("Contexto atualizado; nova sessão do agente iniciada.");
+      showToast(t("ui.contexto-atualizado-nova-sessao-do-agent"));
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Não foi possível atualizar o contexto.");
+      showToast(err instanceof Error ? err.message : t("ui.nao-foi-possivel-atualizar-o-contexto"));
     }
   }
 
@@ -773,7 +792,7 @@ function TaskRoomDialog({ task, snapshot }: { task: PolvNode; snapshot: Workspac
       if (offline || (typeof navigator !== "undefined" && navigator.onLine === false)) {
         await sessionQueueMessage(activeChat.id, task.id, text);
         setDraft("");
-        showToast("Você está offline. A mensagem ficou salva para tentar depois.");
+        showToast(t("ui.voce-esta-offline-a-mensagem-ficou-salva"));
       } else {
         await sessionSend({ sessionId: activeChat.id, taskId: task.id, text });
         const latest = useWorkspace.getState().snapshot?.nodes.find((n) => n.id === activeChat.id);
@@ -782,7 +801,7 @@ function TaskRoomDialog({ task, snapshot }: { task: PolvNode; snapshot: Workspac
       }
     } catch (err) {
       setDraft(text);
-      showToast(err instanceof Error ? err.message : "Não foi possível enviar a mensagem.");
+      showToast(err instanceof Error ? err.message : t("ui.nao-foi-possivel-enviar-a-mensagem"));
     } finally {
       setSending(false);
     }
@@ -793,7 +812,7 @@ function TaskRoomDialog({ task, snapshot }: { task: PolvNode; snapshot: Workspac
     try {
       await sessionRetry(activeChat.id, task.id);
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Não foi possível tentar novamente.");
+      showToast(err instanceof Error ? err.message : t("ui.nao-foi-possivel-tentar-novamente"));
     }
   }
 
@@ -802,7 +821,7 @@ function TaskRoomDialog({ task, snapshot }: { task: PolvNode; snapshot: Workspac
     try {
       await sessionCancel(activeChat.id);
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Não foi possível cancelar.");
+      showToast(err instanceof Error ? err.message : t("ui.nao-foi-possivel-cancelar"));
     }
   }
 
@@ -829,10 +848,10 @@ function TaskRoomDialog({ task, snapshot }: { task: PolvNode; snapshot: Workspac
     } else if (event.key === "ArrowRight") {
       event.preventDefault();
       setSplit((value) => Math.min(70, value + 4));
-    } else if (event.key === "Home") {
+    } else if (event.key === t("ui.home")) {
       event.preventDefault();
       setSplit(30);
-    } else if (event.key === "End") {
+    } else if (event.key === t("ui.end")) {
       event.preventDefault();
       setSplit(70);
     }
@@ -858,13 +877,11 @@ function TaskRoomDialog({ task, snapshot }: { task: PolvNode; snapshot: Workspac
               setDocEditing(false);
             }}
           >
-            <Icon name="arrowLeft" size={13} />
-            Voltar ao Contexto
+            <Icon name="arrowLeft" size={13} /> {t("ui.voltar-ao-contexto")}
           </button>
           {editable && !docEditing ? (
             <button type="button" className="btn secondary sm" onClick={() => setDocEditing(true)}>
-              <Icon name="pencil" size={13} />
-              Editar
+              <Icon name="pencil" size={13} /> {t("ui.editar")}
             </button>
           ) : null}
         </div>
@@ -879,12 +896,13 @@ function TaskRoomDialog({ task, snapshot }: { task: PolvNode; snapshot: Workspac
           <section
             className={styles.readerScroll}
             tabIndex={0}
-            aria-label={`Leitura de ${doc.title}`}
+            aria-label={t("ui.leitura-de-v0", { v0: doc.title })}
           >
             <div className={styles.docPaper}>
               <div className={styles.ftype}>
                 <Icon name={NODE_ICON[doc.type]} size={13} />
-                {NODE_LABEL[doc.type] ?? doc.type} · versão {doc.version} · ≈ {doc.tokens} tokens
+                {NODE_LABEL[doc.type] ?? doc.type} {t("ui.versao.5f979e")} {doc.version} · ≈{" "}
+                {doc.tokens} {t("ui.tokens")}
               </div>
               <h3>{doc.title}</h3>
               {doc.type === "note" ? (
@@ -923,8 +941,8 @@ function TaskRoomDialog({ task, snapshot }: { task: PolvNode; snapshot: Workspac
                             <span className={styles.itemTxt}>
                               <strong>{ref.title}</strong>
                               <small>
-                                {NODE_LABEL[ref.type] ?? ref.type} · ≈ {ref.tokens} tokens · v
-                                {ref.version}
+                                {NODE_LABEL[ref.type] ?? ref.type} · ≈ {ref.tokens}{" "}
+                                {t("ui.tokens-v")} {ref.version}
                               </small>
                             </span>
                           </span>
@@ -932,7 +950,7 @@ function TaskRoomDialog({ task, snapshot }: { task: PolvNode; snapshot: Workspac
                       );
                     })
                   ) : (
-                    <p className={styles.emptyLine}>Sem referências.</p>
+                    <p className={styles.emptyLine}>{t("ui.sem-referencias")}</p>
                   )}
                 </div>
               )}
@@ -975,12 +993,11 @@ function TaskRoomDialog({ task, snapshot }: { task: PolvNode; snapshot: Workspac
                 <span
                   className={`${styles.stateBadge} ${styles[`state_${task.state ?? "plan"}`] ?? ""}`}
                 >
-                  {TASK_STATE_LABEL[task.state ?? "plan"] ?? "Em planejamento"}
+                  {TASK_STATE_LABEL[task.state ?? "plan"] ?? t("status.plan")}
                 </span>
                 {task.needs && task.state !== "done" ? (
                   <span className={styles.needsBadge}>
-                    <span className={styles.needsDot} aria-hidden="true" />
-                    Precisa de você
+                    <span className={styles.needsDot} aria-hidden="true" /> {t("task.needs")}
                   </span>
                 ) : null}
               </div>
@@ -988,17 +1005,16 @@ function TaskRoomDialog({ task, snapshot }: { task: PolvNode; snapshot: Workspac
                 <button
                   type="button"
                   className="btn ghost sm"
-                  aria-label={`Excluir task: ${task.title}`}
+                  aria-label={t("ui.excluir-task-v0", { v0: task.title })}
                   onClick={requestDelete}
                 >
-                  <Icon name="trash" size={13} />
-                  Excluir
+                  <Icon name="trash" size={13} /> {t("common.delete")}
                 </button>
                 <button
                   type="button"
                   className="iconBtn"
-                  aria-label={full ? "Sair da tela cheia" : "Expandir para tela cheia"}
-                  title={full ? "Sair da tela cheia" : "Tela cheia"}
+                  aria-label={full ? t("ui.sair-da-tela-cheia") : t("ui.expandir-para-tela-cheia")}
+                  title={full ? t("ui.sair-da-tela-cheia") : t("ui.tela-cheia")}
                   onClick={() => setFull((v) => !v)}
                 >
                   <Icon name={full ? "fit" : "expand"} size={16} />
@@ -1006,8 +1022,8 @@ function TaskRoomDialog({ task, snapshot }: { task: PolvNode; snapshot: Workspac
                 <button
                   type="button"
                   className="iconBtn"
-                  aria-label="Fechar Sala"
-                  title="Fechar Sala"
+                  aria-label={t("ui.fechar-sala")}
+                  title={t("ui.fechar-sala")}
                   onClick={closeRoom}
                 >
                   <Icon name="close" size={17} />
@@ -1017,12 +1033,14 @@ function TaskRoomDialog({ task, snapshot }: { task: PolvNode; snapshot: Workspac
             {task.impediment ? (
               <div className={styles.impedimentBar} role="status">
                 <Icon name="alert" size={14} />
-                <span>Impedida · {task.impediment}</span>
+                <span>
+                  {t("ui.impedida")} {task.impediment}
+                </span>
               </div>
             ) : null}
           </div>
 
-          <div className={styles.mobileTabs} role="tablist" aria-label="Seções da Sala">
+          <div className={styles.mobileTabs} role="tablist" aria-label={t("ui.secoes-da-sala")}>
             <button
               type="button"
               role="tab"
@@ -1030,8 +1048,7 @@ function TaskRoomDialog({ task, snapshot }: { task: PolvNode; snapshot: Workspac
               aria-selected={mobilePane === "context"}
               onClick={() => setMobilePane("context")}
             >
-              <Icon name="context" size={14} />
-              Contexto
+              <Icon name="context" size={14} /> {t("nodeType.context")}
             </button>
             <button
               type="button"
@@ -1040,20 +1057,22 @@ function TaskRoomDialog({ task, snapshot }: { task: PolvNode; snapshot: Workspac
               aria-selected={mobilePane === "chats"}
               onClick={() => setMobilePane("chats")}
             >
-              <Icon name="chat" size={14} />
-              Conversas
+              <Icon name="chat" size={14} /> {t("ui.conversas")}{" "}
               {totalChats ? <span>{totalChats}</span> : null}
             </button>
           </div>
 
           <div className={styles.body} data-pane={mobilePane} ref={bodyRef}>
-            <section className={`${styles.col} ${styles.contextCol}`} aria-label="Contexto da task">
+            <section
+              className={`${styles.col} ${styles.contextCol}`}
+              aria-label={t("ui.contexto-da-task")}
+            >
               {activeDoc ? (
                 renderDocReader(activeDoc)
               ) : (
                 <>
                   <div className={styles.contextHead}>
-                    <h3>Contexto da task</h3>
+                    <h3>{t("ui.contexto-da-task")}</h3>
                     {!editingTask ? (
                       <div className={styles.contextActions}>
                         <button
@@ -1066,16 +1085,14 @@ function TaskRoomDialog({ task, snapshot }: { task: PolvNode; snapshot: Workspac
                             setPicker(null);
                           }}
                         >
-                          <Icon name="pencil" size={13} />
-                          Editar
+                          <Icon name="pencil" size={13} /> {t("ui.editar")}
                         </button>
                         <button
                           type="button"
                           className="btn ghost sm"
                           onClick={() => setPicker(picker === "doc" ? null : "doc")}
                         >
-                          <Icon name="plus" size={13} />
-                          Documento
+                          <Icon name="plus" size={13} /> {t("nodeType.document")}
                         </button>
                       </div>
                     ) : null}
@@ -1083,15 +1100,15 @@ function TaskRoomDialog({ task, snapshot }: { task: PolvNode; snapshot: Workspac
                   <div className={styles.contextScroll}>
                     {editingTask ? (
                       <TaskEditForm
-                        key={`${task.id}-edit-${task.version}`}
+                        key={t("ui.v0-edit-v1", { v0: task.id, v1: task.version })}
                         task={task}
                         onDone={() => setEditingTask(false)}
                       />
                     ) : (
                       <>
                         <div className={styles.goalBox}>
-                          <small>Resultado esperado</small>
-                          <p>{task.goal || "Sem resultado esperado definido."}</p>
+                          <small>{t("ui.resultado-esperado")}</small>
+                          <p>{task.goal || t("ui.sem-resultado-esperado-definido")}</p>
                           <div className={styles.goalMeta}>
                             {(task.tags ?? []).map((tag) => (
                               <span className="tag" key={tag}>
@@ -1103,17 +1120,18 @@ function TaskRoomDialog({ task, snapshot }: { task: PolvNode; snapshot: Workspac
                               {taskLocationLabel(task, snapshot)}
                             </span>
                             <span className={styles.roomMeta}>
-                              ≈ {task.tokens} tokens · versão {task.version}
+                              ≈ {task.tokens} {t("ui.tokens-versao")} {task.version}
                             </span>
                           </div>
                         </div>
 
                         <div className={styles.section}>
                           <div className={styles.sectionHead}>
-                            <h3>Documentos e notas</h3>
+                            <h3>{t("ui.documentos-e-notas")}</h3>
                             <span className={styles.roomMeta}>
                               {docNodes.length} {docNodes.length === 1 ? "fonte" : "fontes"} · ≈{" "}
-                              {docNodes.reduce((sum, d) => sum + (d.tokens || 0), 0)} tokens
+                              {docNodes.reduce((sum, d) => sum + (d.tokens || 0), 0)}{" "}
+                              {t("ui.tokens")}
                             </span>
                           </div>
                           <div className={styles.itemList}>
@@ -1131,16 +1149,17 @@ function TaskRoomDialog({ task, snapshot }: { task: PolvNode; snapshot: Workspac
                                     <span className={styles.itemTxt}>
                                       <strong>{doc.title}</strong>
                                       <small>
-                                        {NODE_LABEL[doc.type] ?? doc.type} · ≈ {doc.tokens} tokens ·
-                                        v{doc.version}
+                                        {NODE_LABEL[doc.type] ?? doc.type} · ≈ {doc.tokens}{" "}
+                                        {t("ui.tokens-v")}
+                                        {doc.version}
                                       </small>
                                     </span>
                                   </button>
                                   <button
                                     type="button"
                                     className={styles.iconBtn}
-                                    aria-label={`Desvincular ${doc.title} da task`}
-                                    title="Desvincular da task"
+                                    aria-label={t("ui.desvincular-v0-da-task", { v0: doc.title })}
+                                    title={t("ui.desvincular-da-task")}
                                     onClick={() => void unlinkDoc(doc)}
                                   >
                                     <Icon name="close" size={13} />
@@ -1149,8 +1168,7 @@ function TaskRoomDialog({ task, snapshot }: { task: PolvNode; snapshot: Workspac
                               ))
                             ) : (
                               <p className={styles.emptyLine}>
-                                Nenhum documento ou nota vinculado. Use “Documento” para trazer um
-                                existente ou criar.
+                                {t("ui.nenhum-documento-ou-nota-vinculado-use-d")}
                               </p>
                             )}
                           </div>
@@ -1158,14 +1176,15 @@ function TaskRoomDialog({ task, snapshot }: { task: PolvNode; snapshot: Workspac
 
                         <div className={styles.section}>
                           <div className={styles.sectionHead}>
-                            <h3>Critérios de aceite</h3>
+                            <h3>{t("ui.criterios-de-aceite")}</h3>
                             <span className={styles.roomMeta}>
-                              {checkedCount} de {criteria.length} conferidos
+                              {checkedCount} {t("ui.de.089153")} {criteria.length}{" "}
+                              {t("ui.conferidos")}
                             </span>
                           </div>
                           <fieldset
-                            className={`${styles.criteria} groupReset`}
-                            aria-label="Critérios de aceite"
+                            className={t("ui.v0-groupreset", { v0: styles.criteria })}
+                            aria-label={t("ui.criterios-de-aceite")}
                           >
                             {criteria.length ? (
                               criteria.map((criterion, index) => (
@@ -1180,14 +1199,14 @@ function TaskRoomDialog({ task, snapshot }: { task: PolvNode; snapshot: Workspac
                                     />
                                     <span>{criterion.text}</span>
                                     {criterion.checked ? (
-                                      <span className={styles.critStatus}>conferido</span>
+                                      <span className={styles.critStatus}>{t("ui.conferido")}</span>
                                     ) : null}
                                   </label>
                                   <button
                                     type="button"
                                     className={styles.iconBtn}
-                                    aria-label={`Remover critério: ${criterion.text}`}
-                                    title="Remover critério"
+                                    aria-label={t("ui.remover-criterio-v0", { v0: criterion.text })}
+                                    title={t("ui.remover-criterio")}
                                     onClick={() => void removeCriterion(index)}
                                   >
                                     <Icon name="close" size={13} />
@@ -1196,7 +1215,7 @@ function TaskRoomDialog({ task, snapshot }: { task: PolvNode; snapshot: Workspac
                               ))
                             ) : (
                               <p className={styles.emptyLine}>
-                                Nenhum critério definido. Adicione o primeiro critério abaixo.
+                                {t("ui.nenhum-criterio-definido-adicione-o-prim")}
                               </p>
                             )}
                           </fieldset>
@@ -1204,21 +1223,23 @@ function TaskRoomDialog({ task, snapshot }: { task: PolvNode; snapshot: Workspac
                             className={styles.inlineForm}
                             onSubmit={(e) => void addCriterion(e)}
                           >
-                            <label className="srOnly" htmlFor={`newCriterion-${task.id}`}>
-                              Novo critério de aceite
+                            <label
+                              className="srOnly"
+                              htmlFor={t("ui.newcriterion-v0", { v0: task.id })}
+                            >
+                              {t("ui.novo-criterio-de-aceite")}
                             </label>
                             <input
-                              id={`newCriterion-${task.id}`}
+                              id={t("ui.newcriterion-v0", { v0: task.id })}
                               name="criterion"
-                              placeholder="Adicionar critério de aceite…"
-                              aria-label="Novo critério de aceite"
+                              placeholder={t("ui.adicionar-criterio-de-aceite")}
+                              aria-label={t("ui.novo-criterio-de-aceite")}
                               autoComplete="off"
                               value={newCriterion}
                               onChange={(event) => setNewCriterion(event.target.value)}
                             />
                             <button type="submit" className="btn ghost sm">
-                              <Icon name="plus" size={13} />
-                              Adicionar
+                              <Icon name="plus" size={13} /> {t("common.add")}
                             </button>
                           </form>
                         </div>
@@ -1226,7 +1247,7 @@ function TaskRoomDialog({ task, snapshot }: { task: PolvNode; snapshot: Workspac
                         {hasApprovals ? (
                           <div className={styles.section}>
                             <div className={styles.sectionHead}>
-                              <h3>Aprovações e artefatos</h3>
+                              <h3>{t("ui.aprovacoes-e-artefatos")}</h3>
                               <span className={styles.roomMeta}>
                                 {approvals.length + artifacts.length}{" "}
                                 {approvals.length + artifacts.length === 1 ? "item" : "itens"}
@@ -1246,12 +1267,12 @@ function TaskRoomDialog({ task, snapshot }: { task: PolvNode; snapshot: Workspac
                                     <span className={styles.itemTxt}>
                                       <strong>{node.title}</strong>
                                       <small>
-                                        Aprovação ·{" "}
+                                        {t("ui.aprovacao")}{" "}
                                         {node.state === "pending"
-                                          ? "Aguardando decisão"
+                                          ? t("ui.aguardando-decisao")
                                           : node.state === "approved"
-                                            ? "Aprovada"
-                                            : "Recusada"}
+                                            ? t("ui.aprovada")
+                                            : t("ui.recusada")}
                                       </small>
                                     </span>
                                   </button>
@@ -1269,7 +1290,9 @@ function TaskRoomDialog({ task, snapshot }: { task: PolvNode; snapshot: Workspac
                                     </span>
                                     <span className={styles.itemTxt}>
                                       <strong>{node.title}</strong>
-                                      <small>Artefato · {node.meta || "prévia"}</small>
+                                      <small>
+                                        {t("ui.artefato")} {node.meta || t("ui.previa")}
+                                      </small>
                                     </span>
                                   </button>
                                 </div>
@@ -1289,14 +1312,13 @@ function TaskRoomDialog({ task, snapshot }: { task: PolvNode; snapshot: Workspac
                             className="btn secondary"
                             onClick={() => void clearImpediment()}
                           >
-                            <Icon name="check" size={14} />
-                            Resolver impedimento
+                            <Icon name="check" size={14} /> {t("ui.resolver-impedimento")}
                           </button>
                         ) : null}
                         {task.state === "done" ? (
                           <span className={styles.doneBadge}>
-                            <Icon name="check" size={14} />
-                            Concluída · aceite humano registrado
+                            <Icon name="check" size={14} />{" "}
+                            {t("ui.concluida-aceite-humano-registrado")}
                           </span>
                         ) : task.state === "plan" ? (
                           <button
@@ -1304,8 +1326,7 @@ function TaskRoomDialog({ task, snapshot }: { task: PolvNode; snapshot: Workspac
                             className="btn primary"
                             onClick={() => void transition("run")}
                           >
-                            <Icon name="play" size={14} />
-                            Iniciar execução
+                            <Icon name="play" size={14} /> {t("ui.iniciar-execucao")}
                           </button>
                         ) : task.state === "run" ? (
                           <button
@@ -1314,8 +1335,7 @@ function TaskRoomDialog({ task, snapshot }: { task: PolvNode; snapshot: Workspac
                             disabled={Boolean(task.impediment)}
                             onClick={() => void transition("review")}
                           >
-                            <Icon name="eye" size={14} />
-                            Enviar para revisão
+                            <Icon name="eye" size={14} /> {t("ui.enviar-para-revisao")}
                           </button>
                         ) : (
                           <button
@@ -1324,8 +1344,7 @@ function TaskRoomDialog({ task, snapshot }: { task: PolvNode; snapshot: Workspac
                             disabled={acceptDisabled}
                             onClick={() => void transition("done")}
                           >
-                            <Icon name="check" size={14} />
-                            Aceitar entrega
+                            <Icon name="check" size={14} /> {t("ui.aceitar-entrega")}
                           </button>
                         )}
                       </div>
@@ -1339,7 +1358,7 @@ function TaskRoomDialog({ task, snapshot }: { task: PolvNode; snapshot: Workspac
             <hr
               className={styles.splitter}
               aria-orientation="vertical"
-              aria-label="Ajustar largura do contexto"
+              aria-label={t("ui.ajustar-largura-do-contexto")}
               aria-valuemin={30}
               aria-valuemax={70}
               aria-valuenow={split}
@@ -1348,9 +1367,16 @@ function TaskRoomDialog({ task, snapshot }: { task: PolvNode; snapshot: Workspac
               onKeyDown={onSplitKeyDown}
             />
 
-            <section className={`${styles.col} ${styles.chatsCol}`} aria-label="Conversas da task">
+            <section
+              className={`${styles.col} ${styles.chatsCol}`}
+              aria-label={t("ui.conversas-da-task")}
+            >
               <div className={styles.tabsBar}>
-                <div className={styles.tabs} role="tablist" aria-label="Conversas vinculadas">
+                <div
+                  className={styles.tabs}
+                  role="tablist"
+                  aria-label={t("ui.conversas-vinculadas")}
+                >
                   {chatNodes.map((chat) => (
                     <button
                       key={chat.id}
@@ -1380,8 +1406,8 @@ function TaskRoomDialog({ task, snapshot }: { task: PolvNode; snapshot: Workspac
                     <button
                       type="button"
                       className={styles.iconBtn}
-                      aria-label={`Desvincular conversa ${activeChat.title}`}
-                      title="Desvincular conversa (o node permanece no board)"
+                      aria-label={t("ui.desvincular-conversa-v0", { v0: activeChat.title })}
+                      title={t("ui.desvincular-conversa-o-node-permanece-no")}
                       onClick={() => void unlinkChat(activeChat)}
                     >
                       <Icon name="link" size={14} />
@@ -1390,8 +1416,8 @@ function TaskRoomDialog({ task, snapshot }: { task: PolvNode; snapshot: Workspac
                   <button
                     type="button"
                     className={styles.iconBtn}
-                    aria-label="Adicionar conversa"
-                    title="Adicionar conversa"
+                    aria-label={t("ui.adicionar-conversa")}
+                    title={t("ui.adicionar-conversa")}
                     onClick={() => setPicker(picker === "chat" ? null : "chat")}
                   >
                     <Icon name="plus" size={15} />
@@ -1404,7 +1430,7 @@ function TaskRoomDialog({ task, snapshot }: { task: PolvNode; snapshot: Workspac
                   <div
                     className={styles.chatLog}
                     role="log"
-                    aria-label="Histórico da conversa"
+                    aria-label={t("ui.historico-da-conversa")}
                     tabIndex={0}
                     ref={logRef}
                   >
@@ -1421,7 +1447,7 @@ function TaskRoomDialog({ task, snapshot }: { task: PolvNode; snapshot: Workspac
                         </span>
                         <div>
                           <div className={styles.msgMeta}>
-                            {m.role === "user" ? "Você" : activeChat.agent || "Agente"}
+                            {m.role === "user" ? t("ui.voce") : activeChat.agent || t("ui.agente")}
                           </div>
                           <div className={styles.msgBubble}>{m.text}</div>
                         </div>
@@ -1436,7 +1462,7 @@ function TaskRoomDialog({ task, snapshot }: { task: PolvNode; snapshot: Workspac
                           P
                         </span>
                         <div>
-                          <div className={styles.msgMeta}>{activeChat.agent || "Agente"}</div>
+                          <div className={styles.msgMeta}>{activeChat.agent || t("ui.agente")}</div>
                           <div className={styles.msgBubble} aria-hidden="true">
                             {activeChat.streamText || ""}
                           </div>
@@ -1450,14 +1476,13 @@ function TaskRoomDialog({ task, snapshot }: { task: PolvNode; snapshot: Workspac
                     ) : null}
                     {activeChat.typing ? (
                       <div className="agentRun" role="status" aria-live="polite">
-                        <span>OpenCode está respondendo…</span>
+                        <span>{t("ui.opencode-esta-respondendo")}</span>
                         <button
                           type="button"
                           className="btn secondary sm"
                           onClick={() => void cancelChat()}
                         >
-                          <Icon name="close" size={13} />
-                          Cancelar
+                          <Icon name="close" size={13} /> {t("common.cancel")}
                         </button>
                       </div>
                     ) : null}
@@ -1472,39 +1497,36 @@ function TaskRoomDialog({ task, snapshot }: { task: PolvNode; snapshot: Workspac
                       <div className="agentError" role="alert">
                         <Icon name="alert" size={15} />
                         <div>
-                          <strong>A resposta não foi concluída.</strong>
+                          <strong>{t("ui.a-resposta-nao-foi-concluida")}</strong>
                           <span>{activeChat.error}</span>
                         </div>
                         <button type="button" className="btn sm" onClick={() => void retryChat()}>
-                          <Icon name="refresh" size={13} />
-                          Tentar de novo
+                          <Icon name="refresh" size={13} /> {t("common.retry")}
                         </button>
                       </div>
                     ) : null}
                     {!activeChat.typing && !activeChat.error && activeChat.cancelled ? (
                       <div className="agentNotice" role="status">
-                        <span>Resposta cancelada.</span>
+                        <span>{t("ui.resposta-cancelada")}</span>
                         <button
                           type="button"
                           className="btn ghost sm"
                           onClick={() => void retryChat()}
                         >
-                          <Icon name="refresh" size={13} />
-                          Tentar de novo
+                          <Icon name="refresh" size={13} /> {t("common.retry")}
                         </button>
                       </div>
                     ) : null}
                   </div>
 
-                  <section className={styles.tray} aria-label="Contexto da conversa">
+                  <section className={styles.tray} aria-label={t("ui.contexto-da-conversa")}>
                     <div className={styles.trayHead}>
                       <strong>
-                        <Icon name="context" size={13} />
-                        Contexto desta conversa
+                        <Icon name="context" size={13} /> {t("ui.contexto-desta-conversa")}
                       </strong>
                       <span className={styles.roomMeta}>
                         {activeIds.length} {activeIds.length === 1 ? "fonte" : "fontes"} · ≈{" "}
-                        {trayTokens} tokens
+                        {trayTokens} {t("ui.tokens")}
                       </span>
                       <button
                         type="button"
@@ -1513,7 +1535,7 @@ function TaskRoomDialog({ task, snapshot }: { task: PolvNode; snapshot: Workspac
                         aria-controls={trayOpen ? "roomTrayBody" : undefined}
                         onClick={() => setTrayOpen((open) => !open)}
                       >
-                        {trayOpen ? "Recolher" : "Expandir"}
+                        {trayOpen ? t("ui.recolher") : t("ui.expandir")}
                         <Icon name={trayOpen ? "chevronDown" : "chevronUp"} size={13} />
                       </button>
                     </div>
@@ -1522,22 +1544,28 @@ function TaskRoomDialog({ task, snapshot }: { task: PolvNode; snapshot: Workspac
                         <div className={styles.trayItems}>
                           {activeTaskItems.length ? (
                             <div className={styles.trayGroup}>
-                              <span className={styles.trayGroupLabel}>Da task</span>
+                              <span className={styles.trayGroupLabel}>{t("ui.da-task")}</span>
                               <div className={styles.trayChips}>
                                 {activeTaskItems.map((id) => {
                                   const item = lookup.get(id);
                                   if (!item) return null;
                                   return (
                                     <div className={styles.trayItem} key={id}>
-                                      <span className={styles.trayOrigin}>Task</span>
+                                      <span className={styles.trayOrigin}>
+                                        {t("nodeType.task")}
+                                      </span>
                                       <span className={styles.trayTitle} title={item.title}>
                                         {item.title}
                                       </span>
-                                      <small>≈ {item.tokens} tk</small>
+                                      <small>
+                                        ≈ {item.tokens} {t("ui.tk")}
+                                      </small>
                                       <button
                                         type="button"
                                         className={styles.trayRemove}
-                                        aria-label={`Remover ${item.title} do contexto desta conversa`}
+                                        aria-label={t("ui.remover-v0-do-contexto-desta-conversa", {
+                                          v0: item.title,
+                                        })}
                                         onClick={() => void removeContextItem(id)}
                                       >
                                         <Icon name="close" size={11} />
@@ -1550,22 +1578,26 @@ function TaskRoomDialog({ task, snapshot }: { task: PolvNode; snapshot: Workspac
                           ) : null}
                           {activeOwnItems.length ? (
                             <div className={styles.trayGroup}>
-                              <span className={styles.trayGroupLabel}>Da conversa</span>
+                              <span className={styles.trayGroupLabel}>{t("ui.da-conversa")}</span>
                               <div className={styles.trayChips}>
                                 {activeOwnItems.map((id) => {
                                   const item = lookup.get(id);
                                   if (!item) return null;
                                   return (
                                     <div className={styles.trayItem} key={id}>
-                                      <span className={styles.trayOrigin}>Chat</span>
+                                      <span className={styles.trayOrigin}>{t("ui.chat")}</span>
                                       <span className={styles.trayTitle} title={item.title}>
                                         {item.title}
                                       </span>
-                                      <small>≈ {item.tokens} tk</small>
+                                      <small>
+                                        ≈ {item.tokens} {t("ui.tk")}
+                                      </small>
                                       <button
                                         type="button"
                                         className={styles.trayRemove}
-                                        aria-label={`Remover ${item.title} do contexto desta conversa`}
+                                        aria-label={t("ui.remover-v0-do-contexto-desta-conversa", {
+                                          v0: item.title,
+                                        })}
                                         onClick={() => void removeContextItem(id)}
                                       >
                                         <Icon name="close" size={11} />
@@ -1578,8 +1610,7 @@ function TaskRoomDialog({ task, snapshot }: { task: PolvNode; snapshot: Workspac
                           ) : null}
                           {!activeIds.length ? (
                             <p className={styles.emptyLine}>
-                              Nenhum contexto ativo. O agente não lerá conteúdo desta conversa até
-                              você adicionar itens à bandeja.
+                              {t("ui.nenhum-contexto-ativo-o-agente-nao-lera-")}
                             </p>
                           ) : null}
                         </div>
@@ -1587,15 +1618,15 @@ function TaskRoomDialog({ task, snapshot }: { task: PolvNode; snapshot: Workspac
                           <div className={styles.dirtyBox}>
                             <strong>
                               {dirty.length === 1
-                                ? "1 fonte mudou"
-                                : `${dirty.length} fontes mudaram`}{" "}
-                              desde o último envio
+                                ? t("ui.1-fonte-mudou")
+                                : t("ui.v0-fontes-mudaram", { v0: dirty.length })}{" "}
+                              {t("ui.desde-o-ultimo-envio")}
                             </strong>
                             <span>
                               {dirty
                                 .map((id) => lookup.get(id)?.title)
                                 .filter(Boolean)
-                                .join(", ") || "O contexto foi ajustado."}
+                                .join(", ") || t("ui.o-contexto-foi-ajustado")}
                             </span>
                             <div>
                               <button
@@ -1603,8 +1634,8 @@ function TaskRoomDialog({ task, snapshot }: { task: PolvNode; snapshot: Workspac
                                 className="btn sm"
                                 onClick={() => void sendUpdate()}
                               >
-                                <Icon name="refresh" size={13} />
-                                Enviar atualização ao agente
+                                <Icon name="refresh" size={13} />{" "}
+                                {t("ui.enviar-atualizacao-ao-agente")}
                               </button>
                             </div>
                           </div>
@@ -1613,8 +1644,10 @@ function TaskRoomDialog({ task, snapshot }: { task: PolvNode; snapshot: Workspac
                             <Icon name="shield" size={13} />
                             <span>
                               {activeChat.snapshot
-                                ? `Snapshot ativo · ${Object.keys(activeChat.snapshot).length} itens · versões fixadas no último envio`
-                                : "O próximo envio fixa o snapshot das versões atuais"}
+                                ? t("ui.snapshot-ativo-v0-itens-versoes-fixadas-", {
+                                    v0: Object.keys(activeChat.snapshot).length,
+                                  })
+                                : t("ui.o-proximo-envio-fixa-o-snapshot-das-vers")}
                             </span>
                             {excludedCount ? (
                               <button
@@ -1622,7 +1655,8 @@ function TaskRoomDialog({ task, snapshot }: { task: PolvNode; snapshot: Workspac
                                 className={styles.linkBtn}
                                 onClick={() => void restoreExcluded()}
                               >
-                                Restaurar removidos ({excludedCount})
+                                {t("ui.restaurar-removidos")}
+                                {excludedCount})
                               </button>
                             ) : null}
                           </div>
@@ -1631,8 +1665,10 @@ function TaskRoomDialog({ task, snapshot }: { task: PolvNode; snapshot: Workspac
                     ) : dirty.length ? (
                       <div className={styles.trayCollapsedAlert}>
                         <Icon name="alert" size={13} />
-                        {dirty.length === 1 ? "1 fonte mudou" : `${dirty.length} fontes mudaram`}{" "}
-                        desde o último envio. Expanda para revisar.
+                        {dirty.length === 1
+                          ? t("ui.1-fonte-mudou")
+                          : t("ui.v0-fontes-mudaram", { v0: dirty.length })}{" "}
+                        {t("ui.desde-o-ultimo-envio-expanda-para-revisa")}
                       </div>
                     ) : null}
                   </section>
@@ -1643,11 +1679,11 @@ function TaskRoomDialog({ task, snapshot }: { task: PolvNode; snapshot: Workspac
                       onSubmit={(event) => void sendChatMessage(event)}
                     >
                       <textarea
-                        aria-label={`Mensagem para ${activeChat.title}`}
+                        aria-label={t("ui.mensagem-para-v0", { v0: activeChat.title })}
                         placeholder={
                           activeChat.typing
-                            ? "Respondendo… cancele para enviar outra mensagem."
-                            : "Pergunte ou peça uma mudança…"
+                            ? t("ui.respondendo-cancele-para-enviar-outra-me")
+                            : t("ui.pergunte-ou-peca-uma-mudanca")
                         }
                         rows={2}
                         value={draft}
@@ -1656,7 +1692,7 @@ function TaskRoomDialog({ task, snapshot }: { task: PolvNode; snapshot: Workspac
                       />
                       <button
                         type="submit"
-                        aria-label="Enviar mensagem"
+                        aria-label={t("ui.enviar-mensagem")}
                         disabled={activeChat.typing || sending}
                       >
                         <Icon name="send" size={15} />
@@ -1669,19 +1705,14 @@ function TaskRoomDialog({ task, snapshot }: { task: PolvNode; snapshot: Workspac
                   <span className={styles.chatEmptyIcon} aria-hidden="true">
                     <Icon name="chat" size={20} />
                   </span>
-                  <h3>Nenhuma conversa vinculada</h3>
-                  <p>
-                    Vincule uma sessão existente ou crie uma nova. Ela também aparece como node no
-                    board.
-                  </p>
+                  <h3>{t("ui.nenhuma-conversa-vinculada")}</h3>
+                  <p>{t("ui.vincule-uma-sessao-existente-ou-crie-uma")}</p>
                   <div className={styles.chatEmptyActions}>
                     <button type="button" className="btn primary" onClick={() => setPicker("chat")}>
-                      <Icon name="link" size={14} />
-                      Vincular conversa
+                      <Icon name="link" size={14} /> {t("ui.vincular-conversa")}
                     </button>
                     <button type="button" className="btn" onClick={() => void createChat()}>
-                      <Icon name="plus" size={14} />
-                      Nova conversa
+                      <Icon name="plus" size={14} /> {t("ui.nova-conversa")}
                     </button>
                   </div>
                 </div>

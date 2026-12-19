@@ -77,7 +77,7 @@ export function ConfirmDialog() {
             <p
               style={{
                 marginTop: 12,
-                padding: "8px 10px",
+                padding: t("ui.8px-10px"),
                 borderRadius: 8,
                 background: "var(--lq-neutral-bg)",
                 color: "var(--lq-text-muted)",
