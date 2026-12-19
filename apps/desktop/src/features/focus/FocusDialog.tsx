@@ -731,6 +731,9 @@ export function FocusDialog() {
   const focusId = useWorkspace((s) => s.focusId);
   const setFocusId = useWorkspace((s) => s.setFocusId);
   const deleteNode = useWorkspace((s) => s.deleteNode);
+  const roomReturnTaskId = useWorkspace((s) => s.roomReturnTaskId);
+  const backToRoom = useWorkspace((s) => s.backToRoom);
+  const setRoomReturnTaskId = useWorkspace((s) => s.setRoomReturnTaskId);
   const openConfirm = useWorkspace((s) => s.openConfirm);
   const showToast = useWorkspace((s) => s.showToast);
   const node = focusId ? snapshot?.nodes.find((n) => n.id === focusId) : null;
@@ -747,8 +750,20 @@ export function FocusDialog() {
 
   function closeDialog() {
     const id = node?.id;
+    const returnToRoom = roomReturnTaskId;
     setFocusId(null);
-    if (id) restoreFocus(id);
+    setRoomReturnTaskId(null);
+    if (returnToRoom) {
+      requestAnimationFrame(() => {
+        const target =
+          document.querySelector<HTMLElement>(
+            `.polvNode[data-node-id="${returnToRoom}"] .polvExpandBtn`,
+          ) ?? document.getElementById("stage");
+        target?.focus();
+      });
+    } else if (id) {
+      restoreFocus(id);
+    }
   }
 
   if (!node || node.type === "task") return null;
@@ -803,6 +818,12 @@ export function FocusDialog() {
               <span>{boardName}</span>
             </div>
             <div className={styles.headerActions}>
+              {roomReturnTaskId ? (
+                <button type="button" className="btn ghost sm" onClick={backToRoom}>
+                  <Icon name="arrowLeft" size={13} />
+                  Voltar à Sala
+                </button>
+              ) : null}
               <button type="button" className="btn ghost sm" onClick={requestDelete}>
                 <Icon name="trash" size={13} />
                 Excluir

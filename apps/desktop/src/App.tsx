@@ -3,6 +3,7 @@ import { ConfirmDialog } from "./components/ConfirmDialog";
 import { ToastRegion } from "./components/ToastRegion";
 import { FocusDialog } from "./features/focus/FocusDialog";
 import { Onboarding } from "./features/onboarding/Onboarding";
+import { TaskRoom } from "./features/room/TaskRoom";
 import { SearchPalette } from "./features/search/SearchPalette";
 import { NewSessionWizard } from "./features/session/NewSessionWizard";
 import { Shell } from "./features/shell/Shell";
@@ -135,6 +136,7 @@ export default function App() {
     <>
       {snapshot.onboarded ? <Shell /> : <Onboarding />}
       <FocusDialog />
+      <TaskRoom />
       <SearchPalette />
       <NewSessionWizard />
       <ConfirmDialog />

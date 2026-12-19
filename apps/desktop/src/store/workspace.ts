@@ -46,6 +46,7 @@ export interface WorkspaceStore {
   selected: string[];
   focusId: string | null;
   roomTaskId: string | null;
+  roomReturnTaskId: string | null;
   searchOpen: boolean;
   searchSeed: string;
   newSessionRequest: NewSessionRequest | null;
@@ -93,6 +94,9 @@ export interface WorkspaceStore {
   clearSelection: () => void;
   setFocusId: (id: string | null) => void;
   setRoomTaskId: (id: string | null) => void;
+  setRoomReturnTaskId: (id: string | null) => void;
+  openFocusFromRoom: (id: string) => void;
+  backToRoom: () => void;
   openSearch: (initial?: string) => void;
   closeSearch: () => void;
   openNewSession: (opts?: {
@@ -145,6 +149,7 @@ export const useWorkspace = create<WorkspaceStore>((set, get) => ({
   selected: [],
   focusId: null,
   roomTaskId: null,
+  roomReturnTaskId: null,
   searchOpen: false,
   searchSeed: "",
   newSessionRequest: null,
@@ -313,15 +318,38 @@ export const useWorkspace = create<WorkspaceStore>((set, get) => ({
       view,
       focusId: null,
       roomTaskId: null,
+      roomReturnTaskId: null,
       searchOpen: false,
       newSessionRequest: null,
     }),
   selectNodes: (ids) => set({ selected: ids }),
   clearSelection: () => set({ selected: [] }),
-  setFocusId: (id) => set({ focusId: id, roomTaskId: null, searchOpen: false }),
-  setRoomTaskId: (id) => set({ roomTaskId: id, focusId: null, searchOpen: false }),
+  setFocusId: (id) =>
+    set({ focusId: id, roomTaskId: null, roomReturnTaskId: null, searchOpen: false }),
+  setRoomTaskId: (id) =>
+    set({ roomTaskId: id, focusId: null, roomReturnTaskId: null, searchOpen: false }),
+  setRoomReturnTaskId: (id) => set({ roomReturnTaskId: id }),
+  openFocusFromRoom: (id) =>
+    set((state) => ({
+      focusId: id,
+      roomTaskId: null,
+      roomReturnTaskId: state.roomTaskId ?? state.roomReturnTaskId,
+      searchOpen: false,
+    })),
+  backToRoom: () =>
+    set((state) => ({
+      roomTaskId: state.roomReturnTaskId,
+      roomReturnTaskId: null,
+      focusId: null,
+    })),
   openSearch: (initial = "") =>
-    set({ searchOpen: true, searchSeed: initial, focusId: null, roomTaskId: null }),
+    set({
+      searchOpen: true,
+      searchSeed: initial,
+      focusId: null,
+      roomTaskId: null,
+      roomReturnTaskId: null,
+    }),
   closeSearch: () => set({ searchOpen: false }),
   openNewSession: (opts) => {
     const snapshot = get().snapshot;
@@ -355,6 +383,7 @@ export const useWorkspace = create<WorkspaceStore>((set, get) => ({
       },
       focusId: null,
       roomTaskId: null,
+      roomReturnTaskId: null,
       searchOpen: false,
       confirm: null,
     });
@@ -397,6 +426,7 @@ export const useWorkspace = create<WorkspaceStore>((set, get) => ({
       selected: [res.nodeId],
       focusId: res.nodeId,
       roomTaskId: null,
+      roomReturnTaskId: null,
       newSessionRequest: null,
       pendingFocusNode: res.nodeId,
       filters: { ...DEFAULT_FILTER },
