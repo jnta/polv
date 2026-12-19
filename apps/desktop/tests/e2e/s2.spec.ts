@@ -41,6 +41,16 @@ test("S2 shell, global view and board views render example workspace", async ({ 
   await expect(page.getByRole("heading", { name: "Roadmap de integrações" })).toBeVisible();
   await expect(page.getByText("Fase 01")).toBeVisible();
   await expect(page.getByText("Fundação", { exact: true })).toBeVisible();
+  await expect(page.getByText("9 nodes", { exact: true })).toBeVisible();
+  await expect(page.locator(".phaseTask")).toHaveCount(9);
+  await page.getByRole("button", { name: "Impedidos" }).click();
+  await expect(page.locator(".phaseTask")).toHaveCount(2);
+  await page.getByRole("combobox", { name: "Filtrar por fase" }).click();
+  await page.getByRole("option", { name: "Fundação" }).click();
+  await expect(page.locator(".phaseTask")).toHaveCount(1);
+  await expect(page.getByText(/^1 node · /)).toBeVisible();
+  await page.getByRole("button", { name: "Limpar" }).click();
+  await expect(page.locator(".phaseTask")).toHaveCount(9);
   await page.getByRole("button", { name: "Abrir canvas" }).first().click();
   await expect(page.getByText("Contratos de webhook").first()).toBeVisible();
 
@@ -81,4 +91,20 @@ test("S2 board view works at 390 and 320 without horizontal overflow", async ({ 
     );
     expect(overflow).toBe(false);
   }
+});
+
+test("S2 related relations are drawn and filterable from the legend", async ({ page, request }) => {
+  await request.post("http://127.0.0.1:4174/__ipc/workspace_create_edge", {
+    data: { from: "note-research", to: "doc-prd", kind: "related" },
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Checkout", exact: true }).click();
+  const related = page.getByRole("button", { name: "relacionado", exact: true });
+  await expect(related).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".react-flow__edge")).toHaveCount(8);
+  await related.click();
+  await expect(related).toHaveAttribute("aria-pressed", "false");
+  await expect(page.locator(".react-flow__edge")).toHaveCount(7);
+  await related.click();
+  await expect(page.locator(".react-flow__edge")).toHaveCount(8);
 });

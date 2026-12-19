@@ -136,7 +136,9 @@ test("S4 kanban and list focus interactions, undo and local checkbox", async ({
   await expect(listDialog.getByRole("textbox", { name: "Título da lista" })).toHaveValue(
     "Checklist de revisão",
   );
-  await listDialog.getByRole("checkbox", { name: /Resumo do pedido com frete/ }).click();
+  const itemCheckbox = listDialog.getByRole("checkbox", { name: /Resumo do pedido com frete/ });
+  await itemCheckbox.click();
+  await expect(itemCheckbox).toBeChecked();
   const afterTask = (await loadData(request)).nodes.find(
     (n: { id: string }) => n.id === "task-resumo",
   );

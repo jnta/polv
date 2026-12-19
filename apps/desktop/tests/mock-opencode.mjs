@@ -16,6 +16,7 @@ function initialState(seq = 1) {
       failCreate: false,
       failReply404: false,
       failUsage: false,
+      failStats: false,
       askKind: null,
       askAction: "shell",
       askResources: ["/tmp/polv-mock"],
@@ -179,8 +180,11 @@ async function handleApi(req, res, url, body) {
     return json(res, 200, { location: { directory: "/home/jnta" }, data: state.limits });
   }
   if (method === "GET" && path === "/api/experimental/session/stats") {
-    if (state.config.failUsage) return json(res, 500, { message: "falha simulada no uso" });
+    if (state.config.failUsage || state.config.failStats) return json(res, 500, { message: "falha simulada nas estatísticas de uso" });
     return json(res, 200, { data: state.stats });
+  }
+  if (method === "GET" && path === "/api/session") {
+    return json(res, 200, { data: Array.from(state.sessions.values()).map(sessionInfo) });
   }
   if (method === "POST" && path === "/api/session") {
     if (state.config.failCreate) return json(res, 500, { message: "falha simulada ao criar sessão" });

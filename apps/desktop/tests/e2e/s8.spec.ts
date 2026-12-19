@@ -405,6 +405,15 @@ test("S8 room opens approval and returns to the same task while same chat scopes
   await page.goto("/");
   await page.getByRole("button", { name: "Checkout", exact: true }).click();
   const room = await openTask(page, "Resumo do pedido com frete");
+  await room.getByRole("button", { name: /Prévia · Resumo do pedido/ }).click();
+  const artifact = page.getByRole("dialog", { name: "Prévia · Resumo do pedido" });
+  await expect(artifact).toBeVisible();
+  await artifact.getByRole("button", { name: "Abrir aprovação vinculada" }).click();
+  const linkedApproval = page.getByRole("dialog", { name: "Publicar em 5% dos usuários" });
+  await expect(linkedApproval).toBeVisible();
+  await expect(linkedApproval.getByRole("button", { name: "Voltar à Sala" })).toBeVisible();
+  await linkedApproval.getByRole("button", { name: "Voltar à Sala" }).click();
+  await expect(room).toBeVisible();
   await room.getByRole("button", { name: /Publicar em 5% dos usuários/ }).click();
   const approval = page.getByRole("dialog", { name: "Publicar em 5% dos usuários" });
   await expect(approval).toBeVisible();
@@ -426,4 +435,36 @@ test("S8 room opens approval and returns to the same task while same chat scopes
   await expect(tray.getByText("Pesquisa de checkout")).toBeVisible();
   const taskGroup = tray.locator('[class*="trayGroup"]:not([class*="Label"])').first();
   await expect(taskGroup).not.toContainText("Pesquisa de checkout");
+});
+
+test("S8 required boolean form fields must be checked before reply", async ({ page, request }) => {
+  const MOCK = "http://127.0.0.1:4199";
+  await request.post(`${MOCK}/__mock/config`, {
+    data: {
+      askKind: "form",
+      askFormTitle: "Consentimento",
+      askFormFields: [
+        { key: "nome", type: "string", title: "Nome", required: true },
+        { key: "aceite", type: "boolean", title: "Aceite os termos", required: true },
+      ],
+    },
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Checkout", exact: true }).click();
+  await page.getByRole("button", { name: "Abrir detalhes: Sessão · Ideação de checkout" }).click();
+  const dialog = page.getByRole("dialog", { name: "Sessão · Ideação de checkout" });
+  await dialog.getByLabel("Mensagem para a sessão").fill("Pedir consentimento");
+  await dialog.getByRole("button", { name: "Enviar mensagem" }).click();
+  const formCard = dialog.getByRole("form", { name: "Formulário: Consentimento" });
+  await expect(formCard).toBeVisible({ timeout: 10000 });
+  await formCard.getByLabel("Nome").fill("Ana");
+  await formCard.getByRole("button", { name: "Responder" }).click();
+  await expect(formCard.getByRole("alert")).toContainText("Aceite os termos");
+  await expect(formCard).toBeVisible();
+  const res = await request.get(`${MOCK}/__mock/requests`);
+  const body = (await res.json()) as { requests: { path: string }[] };
+  expect(body.requests.some((r) => r.path.includes("/form/"))).toBe(false);
+  await formCard.getByLabel("Aceite os termos").check();
+  await formCard.getByRole("button", { name: "Responder" }).click();
+  await expect(dialog.getByText(/Formulário respondido:/)).toBeVisible({ timeout: 10000 });
 });

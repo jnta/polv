@@ -5,6 +5,7 @@
   flex-direction: column;
   min-height: 0;
   min-width: 0;
+  overflow: hidden;
 }
 
 .filterBar {
@@ -190,6 +191,7 @@
   display: flex;
   align-items: center;
   gap: 2px;
+  min-width: 0;
   max-width: calc(100% - 180px);
   min-height: 44px;
   padding: 6px 10px;
@@ -378,7 +380,7 @@
     left: 12px;
     right: 12px;
     bottom: 64px;
-    max-width: none;
+    max-width: calc(100% - 24px);
     justify-content: flex-start;
   }
 }
@@ -416,6 +418,7 @@
     bottom: 100px;
     left: 8px;
     right: 8px;
+    max-width: calc(100% - 16px);
   }
 }
 

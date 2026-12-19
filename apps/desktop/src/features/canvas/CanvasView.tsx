@@ -25,6 +25,7 @@ import {
   NODE_LABEL,
   type NodeType,
   type PolvNode,
+  REL_LABEL,
   REL_ORDER,
   type RelationType,
   type WorkspaceSnapshot,
@@ -163,7 +164,19 @@ function BoardCanvasInner() {
   const baseScopeNodes = useMemo(() => {
     if (isGlobal) return snapshot.nodes;
     if (isPhase) return snapshot.nodes.filter((n) => n.board === "phase" && n.phase === phaseId);
-    if (activeBoard) return snapshot.nodes.filter((n) => n.board === activeBoard.id);
+    if (activeBoard) {
+      if (activeBoard.layout === "roadmap") {
+        const phaseIds = new Set((activeBoard.phases ?? []).map((p) => p.id));
+        return snapshot.nodes.filter(
+          (n) =>
+            n.board === "phase" &&
+            n.type === "task" &&
+            n.phase !== undefined &&
+            phaseIds.has(n.phase),
+        );
+      }
+      return snapshot.nodes.filter((n) => n.board === activeBoard.id);
+    }
     return [];
   }, [snapshot.nodes, isGlobal, isPhase, phaseId, activeBoard]);
 
@@ -171,6 +184,11 @@ function BoardCanvasInner() {
     () => baseScopeNodes.filter((n) => matchesNode(n, filters)),
     [baseScopeNodes, filters],
   );
+  const filteredIds = useMemo(() => new Set(filteredNodes.map((n) => n.id)), [filteredNodes]);
+  const phaseOptions = useMemo(() => {
+    if (activeBoard?.layout !== "roadmap") return [];
+    return (activeBoard.phases ?? []).map((phase) => ({ value: phase.id, label: phase.name }));
+  }, [activeBoard]);
 
   const nodeOrigin = useCallback(
     (node: PolvNode): { ox: number; oy: number } => {
@@ -373,6 +391,7 @@ function BoardCanvasInner() {
           const data: RoadmapNodeData = {
             board,
             nodes: lookup,
+            visibleIds: filteredIds,
             onOpenBoard: handleOpenBoard,
             onDeleteBoard: handleDeleteBoard,
             onOpenPhase: handleOpenPhase,
@@ -435,6 +454,7 @@ function BoardCanvasInner() {
         const data: RoadmapNodeData = {
           board: activeBoard,
           nodes: lookup,
+          visibleIds: filteredIds,
           onOpenBoard: handleOpenBoard,
           onDeleteBoard: handleDeleteBoard,
           onOpenPhase: handleOpenPhase,
@@ -523,6 +543,7 @@ function BoardCanvasInner() {
     snapshot.edges,
     lookup,
     filteredNodes,
+    filteredIds,
     selected,
     tool,
     isGlobal,
@@ -548,7 +569,7 @@ function BoardCanvasInner() {
     const visibleIds = new Set(rfNodes.filter((n) => n.type === "polvNode").map((n) => n.id));
     const edgeScope =
       view === "global"
-        ? new Set(boards.filter((b) => b.layout !== "roadmap").map((b) => b.id))
+        ? new Set([...boards.filter((b) => b.layout !== "roadmap").map((b) => b.id), "global"])
         : isPhase
           ? new Set([phaseId ?? ""])
           : activeBoard && activeBoard.layout !== "roadmap"
@@ -591,8 +612,10 @@ function BoardCanvasInner() {
           let x = n.position.x - origin.ox;
           let y = n.position.y - origin.oy;
           if (orig.board === "phase") {
-            x = n.position.x;
-            y = n.position.y;
+            const maxX = Math.max(8, 1120 - (orig.w ?? 200) - 8);
+            const maxY = Math.max(8, 650 - (orig.h ?? 180) - 8);
+            x = Math.min(Math.max(8, n.position.x), maxX);
+            y = Math.min(Math.max(8, n.position.y), maxY);
           } else {
             const b = snapshot.boards[orig.board];
             const maxX = Math.max(0, (b?.w ?? 1160) - (orig.w ?? 200) - 8);
@@ -785,10 +808,7 @@ function BoardCanvasInner() {
   return (
     <main id="stage" tabIndex={-1} className={styles.canvasShell}>
       <div className={styles.filterBar}>
-        <fieldset
-          className={t("ui.v0-groupreset", { v0: styles.filterChips })}
-          aria-label={t("ui.filtros-rapidos")}
-        >
+        <fieldset className={styles.filterChips} aria-label={t("ui.filtros-rapidos")}>
           {QUICK_FILTERS.map((qf) => {
             const count =
               qf.value === "all"
@@ -832,12 +852,21 @@ function BoardCanvasInner() {
             ...typeOptions.map((type) => ({ value: type, label: NODE_LABEL[type] })),
           ]}
         />
+        {phaseOptions.length > 0 ? (
+          <RadixSelect
+            label={t("ui.filtrar-por-fase")}
+            value={filters.phase}
+            onChange={(v) => setFilter({ phase: v })}
+            options={[{ value: "all", label: t("ui.todas-as-fases") }, ...phaseOptions]}
+          />
+        ) : null}
         <button type="button" className="btn ghost sm" onClick={() => clearFilter()}>
           {t("common.clear")}
         </button>
         <span className={styles.filterBarSpacer} />
         <span className={styles.filterCount}>
-          {filteredNodes.length} {filteredNodes.length === 1 ? "node" : "nodes"}
+          {filteredNodes.length}{" "}
+          {filteredNodes.length === 1 ? t("ui.nodeMinusculo") : t("ui.nodes")}
           {filterActive ? ` · ${filterLabel(filters)}` : ""}
         </span>
       </div>
@@ -877,7 +906,7 @@ function BoardCanvasInner() {
 
         {emptyBoard ? (
           <div className={styles.emptyBoardOverlay}>
-            <div className="emptyState" style={{ margin: t("ui.0-auto"), padding: 18 }}>
+            <div className="emptyState" style={{ margin: "0 auto", padding: 18 }}>
               <span className="emptyIcon">
                 <Icon name="note" size={22} />
               </span>
@@ -942,10 +971,7 @@ function BoardCanvasInner() {
           />
         ) : null}
 
-        <fieldset
-          className={t("ui.v0-groupreset", { v0: styles.legendBar })}
-          aria-label={t("canvas.legend")}
-        >
+        <fieldset className={styles.legendBar} aria-label={t("canvas.legend")}>
           {RELATION_FILTER_ORDER.map((rel) => {
             const pressed = relationFilter.includes(rel);
             return (
@@ -957,15 +983,7 @@ function BoardCanvasInner() {
                 onClick={() => toggleRelation(rel)}
               >
                 <span className={`${styles.legendLine} ${styles[rel] ?? ""}`} aria-hidden="true" />
-                {rel === "context"
-                  ? "contexto"
-                  : rel === "reference"
-                    ? t("ui.referencia")
-                    : rel === "depends"
-                      ? "depende de"
-                      : rel === "produces"
-                        ? "produz"
-                        : "avalia"}
+                {REL_LABEL[rel]}
               </button>
             );
           })}
@@ -1028,10 +1046,7 @@ function BoardCanvasInner() {
           </DropdownMenu.Root>
         </div>
 
-        <fieldset
-          className={t("ui.v0-groupreset", { v0: styles.zoomDock })}
-          aria-label={t("ui.zoom")}
-        >
+        <fieldset className={styles.zoomDock} aria-label={t("ui.zoom")}>
           <button
             type="button"
             className={styles.toolBtn}

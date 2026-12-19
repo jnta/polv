@@ -141,7 +141,7 @@ export function MemoryPage() {
     const tokens = items.reduce((sum, n) => sum + (n.tokens || 0), 0);
     return t("ui.v0-v1-v2-tokens-v-v3-v4", {
       v0: items.length,
-      v1: items.length === 1 ? "fonte" : "fontes",
+      v1: items.length === 1 ? t("ui.fonte") : t("ui.fontes"),
       v2: tokens,
       v3: node.version,
       v4: boardLabel(node, snapshot),
@@ -153,7 +153,7 @@ export function MemoryPage() {
     const tokens = items.reduce((sum, n) => sum + (n.tokens || 0), 0);
     return t("ui.v0-v1-v2-tokens", {
       v0: items.length,
-      v1: items.length === 1 ? "fonte" : "fontes",
+      v1: items.length === 1 ? t("ui.fonte") : t("ui.fontes"),
       v2: tokens,
     });
   };
@@ -181,10 +181,7 @@ export function MemoryPage() {
           </div>
         </header>
 
-        <fieldset
-          className={t("ui.v0-groupreset", { v0: styles.filters })}
-          aria-label={t("ui.filtros-da-memoria")}
-        >
+        <fieldset className={styles.filters} aria-label={t("ui.filtros-da-memoria")}>
           <div className={styles.searchWrap}>
             <Icon name="search" size={16} />
             <input

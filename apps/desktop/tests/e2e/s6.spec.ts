@@ -282,3 +282,17 @@ test("S6 extreme content scrolls internally and never overflows at 320px", async
   expect(logScrolls).toBe(true);
   await noOverflow();
 });
+
+test("S6 confirm dialog Escape restores focus to its opener", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Checkout", exact: true }).click();
+  await page.locator('.polvNode[data-node-id="note-research"]').click();
+  const dialog = page.getByRole("dialog");
+  const deleteBtn = dialog.getByRole("button", { name: "Excluir", exact: true });
+  await deleteBtn.click();
+  const confirm = page.getByRole("dialog", { name: /Excluir a nota/ });
+  await expect(confirm).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(confirm).toHaveCount(0);
+  await expect(deleteBtn).toBeFocused();
+});

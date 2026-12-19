@@ -53,7 +53,7 @@ export function AskCard({ sessionId, ask }: { sessionId: string; ask: PendingAsk
     const missing = fields.find((field) => {
       if (!field.required) return false;
       const value = values[field.key];
-      if (field.type === "boolean") return value === undefined;
+      if (field.type === "boolean") return value !== true;
       if (field.type === "multiselect") return !Array.isArray(value) || value.length === 0;
       return value === undefined || String(value).trim() === "";
     });
@@ -293,7 +293,7 @@ export function AskCard({ sessionId, ask }: { sessionId: string; ask: PendingAsk
       <div className={styles.actions}>
         <button type="submit" className="btn primary sm" disabled={busy}>
           <Icon name="check" size={13} />
-          {busy ? "Enviando…" : t("ui.responder")}
+          {busy ? t("ui.enviando") : t("ui.responder")}
         </button>
       </div>
     </form>

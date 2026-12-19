@@ -158,7 +158,7 @@ function TaskEditForm({ task, onDone }: { task: PolvNode; onDone: () => void }) 
         </button>
         <button type="submit" className="btn primary" disabled={busy}>
           <Icon name="check" size={15} />
-          {busy ? "Salvando…" : t("ui.salvar-task")}
+          {busy ? t("ui.salvando") : t("ui.salvar-task")}
         </button>
       </div>
     </form>
@@ -241,7 +241,7 @@ function DocEditor({
         </button>
         <button type="submit" className="btn primary" disabled={busy}>
           <Icon name="check" size={15} />
-          {busy ? "Salvando…" : t("ui.salvar-documento")}
+          {busy ? t("ui.salvando") : t("ui.salvar-documento")}
         </button>
       </div>
     </form>
@@ -1129,7 +1129,8 @@ function TaskRoomDialog({ task, snapshot }: { task: PolvNode; snapshot: Workspac
                           <div className={styles.sectionHead}>
                             <h3>{t("ui.documentos-e-notas")}</h3>
                             <span className={styles.roomMeta}>
-                              {docNodes.length} {docNodes.length === 1 ? "fonte" : "fontes"} · ≈{" "}
+                              {docNodes.length}{" "}
+                              {docNodes.length === 1 ? t("ui.fonte") : t("ui.fontes")} · ≈{" "}
                               {docNodes.reduce((sum, d) => sum + (d.tokens || 0), 0)}{" "}
                               {t("ui.tokens")}
                             </span>
@@ -1183,7 +1184,7 @@ function TaskRoomDialog({ task, snapshot }: { task: PolvNode; snapshot: Workspac
                             </span>
                           </div>
                           <fieldset
-                            className={t("ui.v0-groupreset", { v0: styles.criteria })}
+                            className={styles.criteria}
                             aria-label={t("ui.criterios-de-aceite")}
                           >
                             {criteria.length ? (
@@ -1525,8 +1526,8 @@ function TaskRoomDialog({ task, snapshot }: { task: PolvNode; snapshot: Workspac
                         <Icon name="context" size={13} /> {t("ui.contexto-desta-conversa")}
                       </strong>
                       <span className={styles.roomMeta}>
-                        {activeIds.length} {activeIds.length === 1 ? "fonte" : "fontes"} · ≈{" "}
-                        {trayTokens} {t("ui.tokens")}
+                        {activeIds.length} {activeIds.length === 1 ? t("ui.fonte") : t("ui.fontes")}{" "}
+                        · ≈ {trayTokens} {t("ui.tokens")}
                       </span>
                       <button
                         type="button"

@@ -182,6 +182,28 @@ pub fn get_latest_mapping(
     .map_err(Into::into)
 }
 
+pub fn list_remote_sessions(conn: &Connection) -> StoreResult<Vec<RemoteMapping>> {
+    let mut stmt = conn.prepare(
+        "SELECT local_session, scope, fingerprint, remote_session, sandbox_dir, created_at
+         FROM agent_remote_sessions",
+    )?;
+    let rows = stmt.query_map([], |r| {
+        Ok(RemoteMapping {
+            local_session: r.get(0)?,
+            scope: r.get(1)?,
+            fingerprint: r.get(2)?,
+            remote_session: r.get(3)?,
+            sandbox_dir: r.get(4)?,
+            created_at: r.get(5)?,
+        })
+    })?;
+    let mut out = Vec::new();
+    for row in rows {
+        out.push(row?);
+    }
+    Ok(out)
+}
+
 pub fn save_remote_mapping(conn: &Connection, mapping: &RemoteMapping) -> StoreResult<()> {
     conn.execute(
         "INSERT INTO agent_remote_sessions
@@ -476,6 +498,7 @@ fn save_on_conn(conn: &mut Connection, snapshot: &WorkspaceSnapshot) -> StoreRes
     tx.execute("DELETE FROM nodes", [])?;
     tx.execute("DELETE FROM edges", [])?;
     tx.execute("DELETE FROM nodes_fts", [])?;
+    tx.execute("DELETE FROM meta WHERE key LIKE 'pref:%'", [])?;
 
     for (i, board) in snapshot.boards.values().enumerate() {
         tx.execute(
@@ -538,10 +561,41 @@ pub fn reset_snapshot(path: &Path) -> StoreResult<WorkspaceSnapshot> {
     tx.execute("DELETE FROM agent_runs", [])?;
     tx.execute("DELETE FROM agent_remote_messages", [])?;
     tx.execute("DELETE FROM agent_pending_asks", [])?;
+    tx.execute("DELETE FROM cli_tasks", [])?;
+    tx.execute("DELETE FROM cli_bindings", [])?;
+    tx.execute("DELETE FROM cli_sections", [])?;
+    tx.execute("DELETE FROM cli_evidence", [])?;
     tx.commit()?;
     let snapshot = WorkspaceSnapshot::default();
     save_on_conn(&mut conn, &snapshot)?;
     Ok(snapshot)
+}
+
+pub fn clear_session_agent_state(path: &Path, local_session: &str) -> StoreResult<()> {
+    let conn = open(path)?;
+    for table in [
+        "agent_remote_sessions",
+        "agent_runs",
+        "agent_remote_messages",
+        "agent_pending_asks",
+    ] {
+        conn.execute(
+            &format!("DELETE FROM {table} WHERE local_session = ?1"),
+            params![local_session],
+        )?;
+    }
+    Ok(())
+}
+
+pub fn clear_agent_state(path: &Path) -> StoreResult<()> {
+    let conn = open(path)?;
+    conn.execute_batch(
+        "DELETE FROM agent_remote_sessions;
+         DELETE FROM agent_runs;
+         DELETE FROM agent_remote_messages;
+         DELETE FROM agent_pending_asks;",
+    )?;
+    Ok(())
 }
 
 pub fn save_snapshot(path: &Path, snapshot: &WorkspaceSnapshot) -> StoreResult<()> {
@@ -830,6 +884,96 @@ mod tests {
         let loaded = load_snapshot(&path).unwrap();
         assert_eq!(loaded.nodes[0].title, "Nova nota");
         assert!(loaded.onboarded);
+    }
+
+    #[test]
+    fn save_removes_stale_preferences_and_reset_clears_agent_and_cli_state() {
+        let dir = tempdir().unwrap();
+        let path = dir.path().join("polv.sqlite");
+        let mut snap = example_snapshot();
+        snap.preferences.insert("railCollapsed".into(), "1".into());
+        save_snapshot(&path, &snap).unwrap();
+        let loaded = load_snapshot(&path).unwrap();
+        assert_eq!(
+            loaded.preferences.get("railCollapsed").map(String::as_str),
+            Some("1")
+        );
+        let fresh = polv_core::WorkspaceSnapshot {
+            workspace_name: "Exemplo".into(),
+            onboarded: true,
+            ..Default::default()
+        };
+        save_snapshot(&path, &fresh).unwrap();
+        let loaded = load_snapshot(&path).unwrap();
+        assert!(loaded.preferences.is_empty());
+
+        let conn = open(&path).unwrap();
+        save_remote_mapping(
+            &conn,
+            &RemoteMapping {
+                local_session: "session-checkout".into(),
+                scope: "standalone".into(),
+                fingerprint: "fp".into(),
+                remote_session: "ses_old".into(),
+                sandbox_dir: "/tmp".into(),
+                created_at: 1,
+            },
+        )
+        .unwrap();
+        save_run(
+            &conn,
+            &RunRecord {
+                local_session: "session-checkout".into(),
+                remote_session: "ses_old".into(),
+                scope: "standalone".into(),
+                fingerprint: "fp".into(),
+                message_id: "m1".into(),
+                prompt: "oi".into(),
+                status: "done".into(),
+                error: None,
+                created_at: 1,
+                updated_at: 1,
+            },
+        )
+        .unwrap();
+        upsert_remote_message(&conn, "session-checkout", "rm1", "assistant", "resposta").unwrap();
+        replace_pending_asks(&conn, "session-checkout", &[]).unwrap();
+        drop(conn);
+
+        clear_session_agent_state(&path, "session-checkout").unwrap();
+        let conn = open(&path).unwrap();
+        assert!(get_latest_mapping(&conn, "session-checkout")
+            .unwrap()
+            .is_none());
+        assert!(get_run(&conn, "session-checkout").unwrap().is_none());
+        assert!(list_open_runs(&conn).unwrap().is_empty());
+        drop(conn);
+
+        save_remote_mapping(
+            &open(&path).unwrap(),
+            &RemoteMapping {
+                local_session: "session-checkout".into(),
+                scope: "standalone".into(),
+                fingerprint: "fp".into(),
+                remote_session: "ses_old".into(),
+                sandbox_dir: "/tmp".into(),
+                created_at: 1,
+            },
+        )
+        .unwrap();
+        reset_snapshot(&path).unwrap();
+        let conn = open(&path).unwrap();
+        assert!(get_latest_mapping(&conn, "session-checkout")
+            .unwrap()
+            .is_none());
+        let prefs: i64 = conn
+            .query_row(
+                "SELECT COUNT(*) FROM meta WHERE key LIKE 'pref:%'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(prefs, 0);
     }
 
     #[test]

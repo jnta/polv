@@ -232,6 +232,68 @@ impl Node {
     }
 }
 
+pub fn estimate_tokens(node: &Node) -> i64 {
+    let chars = node.search_text().chars().count() as i64;
+    ((chars + 3) / 4).max(1)
+}
+
+fn position_bounds(boards: &BTreeMap<String, Board>, node: &Node) -> (f64, f64, f64, f64) {
+    let (width, height) = if node.board == "phase" {
+        (1120.0, 650.0)
+    } else {
+        let board = boards.get(&node.board);
+        (
+            board.map(|b| b.w).unwrap_or(1160.0),
+            board.map(|b| b.h).unwrap_or(720.0),
+        )
+    };
+    let min_x = 8.0;
+    let min_y = 8.0;
+    let max_x = (width - node.w - 8.0).max(min_x);
+    let max_y = (height - node.h - 8.0).max(min_y);
+    (min_x, min_y, max_x, max_y)
+}
+
+fn clamp_position(boards: &BTreeMap<String, Board>, node: &Node, x: f64, y: f64) -> (f64, f64) {
+    let (min_x, min_y, max_x, max_y) = position_bounds(boards, node);
+    (x.clamp(min_x, max_x), y.clamp(min_y, max_y))
+}
+
+fn refresh_derived_tokens(snapshot: &mut WorkspaceSnapshot) {
+    let token_by_id: BTreeMap<String, i64> = snapshot
+        .nodes
+        .iter()
+        .map(|n| (n.id.clone(), n.tokens))
+        .collect();
+    for node in &mut snapshot.nodes {
+        if node.kind == "context" {
+            let refs = node.array("refs");
+            node.tokens = refs
+                .iter()
+                .filter_map(|r| r.as_str())
+                .filter_map(|id| token_by_id.get(id))
+                .sum();
+        }
+    }
+    let updated: BTreeMap<String, i64> = snapshot
+        .nodes
+        .iter()
+        .map(|n| (n.id.clone(), n.tokens))
+        .collect();
+    for node in &mut snapshot.nodes {
+        if node.kind == "session" {
+            let excluded = node.array("excludedContext");
+            let context = node.array("context");
+            node.tokens = context
+                .iter()
+                .filter_map(|r| r.as_str())
+                .filter(|id| !excluded.iter().any(|e| e.as_str() == Some(*id)))
+                .filter_map(|id| updated.get(id))
+                .sum();
+        }
+    }
+}
+
 impl Board {
     pub fn is_roadmap(&self) -> bool {
         self.layout == "roadmap"
@@ -447,7 +509,7 @@ pub fn add_first_note(snapshot: &mut WorkspaceSnapshot, board_id: &str) -> CoreR
     node.set("text", json!("Escreva uma observação…"));
     node.set("source", json!("Você"));
     node.tags = vec!["nota".into()];
-    node.tokens = 120;
+    node.tokens = estimate_tokens(&node);
     let id = node.id.clone();
     snapshot.nodes.push(node);
     snapshot.onboarded = true;
@@ -478,7 +540,8 @@ pub fn create_node_at(
     } else if !snapshot.boards.contains_key(board) {
         return Err(CoreError::NotFound(format!("board {board}")));
     }
-    let node = Node::new(kind, board, phase, title, rect);
+    let mut node = Node::new(kind, board, phase, title, rect);
+    node.tokens = estimate_tokens(&node);
     let id = node.id.clone();
     snapshot.nodes.push(node);
     Ok(id)
@@ -660,6 +723,26 @@ pub fn import_workspace(value: &Value) -> CoreResult<WorkspaceSnapshot> {
             return Err(CoreError::Invalid(format!(
                 "Backup inválido: board '{}' do node '{}' não existe.",
                 node.board, node.id
+            )));
+        }
+        if node.board == "phase" {
+            let phase = node.phase.as_deref().unwrap_or("");
+            let exists = boards
+                .values()
+                .any(|b| b.phases.iter().any(|p| p.id == phase));
+            if phase.is_empty() || !exists {
+                return Err(CoreError::Invalid(format!(
+                    "Backup inválido: fase '{}' do node '{}' não existe.",
+                    phase, node.id
+                )));
+            }
+        }
+    }
+    for edge in &edges {
+        if !nodes.iter().any(|n| n.id == edge.from) || !nodes.iter().any(|n| n.id == edge.to) {
+            return Err(CoreError::Invalid(format!(
+                "Backup inválido: relação '{}' aponta para node inexistente.",
+                edge.id
             )));
         }
     }
@@ -864,7 +947,19 @@ pub fn delete_node(snapshot: &mut WorkspaceSnapshot, id: &str) -> CoreResult<()>
                 }
             }
         }
+        if node.kind == "kanban" {
+            if let Some(columns) = node.extra.get_mut("columns").and_then(|v| v.as_array_mut()) {
+                for column in columns {
+                    if let Some(col) = column.as_object_mut() {
+                        if let Some(refs) = col.get_mut("refs").and_then(|v| v.as_array_mut()) {
+                            refs.retain(|r| r.as_str() != Some(id));
+                        }
+                    }
+                }
+            }
+        }
     }
+    refresh_derived_tokens(snapshot);
     Ok(())
 }
 
@@ -903,11 +998,17 @@ pub fn move_nodes(
     moves: &[(String, f64, f64)],
 ) -> CoreResult<()> {
     for (id, x, y) in moves {
+        let (cx, cy) = {
+            let node = snapshot
+                .node(id)
+                .ok_or_else(|| CoreError::NotFound(format!("node {id}")))?;
+            clamp_position(&snapshot.boards, node, *x, *y)
+        };
         let node = snapshot
             .node_mut(id)
             .ok_or_else(|| CoreError::NotFound(format!("node {id}")))?;
-        node.x = *x;
-        node.y = *y;
+        node.x = cx;
+        node.y = cy;
     }
     Ok(())
 }
@@ -921,9 +1022,12 @@ pub fn update_node(
     let Some(obj) = patch.as_object() else {
         return Err(CoreError::Invalid("Patch inválido.".into()));
     };
-    let node = snapshot
-        .node_mut(id)
+    let index = snapshot
+        .nodes
+        .iter()
+        .position(|n| n.id == id)
         .ok_or_else(|| CoreError::NotFound(format!("node {id}")))?;
+    let mut node = snapshot.nodes[index].clone();
     if let Some(title) = obj.get("title").and_then(|v| v.as_str()) {
         validate_title(title)?;
         node.title = title.trim().to_string();
@@ -933,6 +1037,53 @@ pub fn update_node(
             .map_err(|_| CoreError::Invalid("Tags inválidas.".into()))?;
         node.tags = normalize_tags(&tags)?;
     }
+
+    // Task acceptance invariant: done only through review, without impediment and with all criteria checked.
+    if node.kind == "task"
+        && obj.get("state").and_then(|v| v.as_str()) == Some("done")
+        && node.state() != "done"
+    {
+        if node.state() != "review" {
+            return Err(CoreError::Invalid(
+                "Uma Task só pode ser aceita quando está em revisão.".into(),
+            ));
+        }
+        let effective_impediment = if let Some(v) = obj.get("impediment") {
+            v
+        } else {
+            node.get("impediment").unwrap_or(&Value::Null)
+        };
+        let absent = effective_impediment.is_null()
+            || effective_impediment
+                .as_str()
+                .map(|s| s.trim().is_empty())
+                .unwrap_or(false);
+        if !absent {
+            return Err(CoreError::Invalid(
+                "Resolva o impedimento antes de aceitar a Task.".into(),
+            ));
+        }
+        let criteria_value = if let Some(v) = obj.get("criteria") {
+            v.clone()
+        } else {
+            node.get("criteria").cloned().unwrap_or_else(|| json!([]))
+        };
+        let all_checked = criteria_value
+            .as_array()
+            .map(|arr| {
+                !arr.is_empty()
+                    && arr
+                        .iter()
+                        .all(|c| c.get("checked").and_then(|v| v.as_bool()).unwrap_or(false))
+            })
+            .unwrap_or(false);
+        if !all_checked {
+            return Err(CoreError::Invalid(
+                "Todos os critérios de aceite precisam estar conferidos.".into(),
+            ));
+        }
+    }
+
     for key in ["x", "y", "w", "h"] {
         if let Some(v) = obj.get(key).and_then(|v| v.as_f64()) {
             match key {
@@ -943,6 +1094,15 @@ pub fn update_node(
                 _ => {}
             }
         }
+    }
+    if obj.contains_key("x")
+        || obj.contains_key("y")
+        || obj.contains_key("w")
+        || obj.contains_key("h")
+    {
+        let (cx, cy) = clamp_position(&snapshot.boards, &node, node.x, node.y);
+        node.x = cx;
+        node.y = cy;
     }
     if let Some(tokens) = obj.get("tokens").and_then(|v| v.as_i64()) {
         node.tokens = tokens.max(0);
@@ -956,8 +1116,25 @@ pub fn update_node(
         }
         node.extra.insert(key.clone(), value.clone());
     }
+    let content_changed = obj.keys().any(|key| {
+        !matches!(
+            key.as_str(),
+            "x" | "y" | "w" | "h" | "tokens" | "state" | "needs" | "impediment"
+        )
+    });
+    if content_changed
+        && !obj.contains_key("tokens")
+        && node.kind != "context"
+        && node.kind != "session"
+    {
+        node.tokens = estimate_tokens(&node);
+    }
     if bump_version {
         node.version += 1;
+    }
+    snapshot.nodes[index] = node;
+    if content_changed {
+        refresh_derived_tokens(snapshot);
     }
     Ok(())
 }
@@ -1305,6 +1482,133 @@ mod tests {
         assert_eq!(s.edges.last().unwrap().id, id);
         delete_edge(&mut s, &id).unwrap();
         assert_eq!(s.edges.len(), before);
+    }
+
+    #[test]
+    fn delete_node_cleans_kanban_refs_and_recomputes_derived_tokens() {
+        let mut s = example_snapshot();
+        delete_node(&mut s, "rm-observability").unwrap();
+        let kanban = s.node("kanban-fluxo").unwrap();
+        let todo = kanban
+            .extra
+            .get("columns")
+            .and_then(|v| v.as_array())
+            .unwrap()
+            .iter()
+            .find(|c| c.get("id").and_then(|v| v.as_str()) == Some("col-todo"))
+            .unwrap();
+        assert!(todo
+            .get("refs")
+            .and_then(|v| v.as_array())
+            .unwrap()
+            .iter()
+            .all(|r| r.as_str() != Some("rm-observability")));
+
+        delete_node(&mut s, "doc-prd").unwrap();
+        let note_tokens = s.node("note-research").unwrap().tokens;
+        assert_eq!(s.node("ctx-checkout").unwrap().tokens, note_tokens);
+        assert_eq!(s.node("session-checkout").unwrap().tokens, note_tokens);
+    }
+
+    #[test]
+    fn task_acceptance_requires_review_no_impediment_and_checked_criteria() {
+        let mut s = example_snapshot();
+        assert!(update_node(
+            &mut s,
+            "task-checkout",
+            &json!({"state": "done", "impediment": null}),
+            true
+        )
+        .is_err());
+        update_node(
+            &mut s,
+            "task-checkout",
+            &json!({
+                "state": "review",
+                "impediment": null,
+                "criteria": [
+                    {"text": "Primeiro critério", "checked": true},
+                    {"text": "Segundo critério", "checked": false}
+                ]
+            }),
+            true,
+        )
+        .unwrap();
+        assert!(update_node(&mut s, "task-checkout", &json!({"state": "done"}), true).is_err());
+        update_node(
+            &mut s,
+            "task-checkout",
+            &json!({"criteria": [
+                {"text": "Primeiro critério", "checked": true},
+                {"text": "Segundo critério", "checked": true}
+            ]}),
+            true,
+        )
+        .unwrap();
+        update_node(&mut s, "task-checkout", &json!({"state": "done"}), true).unwrap();
+        assert_eq!(s.node("task-checkout").unwrap().state(), "done");
+    }
+
+    #[test]
+    fn phase_and_board_nodes_are_clamped_to_bounds() {
+        let mut s = example_snapshot();
+        move_nodes(&mut s, &[("rm-contracts".to_string(), -500.0, -500.0)]).unwrap();
+        let phase_task = s.node("rm-contracts").unwrap();
+        assert_eq!((phase_task.x, phase_task.y), (8.0, 8.0));
+        update_node(
+            &mut s,
+            "rm-contracts",
+            &json!({"x": -5000, "y": -5000}),
+            false,
+        )
+        .unwrap();
+        let phase_task = s.node("rm-contracts").unwrap();
+        assert_eq!((phase_task.x, phase_task.y), (8.0, 8.0));
+
+        update_node(
+            &mut s,
+            "note-research",
+            &json!({"x": -5000, "y": -5000}),
+            false,
+        )
+        .unwrap();
+        let note = s.node("note-research").unwrap();
+        assert!(note.x >= 8.0 && note.y >= 8.0);
+        assert!(note.x + note.w <= 1160.0 - 8.0);
+        assert!(note.y + note.h <= 720.0 - 8.0);
+    }
+
+    #[test]
+    fn editing_content_updates_tokens_and_derived_sums() {
+        let mut s = example_snapshot();
+        let big = "a".repeat(16_000);
+        update_node(&mut s, "note-research", &json!({"text": big}), true).unwrap();
+        let note = s.node("note-research").unwrap();
+        assert!(note.tokens >= 4_000);
+        let ctx = s.node("ctx-checkout").unwrap().tokens;
+        let session = s.node("session-checkout").unwrap().tokens;
+        assert_eq!(ctx, note.tokens + s.node("doc-prd").unwrap().tokens);
+        assert_eq!(session, ctx);
+    }
+
+    #[test]
+    fn import_rejects_missing_phase_and_dangling_edges() {
+        let s = example_snapshot();
+        let exported = export_snapshot(&s);
+        let mut value = serde_json::to_value(&exported).unwrap();
+        let mut bad_phase = value.clone();
+        bad_phase["nodes"][0]["board"] = json!("phase");
+        bad_phase["nodes"][0]["phase"] = json!("fase-inexistente");
+        assert!(import_workspace(&bad_phase).is_err());
+
+        let mut bad_edge = value.clone();
+        bad_edge["edges"][0]["to"] = json!("node-inexistente");
+        assert!(import_workspace(&bad_edge).is_err());
+
+        value["nodes"][0]["title"] = json!("Título importado");
+        let ok = import_workspace(&value).unwrap();
+        assert_eq!(ok.nodes.len(), s.nodes.len());
+        assert!(ok.preferences.is_empty());
     }
 
     #[test]

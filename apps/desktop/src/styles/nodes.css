@@ -68,6 +68,11 @@
   color: var(--lq-text);
 }
 
+.polvBoardTitleOpen {
+  pointer-events: auto;
+  cursor: pointer;
+}
+
 .polvBoardDesc {
   margin-top: 4px;
   font-size: 12px;

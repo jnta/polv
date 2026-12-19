@@ -100,6 +100,7 @@ export function NewSessionWizard() {
   const titleRef = useRef<HTMLInputElement>(null);
   const stepRef = useRef<HTMLDivElement>(null);
   const createRef = useRef<HTMLButtonElement>(null);
+  const focusCreateRef = useRef(false);
 
   const requestId = request?.id ?? 0;
   // biome-ignore lint/correctness/useExhaustiveDependencies: reset the wizard only when a new request opens it
@@ -132,12 +133,16 @@ export function NewSessionWizard() {
         err instanceof Error ? err.message : t("ui.nao-foi-possivel-verificar-o-opencode-lo"),
       );
     } finally {
+      if (focusCreate) focusCreateRef.current = true;
       setRuntimeLoading(false);
-      if (focusCreate) {
-        requestAnimationFrame(() => createRef.current?.focus());
-      }
     }
   }
+
+  useEffect(() => {
+    if (runtimeLoading || !focusCreateRef.current) return;
+    focusCreateRef.current = false;
+    createRef.current?.focus();
+  }, [runtimeLoading]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: recheck runtimes whenever a new wizard request opens
   useEffect(() => {
@@ -350,8 +355,9 @@ export function NewSessionWizard() {
                   <>
                     <div className={styles.ctxHead}>
                       <span>
-                        <strong>{items.length}</strong> {items.length === 1 ? "fonte" : "fontes"}{" "}
-                        {t("ui.no-contexto")} {tokens} {t("ui.tokens")}
+                        <strong>{items.length}</strong>{" "}
+                        {items.length === 1 ? t("ui.fonte") : t("ui.fontes")} {t("ui.no-contexto")}{" "}
+                        {tokens} {t("ui.tokens")}
                       </span>
                     </div>
                     {items.length ? (
@@ -517,7 +523,7 @@ export function NewSessionWizard() {
                       <Icon name="shield" size={15} />
                       <span>
                         {t("ui.snapshot-inicial")} {items.length}{" "}
-                        {items.length === 1 ? "fonte" : "fontes"} · ≈ {tokens}{" "}
+                        {items.length === 1 ? t("ui.fonte") : t("ui.fontes")} · ≈ {tokens}{" "}
                         {t("ui.tokens-fixados-nas-versoes-atuais-o-agen")}
                       </span>
                     </p>

@@ -258,6 +258,11 @@ fn ensure_remote_session_inner(
     }
     let old = get_remote_mapping(conn, &session.id, scope).ok().flatten();
     let remote_id = format!("ses_polv{}", &fp[..16.min(fp.len())]);
+    // Se o mapeamento local sumiu (reset/import), o id determinístico pode apontar para
+    // uma sessão antiga do OpenCode; remova-a antes de recriar para não ressuscitar histórico.
+    if old.is_none() && polv_agents::remote_session_exists(cfg, &remote_id) {
+        let _ = polv_agents::delete_remote_session(cfg, &remote_id);
+    }
     let sandbox = sandbox_dir(fp);
     let sandbox_str = sandbox.to_string_lossy().to_string();
     let provider = session.str_field("modelProvider");
@@ -397,6 +402,45 @@ fn reconcile_run(
     Ok(Some(snapshot))
 }
 
+pub fn cleanup_remote_sessions(db_path: &Path) {
+    let Ok(conn) = open(db_path) else {
+        return;
+    };
+    let Ok(mappings) = polv_store::list_remote_sessions(&conn) else {
+        return;
+    };
+    let Some(cfg) = discover_config() else {
+        return;
+    };
+    for mapping in mappings {
+        if polv_agents::remote_session_exists(&cfg, &mapping.remote_session) {
+            let _ = polv_agents::delete_remote_session(&cfg, &mapping.remote_session);
+        }
+    }
+}
+
+pub fn cleanup_remote_for_local_session(db_path: &Path, local_session: &str) {
+    let Ok(conn) = open(db_path) else {
+        return;
+    };
+    let Ok(mappings) = polv_store::list_remote_sessions(&conn) else {
+        return;
+    };
+    let remote_ids: Vec<String> = mappings
+        .into_iter()
+        .filter(|m| m.local_session == local_session)
+        .map(|m| m.remote_session)
+        .collect();
+    let Some(cfg) = discover_config() else {
+        return;
+    };
+    for remote_id in remote_ids {
+        if polv_agents::remote_session_exists(&cfg, &remote_id) {
+            let _ = polv_agents::delete_remote_session(&cfg, &remote_id);
+        }
+    }
+}
+
 pub fn integrations_check() -> polv_agents::IntegrationStatus {
     polv_agents::integrations_check()
 }
@@ -416,6 +460,27 @@ pub fn reconcile_sessions(db_path: &Path, session_id: Option<&str>) -> Result<Va
         return serde_json::to_value(&snapshot).map_err(api_err);
     }
     let Some(cfg) = discover_config() else {
+        let message =
+            "OpenCode não encontrado neste dispositivo. Abra o OpenCode e tente novamente.";
+        let mut changed = false;
+        for run in runs.iter_mut() {
+            update_run(&conn, run, "failed", Some(message));
+            if let Some(node) = snapshot
+                .nodes
+                .iter_mut()
+                .find(|n| n.id == run.local_session && n.kind == "session")
+            {
+                node.set("typing", json!(false));
+                node.set("streamText", json!(""));
+                node.set("error", json!(message));
+                node.set("status", json!("failed"));
+                node.version += 1;
+                changed = true;
+            }
+        }
+        if changed {
+            save_snapshot(db_path, &snapshot).map_err(api_err)?;
+        }
         return serde_json::to_value(&snapshot).map_err(api_err);
     };
     for mut run in runs {
@@ -530,6 +595,11 @@ pub fn send_message(db_path: &Path, args: Value) -> Result<Value, ApiError> {
     let pinned: BTreeMap<String, i64> = pairs.iter().cloned().collect();
     let pinned_value = serde_json::to_value(&pinned).map_err(api_err)?;
 
+    let original_snapshot = if update_context {
+        Some(snapshot.clone())
+    } else {
+        None
+    };
     let node = node_mut(&mut snapshot, session_id)?;
     if !update_context {
         append_message(node, "user", &text);
@@ -569,6 +639,9 @@ pub fn send_message(db_path: &Path, args: Value) -> Result<Value, ApiError> {
     let cfg = match config_or_err() {
         Ok(c) => c,
         Err(err) => {
+            if let Some(previous) = original_snapshot.clone() {
+                snapshot = previous;
+            }
             let node = node_mut(&mut snapshot, session_id)?;
             node.set("typing", json!(false));
             node.set("error", json!(err.message));
@@ -587,6 +660,9 @@ pub fn send_message(db_path: &Path, args: Value) -> Result<Value, ApiError> {
         }
         Err(err) => {
             let message = err.to_string();
+            if let Some(previous) = original_snapshot {
+                snapshot = previous;
+            }
             let node = node_mut(&mut snapshot, session_id)?;
             node.set("typing", json!(false));
             node.set("error", json!(message));
@@ -870,6 +946,12 @@ pub fn permission_reply(db_path: &Path, args: Value) -> Result<Value, ApiError> 
     if session_id.is_empty() || request_id.is_empty() {
         return Err(ApiError::new("invalid", "Sessão e pedido obrigatórios."));
     }
+    if decision != "once" && decision != "reject" {
+        return Err(ApiError::new(
+            "invalid",
+            "Decisão de permissão inválida: use once ou reject.",
+        ));
+    }
     let conn = open(db_path)?;
     let Some(cfg) = discover_config() else {
         return Err(ApiError::new(
@@ -1062,6 +1144,24 @@ mod tests {
         );
         assert!(!prompt_excluded.contains("Só descobri o valor do frete"));
         assert!(prompt_excluded.contains("PRD · Checkout em uma etapa"));
+    }
+
+    #[test]
+    fn permission_reply_accepts_only_once_or_reject() {
+        let path =
+            std::env::temp_dir().join(format!("polv-session-test-{}.sqlite", std::process::id()));
+        for decision in ["always", "allow", ""] {
+            let err = permission_reply(
+                &path,
+                json!({
+                    "sessionId": "session-checkout",
+                    "requestId": "perm_1",
+                    "decision": decision
+                }),
+            )
+            .unwrap_err();
+            assert_eq!(err.code, "invalid");
+        }
     }
 
     #[test]

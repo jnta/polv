@@ -1,5 +1,5 @@
 import * as Dialog from "@radix-ui/react-dialog";
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { t } from "../i18n/ptBR";
 import { useWorkspace } from "../store/workspace";
 import { Icon } from "./Icon";
@@ -9,6 +9,26 @@ export function ConfirmDialog() {
   const closeConfirm = useWorkspace((s) => s.closeConfirm);
   const showToast = useWorkspace((s) => s.showToast);
   const cancelRef = useRef<HTMLButtonElement>(null);
+  const openerRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (confirm) {
+      if (confirm.opener) openerRef.current = confirm.opener;
+      return;
+    }
+    const opener = openerRef.current;
+    openerRef.current = null;
+    if (!opener) return;
+    requestAnimationFrame(() => {
+      if (opener.isConnected) {
+        opener.focus();
+        return;
+      }
+      const fallback =
+        document.getElementById("stage") ?? document.querySelector<HTMLElement>("main");
+      fallback?.focus();
+    });
+  }, [confirm]);
 
   if (!confirm) return null;
 
@@ -39,6 +59,7 @@ export function ConfirmDialog() {
             event.preventDefault();
             cancelRef.current?.focus();
           }}
+          onCloseAutoFocus={(event) => event.preventDefault()}
         >
           <div className="dialogHead">
             <div style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
@@ -77,7 +98,7 @@ export function ConfirmDialog() {
             <p
               style={{
                 marginTop: 12,
-                padding: t("ui.8px-10px"),
+                padding: "8px 10px",
                 borderRadius: 8,
                 background: "var(--lq-neutral-bg)",
                 color: "var(--lq-text-muted)",

@@ -2,8 +2,8 @@
 
 **Approved**: 2026-12-19 - user: "aprovado"
 **Settled mid-build**: none
-**Review**:
-**Fix pass**:
+**Review**: sent at 4da0944
+**Fix pass:** done - corrected the review findings in core/store/agent/session and UI (Kanban refs, Task acceptance invariant, phase bounds/clamp, required boolean forms, usage stats error, stale preferences/agent state and remote reset cleanup, token estimates, related relations, roadmap filters, confirm focus, room return, permission decision validation) with regression tests and rebuilt Linux packages
 **Break the plan**: round 1 - critical: 2 - (1) histórico remoto do OpenCode retinha contexto excluído/cruzado → sessão remota por escopo/fingerprint de contexto, nova sessão ao mudar contexto/versão/Task e remoção da anterior; (2) ferramentas do OpenCode podiam ler/escrever fora do contexto e no SQLite → location em sandbox + permissions deny-all exceto question (door 6); altos: SSE volátil → reconciliação wait/message + idempotência; permission/form sem tratamento → cartão humano + reply endpoints; CLI fora do pacote → `polv` instalado no PATH pelo pacote Linux.
 
 ## Problem

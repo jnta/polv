@@ -176,10 +176,8 @@ export function parseUsage(usage: unknown, nowMs: number): UsageSummary | null {
   if (!limitsRaw || typeof limitsRaw !== "object" || Array.isArray(limitsRaw)) return null;
   const limits = limitsRaw as Record<string, unknown>;
   const statsRaw = unwrapPayload(raw.stats);
-  const stats =
-    statsRaw && typeof statsRaw === "object" && !Array.isArray(statsRaw)
-      ? (statsRaw as Record<string, unknown>)
-      : {};
+  if (!statsRaw || typeof statsRaw !== "object" || Array.isArray(statsRaw)) return null;
+  const stats = statsRaw as Record<string, unknown>;
 
   const goRaw =
     limits.go && typeof limits.go === "object" && !Array.isArray(limits.go)

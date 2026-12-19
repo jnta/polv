@@ -98,10 +98,12 @@ pub fn dispatch(db_path: &Path, command: &str, args: Value) -> Result<Value, Api
             Ok(serde_json::to_value(snap).map_err(|e| ApiError::new("json", e.to_string()))?)
         }
         "workspace_load_example" => {
+            session::cleanup_remote_sessions(db_path);
             let snap = update_snapshot(db_path, |s| {
                 *s = polv_core::example_snapshot();
                 Ok(())
             })?;
+            polv_store::clear_agent_state(db_path)?;
             Ok(serde_json::to_value(snap).map_err(|e| ApiError::new("json", e.to_string()))?)
         }
         "workspace_create_board" => {
@@ -153,10 +155,13 @@ pub fn dispatch(db_path: &Path, command: &str, args: Value) -> Result<Value, Api
         "workspace_import" => {
             let data = args.get("data").cloned().unwrap_or(serde_json::Value::Null);
             let imported = polv_core::import_workspace(&data)?;
+            session::cleanup_remote_sessions(db_path);
             polv_store::save_snapshot(db_path, &imported)?;
+            polv_store::clear_agent_state(db_path)?;
             Ok(serde_json::to_value(imported).map_err(|e| ApiError::new("json", e.to_string()))?)
         }
         "workspace_reset" => {
+            session::cleanup_remote_sessions(db_path);
             let snap = polv_store::reset_snapshot(db_path)?;
             Ok(serde_json::to_value(snap).map_err(|e| ApiError::new("json", e.to_string()))?)
         }
@@ -182,10 +187,12 @@ pub fn dispatch(db_path: &Path, command: &str, args: Value) -> Result<Value, Api
         }
         "workspace_delete_node" => {
             let id = args.get("id").and_then(|v| v.as_str()).unwrap_or("");
+            session::cleanup_remote_for_local_session(db_path, id);
             let snap = update_snapshot(db_path, |s| {
                 polv_core::delete_node(s, id)?;
                 Ok(())
             })?;
+            polv_store::clear_session_agent_state(db_path, id)?;
             Ok(serde_json::to_value(snap).map_err(|e| ApiError::new("json", e.to_string()))?)
         }
         "workspace_move_nodes" => {
@@ -234,7 +241,6 @@ pub fn dispatch(db_path: &Path, command: &str, args: Value) -> Result<Value, Api
                         node.set("text", serde_json::json!("Escreva uma observação…"));
                         node.set("source", serde_json::json!("Você"));
                         node.tags = vec!["nota".into()];
-                        node.tokens = 120;
                     }
                     "list" => {
                         node.set(
@@ -258,6 +264,7 @@ pub fn dispatch(db_path: &Path, command: &str, args: Value) -> Result<Value, Api
                     }
                     _ => {}
                 }
+                node.tokens = polv_core::estimate_tokens(node);
                 Ok(())
             })?;
             Ok(json!({ "snapshot": snap, "nodeId": node_id }))

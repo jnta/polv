@@ -308,6 +308,9 @@ pub fn runtime_info() -> RuntimeInfo {
         Ok(value) => value,
         Err(err) => return unavailable_runtime_info(&err.to_string()),
     };
+    if let Err(err) = request(&cfg, "GET", "/api/session", None, 8) {
+        return unavailable_runtime_info(&err.to_string());
+    }
     let mut options: Vec<RuntimeOption> = Vec::new();
     if let Some(items) = models.get("data").and_then(|v| v.as_array()) {
         for item in items {
@@ -587,6 +590,20 @@ pub fn create_remote_session(
     }
 }
 
+pub fn remote_session_exists(cfg: &OpenCodeConfig, remote_id: &str) -> bool {
+    let Ok(value) = request(cfg, "GET", "/api/session", None, 8) else {
+        return false;
+    };
+    value
+        .get("data")
+        .and_then(|v| v.as_array())
+        .map(|arr| {
+            arr.iter()
+                .any(|s| s.get("id").and_then(|v| v.as_str()) == Some(remote_id))
+        })
+        .unwrap_or(false)
+}
+
 pub fn delete_remote_session(cfg: &OpenCodeConfig, remote_id: &str) -> AgentResult<()> {
     match request(
         cfg,
@@ -831,10 +848,15 @@ pub fn usage_data() -> AgentResult<UsageData> {
         }
         other => other,
     })?;
-    let stats = session_stats(&cfg).ok();
+    let stats = session_stats(&cfg).map_err(|e| match e {
+        AgentError::Http { status, message } if status == 401 || status == 404 => {
+            AgentError::NotFound(message)
+        }
+        other => other,
+    })?;
     Ok(UsageData {
         limits: Some(limits),
-        stats,
+        stats: Some(stats),
     })
 }
 
@@ -997,6 +1019,24 @@ mod tests {
         assert_eq!(asks[0].kind, "permission");
         assert_eq!(asks[1].kind, "form");
         assert_eq!(asks[1].fields.as_ref().unwrap()[0].key, "nome");
+    }
+
+    #[test]
+    fn usage_data_propagates_stats_failure() {
+        let (url, captured) = mock_server(vec![
+            (200, json!({"data": {"go": {"monthly": {"percent": 40}}}})),
+            (500, json!({"message": "stats fora do ar"})),
+        ]);
+        std::env::set_var("POLV_OPENCODE_URL", &url);
+        std::env::set_var("POLV_OPENCODE_PASSWORD", "pw");
+        let result = usage_data();
+        std::env::remove_var("POLV_OPENCODE_URL");
+        std::env::remove_var("POLV_OPENCODE_PASSWORD");
+        assert!(result.is_err());
+        let calls = captured.lock().unwrap();
+        assert_eq!(calls.len(), 2);
+        assert!(calls[0].1.contains("/usage/limits"));
+        assert!(calls[1].1.contains("/session/stats"));
     }
 
     fn tempfile_dir() -> PathBuf {

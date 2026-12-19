@@ -218,12 +218,12 @@ export const NODE_ICON: Record<NodeType, string> = {
 };
 
 export const REL_LABEL: Record<RelationType, string> = {
-  context: "contexto",
+  context: t("rel.context"),
   reference: t("ui.referencia"),
-  depends: "depende de",
-  produces: "produz",
-  evaluates: "avalia",
-  related: "relacionado",
+  depends: t("rel.depends"),
+  produces: t("rel.produces"),
+  evaluates: t("rel.evaluates"),
+  related: t("rel.related"),
 };
 
 export const REL_ORDER: RelationType[] = [
@@ -232,6 +232,7 @@ export const REL_ORDER: RelationType[] = [
   "depends",
   "produces",
   "evaluates",
+  "related",
 ];
 
 export const TASK_STATE_LABEL: Record<string, string> = {

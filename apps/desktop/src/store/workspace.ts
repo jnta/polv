@@ -26,6 +26,7 @@ export interface ConfirmState {
   confirmLabel: string;
   onConfirm: () => void | Promise<void>;
   openerId?: string;
+  opener?: HTMLElement | null;
 }
 
 export interface NewSessionRequest {
@@ -192,7 +193,7 @@ export const useWorkspace = create<WorkspaceStore>((set, get) => ({
   searchSeed: "",
   newSessionRequest: null,
   filters: { ...DEFAULT_FILTER },
-  relationFilter: ["context", "reference", "depends", "produces", "evaluates"],
+  relationFilter: ["context", "reference", "depends", "produces", "evaluates", "related"],
   tool: "select",
   toast: null,
   confirm: null,
@@ -243,6 +244,11 @@ export const useWorkspace = create<WorkspaceStore>((set, get) => ({
 
   resetWorkspace: async () => {
     const snapshot = await invoke<WorkspaceSnapshot>("workspace_reset");
+    try {
+      window.localStorage.removeItem("polv.searchRecent");
+    } catch {
+      // localStorage indisponível: nada a limpar
+    }
     set({
       snapshot,
       view: "global",
@@ -453,6 +459,8 @@ export const useWorkspace = create<WorkspaceStore>((set, get) => ({
       roomReturnTaskId: null,
       searchOpen: false,
       newSessionRequest: null,
+      filters: { ...DEFAULT_FILTER },
+      selected: [],
     }),
   selectNodes: (ids) => set({ selected: ids }),
   clearSelection: () => set({ selected: [] }),
@@ -600,7 +608,15 @@ export const useWorkspace = create<WorkspaceStore>((set, get) => ({
     });
   },
   clearToast: () => set({ toast: null }),
-  openConfirm: (state) => set({ confirm: state }),
+  openConfirm: (state) => {
+    const active = typeof document !== "undefined" ? document.activeElement : null;
+    set({
+      confirm: {
+        ...state,
+        opener: state.opener ?? (active instanceof HTMLElement ? active : null),
+      },
+    });
+  },
   closeConfirm: () => set({ confirm: null }),
   setPendingFocusNode: (id) => set({ pendingFocusNode: id }),
   setOffline: (offline) => set({ offline }),

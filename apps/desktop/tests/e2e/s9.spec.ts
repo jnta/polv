@@ -392,6 +392,8 @@ test("S9 human permission and form cards reply through OpenCode and expired asks
   await expect(formCard.getByRole("alert")).toContainText("Preencha o campo “Nome”.");
   await formCard.getByLabel("Nome").fill("Ana");
   await formCard.getByLabel("Idade").fill("33");
+  await formCard.getByRole("button", { name: "Responder" }).click();
+  await expect(formCard.getByRole("alert")).toContainText("Aceite os termos");
   await formCard.getByLabel("Aceite os termos").check();
   await formCard.getByLabel("Opção A").check();
   await formCard.getByRole("button", { name: "Responder" }).click();
@@ -457,4 +459,44 @@ test("S9 reload reconciles pending execution without duplicate messages", async 
         m.role === "user" && m.text === "Reconciliar após reload",
     ),
   ).toHaveLength(1);
+});
+
+test("S9 reset discards the previous remote session history before recreating", async ({
+  page,
+  request,
+}) => {
+  const MOCK = "http://127.0.0.1:4199";
+  const openSession = async () => {
+    await page.goto("/");
+    await page.getByRole("button", { name: "Checkout", exact: true }).click();
+    await page
+      .getByRole("button", { name: "Abrir detalhes: Sessão · Ideação de checkout" })
+      .click();
+    return page.getByRole("dialog", { name: "Sessão · Ideação de checkout" });
+  };
+  let dialog = await openSession();
+  await dialog.getByLabel("Mensagem para a sessão").fill("Antes do reset");
+  await dialog.getByRole("button", { name: "Enviar mensagem" }).click();
+  await expect(dialog.getByText("Resposta mock: Antes do reset")).toBeVisible({ timeout: 10000 });
+
+  const stateBefore = (await (await request.get(`${MOCK}/__mock/state`)).json()) as {
+    sessions: { id: string; prompts: { text: string }[] }[];
+  };
+  expect(stateBefore.sessions.length).toBe(1);
+  expect(stateBefore.sessions[0].prompts.length).toBe(1);
+
+  await request.post("http://127.0.0.1:4174/__ipc/workspace_reset", { data: {} });
+  await request.post("http://127.0.0.1:4174/__ipc/workspace_load_example", { data: {} });
+  dialog = await openSession();
+  await dialog.getByLabel("Mensagem para a sessão").fill("Depois do reset");
+  await dialog.getByRole("button", { name: "Enviar mensagem" }).click();
+  await expect(dialog.getByText("Resposta mock: Depois do reset")).toBeVisible({ timeout: 10000 });
+
+  const stateAfter = (await (await request.get(`${MOCK}/__mock/state`)).json()) as {
+    sessions: { id: string; prompts: { text: string }[] }[];
+  };
+  expect(stateAfter.sessions.length).toBe(1);
+  expect(stateAfter.sessions[0].prompts.length).toBe(1);
+  expect(stateAfter.sessions[0].prompts[0].text).toContain("Depois do reset");
+  expect(stateAfter.sessions[0].prompts[0].text).not.toContain("Antes do reset");
 });

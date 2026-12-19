@@ -39,6 +39,7 @@ export type BoardNodeData = {
 export type RoadmapNodeData = {
   board: Board;
   nodes: NodeLookup;
+  visibleIds?: Set<string>;
   onOpenBoard: (id: string) => void;
   onDeleteBoard: (id: string) => void;
   onOpenPhase: (phaseId: string) => void;
@@ -185,7 +186,7 @@ function ContextBody({ node, lookup }: { node: PolvNode; lookup: NodeLookup }) {
       </ul>
       <div className="polvNodeMeta">
         <span>
-          {refs.length} {refs.length === 1 ? "fonte" : "fontes"} · ≈ {node.tokens || 0}{" "}
+          {refs.length} {refs.length === 1 ? t("ui.fonte") : t("ui.fontes")} · ≈ {node.tokens || 0}{" "}
           {t("ui.tokens")}
         </span>
       </div>
@@ -428,7 +429,16 @@ export function BoardNodeView({ data }: NodeProps) {
               {board.kind || t("ui.board.8fc123")} {t("ui.board")}
             </span>
           </div>
-          <h2 className="polvBoardTitle">{board.name}</h2>
+          <h2
+            className="polvBoardTitle polvBoardTitleOpen"
+            title={t("board.open")}
+            onDoubleClick={(event) => {
+              event.stopPropagation();
+              onOpenBoard(board.id);
+            }}
+          >
+            {board.name}
+          </h2>
           <div className="polvBoardDesc">{board.desc}</div>
           <div className="polvBoardMeta">
             {t("board.nodesCount", { count: nodeCount })}
@@ -466,6 +476,7 @@ export function RoadmapBoardNodeView({ data }: NodeProps) {
   const {
     board,
     nodes,
+    visibleIds,
     onOpenBoard,
     onDeleteBoard,
     onOpenPhase,
@@ -483,7 +494,16 @@ export function RoadmapBoardNodeView({ data }: NodeProps) {
               {board.kind || t("ui.template")} {t("ui.roadmap-de")} {phases.length} {t("ui.fases")}
             </span>
           </div>
-          <h2 className="polvBoardTitle">{board.name}</h2>
+          <h2
+            className="polvBoardTitle polvBoardTitleOpen"
+            title={t("board.open")}
+            onDoubleClick={(event) => {
+              event.stopPropagation();
+              onOpenBoard(board.id);
+            }}
+          >
+            {board.name}
+          </h2>
           <div className="polvBoardDesc">{board.desc}</div>
           <div className="polvBoardMeta">
             {phases.length} {t("ui.fases.7db968")}{" "}
@@ -518,9 +538,10 @@ export function RoadmapBoardNodeView({ data }: NodeProps) {
       </div>
       <div className="polvRoadmapPhases">
         {phases.map((phase) => {
-          const phaseNodes = Object.values(nodes).filter((n): n is PolvNode =>
-            Boolean(n && n.board === "phase" && n.phase === phase.id),
-          );
+          const phaseNodes = Object.values(nodes).filter((n): n is PolvNode => {
+            if (n?.board !== "phase" || n.phase !== phase.id) return false;
+            return !visibleIds || visibleIds.has(n.id);
+          });
           const tasks = phaseNodes.filter((n) => n.type === "task");
           const accepted = tasks.filter((n) => n.state === "done").length;
           const blocked = tasks.filter((n) => n.impediment).length;
@@ -556,7 +577,7 @@ export function RoadmapBoardNodeView({ data }: NodeProps) {
                 </span>
               </div>
               <ul className="phaseTasks">
-                {tasks.slice(0, 4).map((task) => (
+                {tasks.map((task) => (
                   <li
                     className="phaseTask"
                     key={task.id}
@@ -570,6 +591,11 @@ export function RoadmapBoardNodeView({ data }: NodeProps) {
                     <span className={t("ui.phasetaskstate-state-v0", { v0: task.state ?? "plan" })}>
                       {TASK_STATE_LABEL[task.state ?? "plan"]}
                     </span>
+                    {task.impediment ? (
+                      <span className="phaseTaskImpediment dangerText">
+                        {t("task.blocked")} · {task.impediment}
+                      </span>
+                    ) : null}
                   </li>
                 ))}
               </ul>

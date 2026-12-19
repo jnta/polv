@@ -111,7 +111,7 @@ function openTarget(id: string) {
   const target = s.snapshot?.nodes.find((n) => n.id === id);
   if (!target) return;
   if (target.type === "task") s.setRoomTaskId(id);
-  else s.setFocusId(id);
+  else s.openFocusFromRoom(id);
 }
 
 function NoteScreen({ node }: { node: PolvNode }) {
@@ -289,7 +289,8 @@ function ContextScreen({ node }: { node: PolvNode }) {
           {node.title}
         </h2>
         <span className={styles.screenStat}>
-          {items.length} {items.length === 1 ? "fonte" : "fontes"} · ≈ {tokens} {t("ui.tokens")}
+          {items.length} {items.length === 1 ? t("ui.fonte") : t("ui.fontes")} · ≈ {tokens}{" "}
+          {t("ui.tokens")}
         </span>
       </div>
       <p className={styles.screenNote}>{t("ui.este-context-guarda-referencias-nao-copi")}</p>
@@ -418,6 +419,11 @@ function SessionScreen({ node }: { node: PolvNode }) {
   async function sendUpdate() {
     try {
       await sessionSend({ sessionId: node.id, updateContext: true });
+      const latest = useWorkspace.getState().snapshot?.nodes.find((n) => n.id === node.id);
+      if (latest?.error) {
+        showToast(latest.error);
+        return;
+      }
       showToast(t("ui.contexto-atualizado-nova-sessao-do-agent"));
     } catch (err) {
       showToast(err instanceof Error ? err.message : t("ui.nao-foi-possivel-atualizar-o-contexto"));
@@ -559,7 +565,8 @@ function SessionScreen({ node }: { node: PolvNode }) {
             <Icon name="context" size={14} /> {t("ui.contexto-da-sessao")}
           </h3>
           <span className={styles.screenStat}>
-            {items.length} {items.length === 1 ? "fonte" : "fontes"} · ≈ {tokens} {t("ui.tokens")}
+            {items.length} {items.length === 1 ? t("ui.fonte") : t("ui.fontes")} · ≈ {tokens}{" "}
+            {t("ui.tokens")}
           </span>
         </div>
         <p className={styles.sideHelp}>{t("ui.o-agente-le-apenas-o-que-esta-aqui-o-sna")}</p>

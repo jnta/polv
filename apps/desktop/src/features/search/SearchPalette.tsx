@@ -258,7 +258,7 @@ export function SearchPalette() {
               />
               <span className={styles.count} role="status" aria-live="polite">
                 {loading
-                  ? "Buscando…"
+                  ? t("ui.buscando")
                   : error
                     ? t("ui.erro-na-busca")
                     : `${results.length} ${results.length === 1 ? "node" : "nodes"}`}

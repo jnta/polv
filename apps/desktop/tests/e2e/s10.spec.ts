@@ -202,6 +202,30 @@ test("S10 integrations reads real OpenCode usage and handles recheck, data:null 
   await expect(opencode.getByText("Dentro do limite projetado")).toBeVisible();
 });
 
+test("S10 stats API failure shows inline error with retry instead of zero usage", async ({
+  page,
+  request,
+}) => {
+  await configureMock(request, {
+    limits: buildLimits(40),
+    stats: buildStats(),
+    failStats: true,
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Configurações" }).click();
+  const main = page.getByRole("main", { name: "Configurações" });
+  const opencode = main
+    .getByRole("list", { name: "Harnesses de agentes" })
+    .getByRole("listitem")
+    .filter({ hasText: "OpenCode" });
+  const alert = opencode.getByRole("alert");
+  await expect(alert).toContainText("falha simulada nas estatísticas de uso");
+  await expect(opencode.getByText(/0 tokens|40% do limite mensal/)).toHaveCount(0);
+  await configureMock(request, { failStats: false });
+  await alert.getByRole("button", { name: "Tentar de novo" }).click();
+  await expect(opencode.getByText(/40% do limite mensal/)).toBeVisible();
+});
+
 test("S10 local data exports, validates import, refreshes on focus and resets with confirmation", async ({
   page,
   request,
