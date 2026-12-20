@@ -79,15 +79,20 @@ function RadixSelect({
   onChange,
   options,
   label,
+  className,
 }: {
   value: string;
   onChange: (v: string) => void;
   options: { value: string; label: string }[];
   label: string;
+  className?: string;
 }) {
   return (
     <Select.Root value={value} onValueChange={onChange}>
-      <Select.Trigger className={styles.filterSelectTrigger} aria-label={label}>
+      <Select.Trigger
+        className={`${styles.filterSelectTrigger} ${className ?? ""}`}
+        aria-label={label}
+      >
         <Select.Value />
         <Select.Icon>
           <Icon name="chevronDown" size={14} />
@@ -134,6 +139,8 @@ function BoardCanvasInner() {
   const openNewSession = useWorkspace((s) => s.openNewSession);
   const deleteBoard = useWorkspace((s) => s.deleteBoard);
   const openConfirm = useWorkspace((s) => s.openConfirm);
+  const focusId = useWorkspace((s) => s.focusId);
+  const roomTaskId = useWorkspace((s) => s.roomTaskId);
   const firstNote = useWorkspace((s) => s.firstNote);
   const showToast = useWorkspace((s) => s.showToast);
   const pendingFocusNode = useWorkspace((s) => s.pendingFocusNode);
@@ -145,7 +152,10 @@ function BoardCanvasInner() {
   const { zoomIn, zoomOut, fitView, zoomTo, screenToFlowPosition } = useReactFlow();
   const viewport = useViewport();
 
-  const boards = useMemo(() => Object.values(snapshot.boards), [snapshot.boards]);
+  const boards = useMemo(
+    () => Object.values(snapshot.boards).sort((a, b) => a.y - b.y || a.x - b.x),
+    [snapshot.boards],
+  );
   const isGlobal = view === "global";
   const isPhase = view.startsWith("phase:");
   const phaseId = isPhase ? view.slice("phase:".length) : null;
@@ -392,6 +402,7 @@ function BoardCanvasInner() {
             board,
             nodes: lookup,
             visibleIds: filteredIds,
+            inBoardView: false,
             onOpenBoard: handleOpenBoard,
             onDeleteBoard: handleDeleteBoard,
             onOpenPhase: handleOpenPhase,
@@ -414,9 +425,12 @@ function BoardCanvasInner() {
           const bedges = snapshot.edges.filter((e) => e.scope === board.id);
           const data: BoardNodeData = {
             board,
+            boardIndex: boards.findIndex((b) => b.id === board.id) + 1,
             nodeCount: bnodes.length,
             edgeCount: bedges.length,
             impedimentCount: bnodes.filter((n) => n.impediment).length,
+            liveSessionCount: bnodes.filter((n) => n.type === "session" && n.status === "active")
+              .length,
             inBoardView: false,
             onOpenBoard: handleOpenBoard,
             onDeleteBoard: handleDeleteBoard,
@@ -455,6 +469,7 @@ function BoardCanvasInner() {
           board: activeBoard,
           nodes: lookup,
           visibleIds: filteredIds,
+          inBoardView: true,
           onOpenBoard: handleOpenBoard,
           onDeleteBoard: handleDeleteBoard,
           onOpenPhase: handleOpenPhase,
@@ -475,9 +490,13 @@ function BoardCanvasInner() {
       } else {
         const data: BoardNodeData = {
           board: activeBoard,
+          boardIndex: boards.findIndex((b) => b.id === activeBoard.id) + 1,
           nodeCount: baseScopeNodes.length,
           edgeCount: snapshot.edges.filter((e) => e.scope === activeBoard.id).length,
           impedimentCount: baseScopeNodes.filter((n) => n.impediment).length,
+          liveSessionCount: baseScopeNodes.filter(
+            (n) => n.type === "session" && n.status === "active",
+          ).length,
           inBoardView: true,
           onOpenBoard: handleOpenBoard,
           onDeleteBoard: handleDeleteBoard,
@@ -829,6 +848,7 @@ function BoardCanvasInner() {
           })}
         </fieldset>
         <RadixSelect
+          className={styles.tagFilter}
           label={t("ui.filtrar-por-tag")}
           value={filters.tag ?? "all"}
           onChange={(v) => setFilter({ tag: v === "all" ? null : v })}
@@ -860,9 +880,11 @@ function BoardCanvasInner() {
             options={[{ value: "all", label: t("ui.todas-as-fases") }, ...phaseOptions]}
           />
         ) : null}
-        <button type="button" className="btn ghost sm" onClick={() => clearFilter()}>
-          {t("common.clear")}
-        </button>
+        {filterActive ? (
+          <button type="button" className="btn ghost sm" onClick={() => clearFilter()}>
+            {t("common.clear")}
+          </button>
+        ) : null}
         <span className={styles.filterBarSpacer} />
         <span className={styles.filterCount}>
           {filteredNodes.length}{" "}
@@ -892,8 +914,23 @@ function BoardCanvasInner() {
           zoomOnDoubleClick={false}
           minZoom={0.15}
           maxZoom={2.5}
-          fitView
-          fitViewOptions={{ padding: 0.08, maxZoom: 1 }}
+          fitView={
+            !(
+              typeof window !== "undefined" &&
+              window.innerWidth <= 560 &&
+              !!activeBoard &&
+              activeBoard.layout !== "roadmap"
+            )
+          }
+          defaultViewport={{
+            x: 8 - (activeBoard?.x ?? 0) * 0.72,
+            y: 68 - (activeBoard?.y ?? 0) * 0.72,
+            zoom: 0.72,
+          }}
+          fitViewOptions={{
+            padding: isGlobal ? 0.07 : activeBoard?.layout === "roadmap" ? 0.14 : 0.12,
+            maxZoom: 1,
+          }}
           connectionLineType={"default" as ConnectionLineType}
         >
           <Background
@@ -925,7 +962,7 @@ function BoardCanvasInner() {
           </div>
         ) : null}
 
-        {selected.length > 0 ? (
+        {selected.length > 0 && !focusId && !roomTaskId ? (
           <div className={styles.selectionBar} role="toolbar" aria-label={t("ui.selecao")}>
             <span className={styles.selectionCount}>
               {t("selection.count", { count: selected.length })}

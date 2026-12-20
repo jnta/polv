@@ -993,6 +993,18 @@ function TaskRoomDialog({ task, snapshot }: { task: PolvNode; snapshot: Workspac
                 <span
                   className={`${styles.stateBadge} ${styles[`state_${task.state ?? "plan"}`] ?? ""}`}
                 >
+                  <Icon
+                    name={
+                      task.state === "done"
+                        ? "check"
+                        : task.state === "run"
+                          ? "play"
+                          : task.state === "review"
+                            ? "eye"
+                            : "clock"
+                    }
+                    size={12}
+                  />
                   {TASK_STATE_LABEL[task.state ?? "plan"] ?? t("status.plan")}
                 </span>
                 {task.needs && task.state !== "done" ? (
@@ -1004,7 +1016,7 @@ function TaskRoomDialog({ task, snapshot }: { task: PolvNode; snapshot: Workspac
               <div className={styles.headerActions}>
                 <button
                   type="button"
-                  className="btn ghost sm"
+                  className={`btn ghost sm ${styles.deleteAction}`}
                   aria-label={t("ui.excluir-task-v0", { v0: task.title })}
                   onClick={requestDelete}
                 >
@@ -1012,7 +1024,7 @@ function TaskRoomDialog({ task, snapshot }: { task: PolvNode; snapshot: Workspac
                 </button>
                 <button
                   type="button"
-                  className="iconBtn"
+                  className={`iconBtn ${styles.fullscreenBtn}`}
                   aria-label={full ? t("ui.sair-da-tela-cheia") : t("ui.expandir-para-tela-cheia")}
                   title={full ? t("ui.sair-da-tela-cheia") : t("ui.tela-cheia")}
                   onClick={() => setFull((v) => !v)}
@@ -1306,6 +1318,7 @@ function TaskRoomDialog({ task, snapshot }: { task: PolvNode; snapshot: Workspac
                   </div>
                   {!editingTask ? (
                     <div className={styles.taskFoot}>
+                      {reason ? <p className={styles.actionReason}>{reason}</p> : null}
                       <div className={styles.footActions}>
                         {task.impediment ? (
                           <button
@@ -1349,7 +1362,6 @@ function TaskRoomDialog({ task, snapshot }: { task: PolvNode; snapshot: Workspac
                           </button>
                         )}
                       </div>
-                      {reason ? <p className={styles.actionReason}>{reason}</p> : null}
                     </div>
                   ) : null}
                 </>

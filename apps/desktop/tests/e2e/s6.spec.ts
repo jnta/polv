@@ -32,7 +32,7 @@ test("S6 real system states without demo trigger, offline and local error banner
 
 test("S6 focus dialog traps focus, Escape closes and restores node focus", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Checkout", exact: true }).click();
+  await page.getByRole("button", { name: "Abrir board Checkout", exact: true }).click();
   const node = page.locator('.polvNode[data-node-id="note-research"]');
   await node.click();
   const dialog = page.getByRole("dialog");
@@ -45,7 +45,7 @@ test("S6 focus dialog traps focus, Escape closes and restores node focus", async
 
 test("S6 confirm delete node and board copy/focus", async ({ page, request }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Checkout", exact: true }).click();
+  await page.getByRole("button", { name: "Abrir board Checkout", exact: true }).click();
   await page.locator('.polvNode[data-node-id="note-research"]').click();
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("button", { name: "Excluir" }).click();
@@ -59,7 +59,7 @@ test("S6 confirm delete node and board copy/focus", async ({ page, request }) =>
   const data = (await res.json()).data;
   expect(data.nodes.some((n: { id: string }) => n.id === "note-research")).toBe(true);
 
-  await page.getByRole("button", { name: "Excluir", exact: true }).click();
+  await dialog.getByRole("button", { name: /Excluir nota:/ }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Excluir nota" }).click();
   await expect(page.getByText("Nota excluída.")).toBeVisible();
   const res2 = await request.post("http://127.0.0.1:4174/__ipc/workspace_load", { data: {} });
@@ -77,7 +77,7 @@ test("S6 tags editor persists, validates duplicates and bumps version", async ({
   request,
 }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Checkout", exact: true }).click();
+  await page.getByRole("button", { name: "Abrir board Checkout", exact: true }).click();
   await page.locator('.polvNode[data-node-id="note-research"]').click();
   const dialog = page.getByRole("dialog");
   const tags = dialog.getByLabel("Tags");
@@ -104,7 +104,7 @@ test("S6 tags editor persists, validates duplicates and bumps version", async ({
 
 test("S6 kanban drag between columns changes only references", async ({ page, request }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Organização", exact: true }).click();
+  await page.getByRole("button", { name: "Abrir board Organização", exact: true }).click();
   await page.getByRole("button", { name: "Expandir quadro Kanban: Fluxo de entregas" }).click();
   const dialog = page.getByRole("dialog");
   const card = dialog.getByRole("button", { name: "Observabilidade de filas Task", exact: true });
@@ -218,7 +218,7 @@ test("S6 extreme content scrolls internally and never overflows at 320px", async
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto("/");
   await page.getByRole("button", { name: "Abrir navegação" }).click();
-  await page.getByRole("button", { name: "Checkout", exact: true }).click();
+  await page.getByRole("button", { name: "Abrir board Checkout", exact: true }).click();
   const noOverflow = async () => {
     const ok = await page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth + 1,
@@ -234,7 +234,7 @@ test("S6 extreme content scrolls internally and never overflows at 320px", async
   await page.keyboard.press("Escape");
 
   await page.getByRole("button", { name: "Abrir navegação" }).click();
-  await page.getByRole("button", { name: "Organização", exact: true }).click();
+  await page.getByRole("button", { name: "Abrir board Organização", exact: true }).click();
   await page.getByRole("button", { name: "Expandir lista: Checklist de revisão" }).click();
   const listRegion = dialog.getByRole("list", { name: "Itens da lista Checklist de revisão" });
   await expect(listRegion).toHaveAttribute("tabindex", "0");
@@ -265,7 +265,7 @@ test("S6 extreme content scrolls internally and never overflows at 320px", async
   await page.keyboard.press("Escape");
 
   await page.getByRole("button", { name: "Abrir navegação" }).click();
-  await page.getByRole("button", { name: "Checkout", exact: true }).click();
+  await page.getByRole("button", { name: "Abrir board Checkout", exact: true }).click();
   await page.locator('.polvNode[data-node-id="doc-prd"]').click();
   const docRegion = dialog.getByRole("region", { name: "Conteúdo do documento" });
   await expect(docRegion).toHaveAttribute("tabindex", "0");
@@ -285,10 +285,10 @@ test("S6 extreme content scrolls internally and never overflows at 320px", async
 
 test("S6 confirm dialog Escape restores focus to its opener", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Checkout", exact: true }).click();
+  await page.getByRole("button", { name: "Abrir board Checkout", exact: true }).click();
   await page.locator('.polvNode[data-node-id="note-research"]').click();
   const dialog = page.getByRole("dialog");
-  const deleteBtn = dialog.getByRole("button", { name: "Excluir", exact: true });
+  const deleteBtn = dialog.getByRole("button", { name: /Excluir nota:/ });
   await deleteBtn.click();
   const confirm = page.getByRole("dialog", { name: /Excluir a nota/ });
   await expect(confirm).toBeVisible();

@@ -328,19 +328,20 @@ p {
 .toast {
   position: fixed;
   left: 50%;
-  bottom: 24px;
+  bottom: 94px;
   transform: translateX(-50%);
   z-index: 200;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
   max-width: min(520px, calc(100vw - 24px));
-  padding: 10px 14px;
-  border-radius: var(--lq-radius-12);
+  padding: 6px 12px;
+  min-height: 36px;
+  border-radius: 8px;
   background: var(--lq-primary-bg);
   color: var(--lq-primary-fg);
   box-shadow: var(--lq-shadow-popover);
-  font-size: var(--lq-font-ui);
+  font-size: 12px;
   font-weight: 500;
   pointer-events: auto;
 }
@@ -348,13 +349,13 @@ p {
 .toastAction {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 3px;
   border: 1px solid color-mix(in srgb, var(--lq-primary-fg) 50%, transparent);
   background: transparent;
   color: var(--lq-primary-fg);
-  border-radius: var(--lq-radius-8);
-  padding: 4px 8px;
-  font-size: var(--lq-font-caption);
+  border-radius: 6px;
+  padding: 2px 6px;
+  font-size: 11px;
   font-weight: 600;
 }
 
@@ -491,10 +492,9 @@ p {
 }
 
 .resultIcon {
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
-  background: var(--lq-neutral-bg);
+  width: 18px;
+  height: 18px;
+  background: transparent;
   color: var(--lq-text-muted);
   display: inline-flex;
   align-items: center;

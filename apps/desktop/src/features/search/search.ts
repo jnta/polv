@@ -129,7 +129,7 @@ export function resultMeta(node: PolvNode, snapshot: WorkspaceSnapshot): string 
   const label = NODE_LABEL[node.type] ?? node.type;
   const snapshotMark =
     node.type === "session" && node.snapshot ? t("ui.snapshot-ativo.9fabcb") : "";
-  return `${label} · ${boardLabel(node, snapshot)}${snapshotMark}`;
+  return `${label} · ${boardLabel(node, snapshot)}${snapshotMark ? ` ${snapshotMark}` : ""}`;
 }
 
 export interface BoardFilterOption {

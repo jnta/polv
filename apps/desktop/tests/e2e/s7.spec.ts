@@ -210,10 +210,9 @@ test("S7 memory new session wizard opens on step 2 prefilled, creates session an
   const focus = page.getByRole("dialog");
   await expect(focus.getByRole("heading", { name: "Sessão · Nova descoberta" })).toBeVisible();
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("button", { name: "Checkout", exact: true })).toHaveAttribute(
-    "aria-current",
-    "page",
-  );
+  await expect(
+    page.getByRole("button", { name: "Abrir board Checkout", exact: true }),
+  ).toHaveAttribute("aria-current", "page");
   const data = await loadData(request);
   const session = data.nodes.find((n: { title: string }) => n.title === "Sessão · Nova descoberta");
   expect(session.type).toBe("session");

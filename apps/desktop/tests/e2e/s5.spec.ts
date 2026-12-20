@@ -19,8 +19,10 @@ test("S5 roadmap adds deliverable, opens phase canvas and moves task between pha
   request,
 }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Roadmap de integrações", exact: true }).click();
-  await expect(page.getByText("Roadmap de 3 fases")).toBeVisible();
+  await page
+    .getByRole("button", { name: "Abrir board Roadmap de integrações", exact: true })
+    .click();
+  await expect(page.getByText("Template · Roadmap · schema v1")).toBeVisible();
   await expect(page.locator(".polvRoadmapPhase")).toHaveCount(3);
 
   await page.getByRole("button", { name: "Entregável" }).first().click();
@@ -37,7 +39,9 @@ test("S5 roadmap adds deliverable, opens phase canvas and moves task between pha
   await expect(page.locator(".polvNode")).toHaveCount(5);
   await expect(page.locator(".react-flow__edge")).toHaveCount(1);
 
-  await page.getByRole("button", { name: "Roadmap de integrações", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Abrir board Roadmap de integrações", exact: true })
+    .click();
   const source = page.locator('.polvRoadmapPhase[aria-label="Fundação"] .phaseTask', {
     hasText: "Contratos de webhook",
   });

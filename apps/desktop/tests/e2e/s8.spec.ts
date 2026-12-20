@@ -25,7 +25,7 @@ test("S8 task room header, splitter, fullscreen, mobile tabs and focus restore",
   page,
 }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Checkout", exact: true }).click();
+  await page.getByRole("button", { name: "Abrir board Checkout", exact: true }).click();
   const room = await openTask(page, "Checkout em uma etapa");
 
   await expect(room.getByRole("heading", { name: "Checkout em uma etapa" })).toBeVisible();
@@ -68,7 +68,7 @@ test("S8 task room header, splitter, fullscreen, mobile tabs and focus restore",
 
   await page.setViewportSize({ width: 320, height: 640 });
   await page.getByRole("button", { name: "Abrir navegação" }).click();
-  await page.getByRole("button", { name: "Checkout", exact: true }).click();
+  await page.getByRole("button", { name: "Abrir board Checkout", exact: true }).click();
   await page.getByRole("button", { name: "Abrir Sala da task: Checkout em uma etapa" }).click();
   const mobileRoom = page.getByRole("dialog", { name: "Checkout em uma etapa" });
   await expect(mobileRoom).toBeVisible();
@@ -94,7 +94,7 @@ test("S8 task edit, criteria undo, impede, transitions and human acceptance", as
   request,
 }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Checkout", exact: true }).click();
+  await page.getByRole("button", { name: "Abrir board Checkout", exact: true }).click();
   const room = await openTask(page, "Checkout em uma etapa");
 
   await expect(room.getByRole("button", { name: "Enviar para revisão" })).toBeDisabled();
@@ -165,7 +165,9 @@ test("S8 task edit, criteria undo, impede, transitions and human acceptance", as
 
 test("S8 plan to run transition and task deletion confirmation", async ({ page, request }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Roadmap de integrações", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Abrir board Roadmap de integrações", exact: true })
+    .click();
   await page.getByRole("button", { name: "Abrir canvas" }).nth(1).click();
   await expect(page.getByRole("heading", { name: "Integrações essenciais" })).toBeVisible();
   const room = await openTask(page, "Emissão de nota fiscal");
@@ -193,7 +195,7 @@ test("S8 room document reader, editor, picker linking, new document and unlink u
   request,
 }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Checkout", exact: true }).click();
+  await page.getByRole("button", { name: "Abrir board Checkout", exact: true }).click();
   const room = await openTask(page, "Checkout em uma etapa");
   const chatsRegion = room.getByRole("region", { name: "Conversas da task" });
   await expect(
@@ -282,7 +284,7 @@ test("S8 room conversations tabs, picker link/unlink undo, new chat and empty st
   request,
 }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Checkout", exact: true }).click();
+  await page.getByRole("button", { name: "Abrir board Checkout", exact: true }).click();
   const room = await openTask(page, "Checkout em uma etapa");
   const chats = room.getByRole("region", { name: "Conversas da task" });
   const chatTab = chats.getByRole("tab", { name: "Sessão · Ideação de checkout" });
@@ -347,7 +349,7 @@ test("S8 conversation tray starts collapsed, expands, removes/restores context a
   request,
 }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Checkout", exact: true }).click();
+  await page.getByRole("button", { name: "Abrir board Checkout", exact: true }).click();
   const room = await openTask(page, "Checkout em uma etapa");
   const chats = room.getByRole("region", { name: "Conversas da task" });
   const tray = chats.getByRole("region", { name: "Contexto da conversa" });
@@ -403,7 +405,7 @@ test("S8 room opens approval and returns to the same task while same chat scopes
   page,
 }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Checkout", exact: true }).click();
+  await page.getByRole("button", { name: "Abrir board Checkout", exact: true }).click();
   const room = await openTask(page, "Resumo do pedido com frete");
   await room.getByRole("button", { name: /Prévia · Resumo do pedido/ }).click();
   const artifact = page.getByRole("dialog", { name: "Prévia · Resumo do pedido" });
@@ -450,7 +452,7 @@ test("S8 required boolean form fields must be checked before reply", async ({ pa
     },
   });
   await page.goto("/");
-  await page.getByRole("button", { name: "Checkout", exact: true }).click();
+  await page.getByRole("button", { name: "Abrir board Checkout", exact: true }).click();
   await page.getByRole("button", { name: "Abrir detalhes: Sessão · Ideação de checkout" }).click();
   const dialog = page.getByRole("dialog", { name: "Sessão · Ideação de checkout" });
   await dialog.getByLabel("Mensagem para a sessão").fill("Pedir consentimento");

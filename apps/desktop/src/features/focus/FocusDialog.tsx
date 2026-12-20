@@ -79,6 +79,18 @@ const DELETE_COPY: Record<string, { art: string; label: string; noun: string; de
   },
 };
 
+const DELETE_TYPE_LABEL: Record<string, string> = {
+  note: "nota",
+  document: "documento",
+  context: "contexto",
+  session: "sessão de agente",
+  task: "task",
+  approval: "aprovação",
+  artifact: "artefato",
+  kanban: "kanban",
+  list: "lista",
+};
+
 function useAutosize(value: string) {
   const ref = useRef<HTMLTextAreaElement>(null);
   // biome-ignore lint/correctness/useExhaustiveDependencies: value triggers height recalculation
@@ -227,10 +239,6 @@ function DocumentScreen({ node }: { node: PolvNode }) {
         <span>
           ≈ {node.tokens} {t("ui.tokens")}
         </span>
-        <span>·</span>
-        <span>
-          {t("ui.versao")} {node.version}
-        </span>
       </div>
       {/* biome-ignore lint/a11y/noNoninteractiveTabindex: scrollable document region must be keyboard focusable */}
       <section className={styles.docBody} tabIndex={0} aria-label={t("ui.conteudo-do-documento")}>
@@ -311,7 +319,9 @@ function ContextScreen({ node }: { node: PolvNode }) {
               >
                 {item.title}
               </button>
-              <span className={styles.refRowMeta}>{NODE_LABEL[item.type]}</span>
+              <span className={styles.refRowMeta}>
+                {NODE_LABEL[item.type].toLowerCase()} · ≈ {item.tokens || 0} {t("ui.tokens")}
+              </span>
               <button
                 type="button"
                 className="iconBtn"
@@ -575,6 +585,9 @@ function SessionScreen({ node }: { node: PolvNode }) {
             <div className={styles.refRow} key={item.id}>
               <Icon name={NODE_ICON[item.type]} size={14} />
               <span className={styles.refRowTitle}>{item.title}</span>
+              <span className={styles.refRowMeta}>
+                {NODE_LABEL[item.type].toLowerCase()} · ≈ {item.tokens || 0} {t("ui.tokens")}
+              </span>
               <button
                 type="button"
                 className="iconBtn"
@@ -702,10 +715,7 @@ function ArtifactScreen({ node }: { node: PolvNode }) {
       <div className={styles.artifactBig}>
         <div className={styles.artifactMock} aria-hidden="true">
           <div className={styles.artifactBar} style={{ width: "60%" }} />
-          <div
-            className={styles.artifactBar}
-            style={{ width: "40%", background: "var(--lq-brand-orange)" }}
-          />
+          <div className={styles.artifactBar} style={{ width: "40%" }} />
           <div
             style={{
               padding: 10,
@@ -959,7 +969,15 @@ export function FocusDialog() {
                   <Icon name="arrowLeft" size={13} /> {t("ui.voltar-a-sala")}
                 </button>
               ) : null}
-              <button type="button" className="btn ghost sm" onClick={requestDelete}>
+              <button
+                type="button"
+                className="btn ghost sm"
+                aria-label={t("focus.delete", {
+                  v0: DELETE_TYPE_LABEL[node.type] ?? node.type,
+                  v1: node.title,
+                })}
+                onClick={requestDelete}
+              >
                 <Icon name="trash" size={13} /> {t("common.delete")}
               </button>
               <button

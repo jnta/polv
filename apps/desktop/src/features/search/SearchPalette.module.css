@@ -4,7 +4,7 @@
   top: 50%;
   transform: translate(-50%, -50%);
   z-index: 120;
-  width: min(44rem, 94vw);
+  width: min(41.25rem, 94vw);
   max-height: 88dvh;
   display: flex;
   flex-direction: column;
@@ -40,7 +40,7 @@
 }
 
 .body {
-  padding: 12px 16px 12px;
+  padding: 12px 18px;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -176,9 +176,9 @@
 .results {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 6px;
   min-height: 8rem;
-  max-height: min(24rem, 46dvh);
+  max-height: min(21rem, 42dvh);
   overflow: auto;
   padding-right: 2px;
 }
@@ -193,11 +193,11 @@
   align-items: flex-start;
   gap: 10px;
   width: 100%;
-  min-height: 44px;
-  padding: 7px 8px;
-  border: 1px solid transparent;
-  border-radius: var(--lq-radius-8);
-  background: transparent;
+  min-height: 72px;
+  padding: 10px 12px;
+  border: 1px solid var(--lq-border);
+  border-radius: 10px;
+  background: var(--lq-surface);
   color: var(--lq-text);
   text-align: left;
   cursor: pointer;

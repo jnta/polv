@@ -71,12 +71,36 @@
   appearance: none;
 }
 
-.railLabel {
+.railLabelRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 10px 4px;
+  color: color-mix(in srgb, var(--lq-brand-cream) 55%, transparent);
   font-size: 11px;
   letter-spacing: 0.08em;
   font-weight: 600;
-  color: color-mix(in srgb, var(--lq-brand-cream) 55%, transparent);
-  padding: 14px 10px 4px;
+}
+
+.railCount {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: var(--lq-radius-pill);
+  background: color-mix(in srgb, var(--lq-brand-cream) 12%, transparent);
+  color: var(--lq-brand-cream);
+  font-size: 10px;
+  letter-spacing: 0;
+}
+
+.railNewBoard {
+  border: 1px dashed color-mix(in srgb, var(--lq-brand-cream) 28%, transparent);
+  justify-content: flex-start;
+  min-height: 34px;
+  margin-top: 2px;
 }
 
 .boardBtn {
@@ -425,14 +449,16 @@
   .mobileTopbar {
     display: flex;
     align-items: center;
-    gap: 8px;
-    padding: 10px 12px;
+    gap: 6px;
+    padding: 0 10px;
     background: var(--lq-primary-bg);
     color: var(--lq-brand-cream);
-    min-height: 52px;
+    min-height: 48px;
   }
   .mobileTopbar .brandLogo {
-    width: 84px;
+    width: 76px;
+    height: 18px;
+    object-fit: contain;
   }
   .mobileTitle {
     margin-left: auto;
@@ -488,6 +514,7 @@
 .shellCollapsed .brandLogo,
 .shellCollapsed .railText,
 .shellCollapsed .railLabel,
+.shellCollapsed .railLabelRow,
 .shellCollapsed .workspaceName {
   display: none;
 }
@@ -562,6 +589,7 @@
   .shellCollapsed .brandLogo,
   .shellCollapsed .railText,
   .shellCollapsed .railLabel,
+  .shellCollapsed .railLabelRow,
   .shellCollapsed .workspaceName {
     display: revert;
   }

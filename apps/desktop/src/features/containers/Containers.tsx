@@ -254,6 +254,12 @@ export function KanbanContainer({
                 const impediment = ref?.type === "task" && ref.impediment;
                 return (
                   <div className="polvKanbanCard" key={refId}>
+                    <span
+                      className={`polvKanbanCardCheck ${ref?.state === "done" ? "done" : ""}`}
+                      aria-hidden="true"
+                    >
+                      {ref?.state === "done" ? <Icon name="check" size={9} /> : null}
+                    </span>
                     <button
                       type="button"
                       className="polvKanbanCardOpen nodrag"
@@ -473,6 +479,14 @@ export function ListContainer({
           ))}
         </span>
       </div>
+      <div className="polvListProgress">
+        <div className="polvListProgressBar" aria-hidden="true">
+          <span
+            style={{ width: `${items.length ? Math.round((done / items.length) * 100) : 0}%` }}
+          />
+        </div>
+        <small>{t("ui.progresso", { v0: done, v1: items.length })}</small>
+      </div>
       <div className="polvKanbanTitle">{node.title}</div>
       <ul
         className="polvListRows"
@@ -494,18 +508,20 @@ export function ListContainer({
               >
                 {item.checked ? <Icon name="check" size={10} /> : null}
               </button>
-              {linked ? (
-                <button
-                  type="button"
-                  className="polvListRowText listLinkBtn nodrag"
-                  onClick={() => onOpenNode(linked.id)}
-                >
-                  {linked.title}
-                </button>
-              ) : (
-                <span className="polvListRowText">{item.text}</span>
-              )}
-              {linked ? <span className="polvListType">{NODE_LABEL[linked.type]}</span> : null}
+              <span className={`polvListRowMain ${item.checked ? "checked" : ""}`}>
+                {linked ? (
+                  <button
+                    type="button"
+                    className="polvListRowText listLinkBtn nodrag"
+                    onClick={() => onOpenNode(linked.id)}
+                  >
+                    {linked.title}
+                  </button>
+                ) : (
+                  <span className="polvListRowText">{item.text}</span>
+                )}
+                {linked ? <small className="polvListType">{NODE_LABEL[linked.type]}</small> : null}
+              </span>
               <button
                 type="button"
                 className="nodrag kIconBtn"
@@ -522,7 +538,7 @@ export function ListContainer({
       </ul>
       <div className="polvListFoot">
         <form className="nodrag listAddForm" onSubmit={(e) => void addFreeItem(e)}>
-          <label className="listNewLabel" htmlFor={`list-new-${node.id}`}>
+          <label className="srOnly" htmlFor={`list-new-${node.id}`}>
             {t("ui.novo-item")}
           </label>
           <div className="listAddRow">
@@ -536,7 +552,7 @@ export function ListContainer({
               maxLength={120}
             />
             <button type="submit" className="btn secondary sm nodrag">
-              {t("ui.item")}
+              + {t("ui.item")}
             </button>
           </div>
         </form>

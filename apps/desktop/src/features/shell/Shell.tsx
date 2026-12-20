@@ -108,7 +108,10 @@ export function Shell() {
             <span className={styles.railText}>{t("shell.memory")}</span>
           </button>
         </nav>
-        <div className={styles.railLabel}>{t("shell.boards")}</div>
+        <div className={styles.railLabelRow}>
+          <span>{t("shell.boards")}</span>
+          <span className={styles.railCount}>{boards.length}</span>
+        </div>
         <nav className={styles.railNav} aria-label={t("ui.boards")}>
           {boards.map((b) => (
             <button
@@ -119,6 +122,7 @@ export function Shell() {
               title={b.name}
               onClick={() => selectView(b.id)}
             >
+              <span className="srOnly">{t("board.open")} </span>
               <span className={`${styles.boardLetter} ${styles[b.color] ?? ""}`} aria-hidden="true">
                 {b.letter || "B"}
               </span>
@@ -127,7 +131,7 @@ export function Shell() {
           ))}
           <button
             type="button"
-            className={styles.railBtn}
+            className={`${styles.railBtn} ${styles.railNewBoard}`}
             aria-label={t("shell.newBoard")}
             title={t("shell.newBoard")}
             onClick={() => setBoardDialogOpen(true)}

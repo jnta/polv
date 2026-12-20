@@ -28,7 +28,12 @@
   letter-spacing: -0.02em;
   margin: 0 0 var(--lq-space-4, 4px);
   color: var(--lq-text);
-  outline: none;
+}
+
+.head h1:focus-visible {
+  outline: 2px solid var(--lq-focus);
+  outline-offset: 4px;
+  border-radius: 4px;
 }
 
 .head p {
@@ -54,7 +59,8 @@
   background: var(--lq-surface);
   border: 1px solid var(--lq-border);
   border-radius: var(--lq-radius-12, 12px);
-  padding: var(--lq-space-12, 12px);
+  padding: 7px 12px;
+  min-height: 48px;
 }
 
 .searchWrap {
@@ -74,7 +80,7 @@
 
 .search {
   width: 100%;
-  min-height: 40px;
+  min-height: 32px;
   border: 1px solid var(--lq-border-control);
   border-radius: var(--lq-radius-8);
   background: var(--lq-surface);
@@ -96,7 +102,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  min-height: 40px;
+  min-height: 32px;
   min-width: 150px;
   padding: 0 10px;
   border: 1px solid var(--lq-border);
@@ -144,7 +150,7 @@
   font-size: var(--lq-font-caption, 12px);
   font-weight: 500;
   color: var(--lq-text);
-  min-height: 40px;
+  min-height: 32px;
   padding: 0 var(--lq-space-4, 4px);
   cursor: pointer;
   white-space: nowrap;
@@ -164,7 +170,7 @@
   font: 600 var(--lq-font-caption, 12px) var(--lq-font-sans);
   text-decoration: underline;
   text-underline-offset: 3px;
-  min-height: 36px;
+  min-height: 32px;
   padding: 0 var(--lq-space-8, 8px);
   cursor: pointer;
   border-radius: var(--lq-radius-4);

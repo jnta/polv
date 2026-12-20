@@ -9,15 +9,22 @@ import { Icon } from "./Icon";
 const TEMPLATES = [
   {
     value: "blank",
+    icon: "note" as const,
     title: t("onboarding.template.blank"),
     hint: t("onboarding.template.blankHint"),
   },
   {
     value: "kanban",
+    icon: "kanban" as const,
     title: t("onboarding.template.kanban"),
     hint: t("onboarding.template.kanbanHint"),
   },
-  { value: "list", title: t("onboarding.template.list"), hint: t("onboarding.template.listHint") },
+  {
+    value: "list",
+    icon: "listCheck" as const,
+    title: t("onboarding.template.list"),
+    hint: t("onboarding.template.listHint"),
+  },
 ] as const;
 
 export function FirstBoardDialog({
@@ -78,7 +85,7 @@ export function FirstBoardDialog({
       <Dialog.Portal>
         <Dialog.Overlay className="dialogOverlay" />
         <Dialog.Content
-          className="dialogContent"
+          className={`dialogContent ${styles.firstBoardDialog}`}
           aria-labelledby="firstBoardTitle"
           aria-describedby="firstBoardDesc"
           onOpenAutoFocus={(event) => {
@@ -88,13 +95,18 @@ export function FirstBoardDialog({
           }}
         >
           <div className="dialogHead">
-            <div>
-              <Dialog.Title id="firstBoardTitle" asChild>
-                <h2>{t("onboarding.dialogTitle")}</h2>
-              </Dialog.Title>
-              <Dialog.Description id="firstBoardDesc">
-                {t("onboarding.dialogBody")}
-              </Dialog.Description>
+            <div className={styles.dialogHeadRow}>
+              <span className={styles.dialogIcon} aria-hidden="true">
+                <Icon name="note" size={17} />
+              </span>
+              <div>
+                <Dialog.Title id="firstBoardTitle" asChild>
+                  <h2>{t("onboarding.dialogTitle")}</h2>
+                </Dialog.Title>
+                <Dialog.Description id="firstBoardDesc">
+                  {t("onboarding.dialogBody")}
+                </Dialog.Description>
+              </div>
             </div>
             <Dialog.Close asChild>
               <button type="button" className="iconBtn" aria-label={t("common.close")}>
@@ -149,13 +161,19 @@ export function FirstBoardDialog({
               <div className={styles.templateGrid}>
                 {TEMPLATES.map((item) => (
                   <label key={item.value} className={styles.templateCard}>
-                    <input
-                      type="radio"
-                      name="template"
-                      value={item.value}
-                      checked={template === item.value}
-                      onChange={() => setTemplate(item.value)}
-                    />
+                    <span className={styles.templateRadioRow}>
+                      <span className={styles.templateIcon} aria-hidden="true">
+                        <Icon name={item.icon} size={15} />
+                      </span>
+                      <input
+                        type="radio"
+                        name="template"
+                        value={item.value}
+                        aria-label={item.title}
+                        checked={template === item.value}
+                        onChange={() => setTemplate(item.value)}
+                      />
+                    </span>
                     <span>
                       <span className={styles.templateTitle}>{item.title}</span>
                       <span className={styles.templateHint}>{item.hint}</span>
@@ -172,7 +190,6 @@ export function FirstBoardDialog({
                 </button>
               </Dialog.Close>
               <button type="submit" className="btn primary" disabled={submitting}>
-                <Icon name="check" size={16} />
                 {t("onboarding.createBoard")}
               </button>
             </div>

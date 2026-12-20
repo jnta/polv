@@ -70,8 +70,9 @@ export function ConfirmDialog() {
                   justifyContent: "center",
                   width: 32,
                   height: 32,
-                  borderRadius: 8,
-                  background: "var(--lq-danger-bg)",
+                  borderRadius: 6,
+                  border: "1.5px solid var(--lq-danger-text)",
+                  background: "var(--lq-surface)",
                   color: "var(--lq-danger-text)",
                   flex: "none",
                 }}
@@ -100,11 +101,15 @@ export function ConfirmDialog() {
                 marginTop: 12,
                 padding: "8px 10px",
                 borderRadius: 8,
-                background: "var(--lq-neutral-bg)",
-                color: "var(--lq-text-muted)",
+                background: "var(--lq-danger-bg)",
+                color: "var(--lq-danger-text)",
                 fontSize: 12,
+                display: "flex",
+                alignItems: "center",
+                gap: 6,
               }}
             >
+              <Icon name="alert" size={14} />
               {confirm.detail}
             </p>
           ) : null}
@@ -118,7 +123,6 @@ export function ConfirmDialog() {
               {confirm.cancelLabel}
             </button>
             <button type="button" className="btn danger" onClick={() => void handleConfirm()}>
-              <Icon name="trash" size={15} />
               {confirm.confirmLabel}
             </button>
           </div>

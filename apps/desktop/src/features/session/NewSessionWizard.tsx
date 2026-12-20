@@ -47,16 +47,23 @@ function WizardSelect({
   onChange,
   options,
   triggerRef,
+  stepFocus,
 }: {
   label: string;
   value: string;
   onChange: (value: string) => void;
   options: DestinationOption[];
   triggerRef?: React.Ref<HTMLButtonElement>;
+  stepFocus?: boolean;
 }) {
   return (
     <Select.Root value={value} onValueChange={onChange}>
-      <Select.Trigger ref={triggerRef} className={styles.selectTrigger} aria-label={label}>
+      <Select.Trigger
+        ref={triggerRef}
+        className={styles.selectTrigger}
+        aria-label={label}
+        data-step-focus={stepFocus ? "" : undefined}
+      >
         <Select.Value />
         <Select.Icon>
           <Icon name="chevronDown" size={14} />
@@ -331,6 +338,7 @@ export function NewSessionWizard() {
                       <span>{t("ui.board-ou-fase-de-destino")}</span>
                       <WizardSelect
                         label={t("ui.board-ou-fase-de-destino")}
+                        stepFocus
                         value={scope ?? ""}
                         onChange={(value) => {
                           setScope(value);

@@ -16,7 +16,7 @@ test.beforeEach(async ({ request }) => {
 
 test("S3 filters intersect, preserve positions and clear restores", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Checkout", exact: true }).click();
+  await page.getByRole("button", { name: "Abrir board Checkout", exact: true }).click();
   await expect(page.locator(".polvNode")).toHaveCount(10);
 
   await page.getByRole("button", { name: "Precisa de você" }).click();
@@ -39,7 +39,7 @@ test("S3 filters intersect, preserve positions and clear restores", async ({ pag
 
 test("S3 selection bar creates context and relation", async ({ page, request }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Checkout", exact: true }).click();
+  await page.getByRole("button", { name: "Abrir board Checkout", exact: true }).click();
   await page.locator('.polvNode[data-node-id="note-research"]').click({ modifiers: ["Shift"] });
   await expect(page.getByText("1 selecionados")).toBeVisible();
   await page.locator('.polvNode[data-node-id="doc-prd"]').click({ modifiers: ["Shift"] });
@@ -75,7 +75,7 @@ test("S3 node drag persists and + menu creates node at center", async ({ page, r
     | undefined;
   if (!noteBefore) throw new Error("nota do exemplo ausente");
   await page.goto("/");
-  await page.getByRole("button", { name: "Checkout", exact: true }).click();
+  await page.getByRole("button", { name: "Abrir board Checkout", exact: true }).click();
   const node = page.locator('.polvNode[data-node-id="note-research"]');
   const box = await node.boundingBox();
   expect(box).not.toBeNull();
@@ -98,6 +98,6 @@ test("S3 node drag persists and + menu creates node at center", async ({ page, r
   await expect(page.locator(".polvNode")).toHaveCount(11);
   await expect(page.locator(".polvNode").last()).toContainText("Nova nota");
   await page.reload();
-  await page.getByRole("button", { name: "Checkout", exact: true }).click();
+  await page.getByRole("button", { name: "Abrir board Checkout", exact: true }).click();
   await expect(page.locator(".polvNode")).toHaveCount(11);
 });

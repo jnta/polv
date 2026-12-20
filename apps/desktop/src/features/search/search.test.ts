@@ -114,6 +114,7 @@ describe("search helpers", () => {
     expect(normalizeSearch(snippet?.match ?? "")).toBe("frete");
     const session = snapshot.nodes[2];
     expect(resultMeta(session, snapshot)).toContain("snapshot ativo");
+    expect(resultMeta(session, snapshot)).toContain("Checkout · snapshot ativo");
     expect(buildSnippet(note, snapshot, "frete caro")?.match).toBe("Frete caro");
   });
 

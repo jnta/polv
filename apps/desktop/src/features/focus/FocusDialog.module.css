@@ -54,11 +54,11 @@
 
 .noteScreen {
   background: var(--lq-brand-cream);
-  padding: 20px 24px 22px;
+  padding: 18px 24px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  min-height: 360px;
+  gap: 8px;
+  min-height: 270px;
 }
 
 .titleField {
@@ -76,7 +76,7 @@
   resize: none;
   padding: 0;
   font-family: var(--lq-font-serif);
-  font-size: var(--lq-min-title-editorial, 20px);
+  font-size: 19px;
   line-height: 1.25;
   font-weight: 500;
   color: var(--lq-primary-bg);
@@ -106,14 +106,15 @@
 .noteText {
   width: 100%;
   overflow-wrap: anywhere;
-  min-height: 160px;
+  min-height: 104px;
+  max-height: 220px;
   border: 0;
   background: transparent;
   resize: vertical;
   padding: 0;
   font-family: var(--lq-font-serif);
-  font-size: 15px;
-  line-height: 1.5;
+  font-size: 14px;
+  line-height: 1.45;
   color: var(--lq-primary-bg);
   outline: none;
 }
@@ -146,8 +147,8 @@
 }
 
 .docScreen {
-  background: var(--lq-surface);
-  padding: 22px 26px 24px;
+  background: var(--lq-surface-subtle);
+  padding: 18px 24px;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -168,17 +169,18 @@
   flex-wrap: wrap;
   font-size: 11px;
   color: var(--lq-text-muted);
-  padding-bottom: 8px;
-  border-bottom: 1px solid var(--lq-border);
 }
 
 .docBody {
-  font-size: var(--lq-min-body, 14px);
-  line-height: 1.6;
+  font-size: 13px;
+  line-height: 1.55;
   color: var(--lq-text);
-  max-height: 58dvh;
+  max-height: 46dvh;
   overflow: auto;
-  padding-right: 4px;
+  padding: 16px 18px;
+  border: 1px solid var(--lq-border);
+  border-radius: 12px;
+  background: var(--lq-surface);
   overflow-wrap: anywhere;
 }
 
@@ -229,23 +231,42 @@
 .refList {
   display: flex;
   flex-direction: column;
-  border: 1px solid var(--lq-border);
-  border-radius: 10px;
-  overflow: hidden;
+  gap: 6px;
 }
 
 .refRow {
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 38px;
-  padding: 0 10px;
+  min-height: 32px;
+  padding: 0 4px;
   border-bottom: 1px solid var(--lq-border);
-  font-size: 13px;
+  font-size: 12px;
 }
 
 .refRow:last-child {
   border-bottom: 0;
+}
+
+.nodeScreen .refRow {
+  min-height: 48px;
+  padding: 0 10px;
+  border: 1px solid var(--lq-border);
+  border-radius: 10px;
+  background: var(--lq-surface);
+}
+
+.nodeScreen .refRow::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--lq-info-text);
+  flex: none;
+}
+
+.nodeScreen .refRow:last-child {
+  border-bottom: 1px solid var(--lq-border);
 }
 
 .refRowTitle {
@@ -265,8 +286,8 @@
 .sessionFocus {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 18rem;
-  min-height: 480px;
-  max-height: 72dvh;
+  min-height: 620px;
+  max-height: 76dvh;
 }
 
 .chatCol {
@@ -322,8 +343,8 @@
   width: 22px;
   height: 22px;
   border-radius: 6px;
-  background: var(--lq-primary-bg);
-  color: var(--lq-brand-cream);
+  background: color-mix(in srgb, var(--lq-brand-lavender) 46%, white);
+  color: var(--lq-primary-bg);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -333,9 +354,9 @@
 }
 
 .avatarMini.agent {
-  background: var(--lq-surface);
-  color: var(--lq-text);
-  border: 1px solid var(--lq-border);
+  background: var(--lq-primary-bg);
+  color: var(--lq-brand-cream);
+  border: 0;
 }
 
 .msgMeta {
@@ -409,14 +430,15 @@
   flex-direction: column;
   gap: 10px;
   overflow-y: auto;
-  background: var(--lq-surface-subtle);
+  background: var(--lq-info-bg);
 }
 
 .contextSideHead {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 4px;
 }
 
 .contextSideHead h3 {
@@ -523,23 +545,23 @@
 }
 
 .artifactBig {
-  background: var(--lq-surface-subtle);
+  background: var(--lq-canvas);
   border-right: 1px solid var(--lq-border);
-  padding: 22px;
+  padding: 18px;
   display: flex;
   flex-direction: column;
   gap: 12px;
 }
 
 .artifactMock {
-  background: var(--lq-surface);
+  background: var(--lq-brand-cream);
   border: 1px solid var(--lq-border);
   border-radius: 12px;
-  padding: 18px;
+  padding: 14px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  min-height: 280px;
+  gap: 9px;
+  min-height: 210px;
 }
 
 .artifactBar {
@@ -549,10 +571,10 @@
 }
 
 .artifactSide {
-  padding: 22px;
+  padding: 18px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
 }
 
 .artifactFacts {
@@ -577,15 +599,28 @@
 .artifactFacts dd {
   margin: 0;
   color: var(--lq-text);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.artifactFacts div:last-child {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+
+.artifactFacts div:last-child dd {
+  display: inline-flex;
 }
 
 .containerFocus {
-  padding: 18px 20px;
+  padding: 16px 20px;
   display: flex;
   flex-direction: column;
   gap: 10px;
   min-height: 0;
-  height: min(70dvh, 620px);
+  height: min(60dvh, 460px);
   overflow: hidden;
 }
 
@@ -595,8 +630,41 @@
 }
 
 .containerTags {
-  flex: 0 1 240px;
+  flex: 0 1 auto;
   min-width: 0;
+}
+
+.containerFocus :global(.polvKanbanTitle) {
+  display: none;
+}
+
+.noteScreen :global(.tagsEditor),
+.containerTags :global(.tagsEditor) {
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+}
+
+.noteScreen :global(.tagsEditorLabel),
+.containerTags :global(.tagsEditorLabel) {
+  display: none;
+}
+
+.noteScreen :global(.tagsEditorBox),
+.containerTags :global(.tagsEditorBox) {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  gap: 4px;
+}
+
+.noteScreen :global(.tagsEditorInput),
+.containerTags :global(.tagsEditorInput) {
+  min-width: 78px;
+  width: 78px;
+  min-height: 22px;
+  font-size: 11px;
 }
 
 .containerHead {

@@ -56,100 +56,123 @@ export function Onboarding() {
 
   return (
     <main className={styles.onboarding} aria-label={t("onboarding.brandAlt")}>
+      <a className={styles.skip} href="#onboardingPrimary">
+        {t("onboarding.skipToCanvas")}
+      </a>
+      <div className="srOnly" role="status" aria-live="polite">
+        {t("onboarding.status")}
+      </div>
+      <header className={styles.topbar}>
+        <img className={styles.logo} src={logoUrl} alt={t("onboarding.brandAlt")} />
+        {editingName ? (
+          <input
+            ref={nameInputRef}
+            className={styles.nameInput}
+            aria-label={t("onboarding.workspaceNameLabel")}
+            value={nameDraft}
+            maxLength={40}
+            onChange={(e) => setNameDraft(e.target.value)}
+            onBlur={() => void commitName()}
+            onKeyDown={(e) => {
+              if (e.key === t("ui.enter")) {
+                e.preventDefault();
+                void commitName();
+              } else if (e.key === t("ui.escape")) {
+                e.preventDefault();
+                setNameDraft(workspaceName);
+                setEditingName(false);
+              }
+            }}
+          />
+        ) : (
+          <button
+            type="button"
+            className={styles.namePill}
+            aria-label={t("onboarding.renameWorkspace", { name: workspaceName })}
+            onClick={() => setEditingName(true)}
+          >
+            <span>{workspaceName}</span>
+            <Icon name="pencil" size={13} />
+          </button>
+        )}
+      </header>
+
       <section className={styles.left}>
-        <div className={styles.brandRow}>
-          <img className={styles.logo} src={logoUrl} alt={t("onboarding.brandAlt")} />
-        </div>
-
-        <div className={styles.nameRow}>
-          {editingName ? (
-            <input
-              ref={nameInputRef}
-              className={styles.nameInput}
-              aria-label={t("onboarding.workspaceNameLabel")}
-              value={nameDraft}
-              maxLength={40}
-              onChange={(e) => setNameDraft(e.target.value)}
-              onBlur={() => void commitName()}
-              onKeyDown={(e) => {
-                if (e.key === t("ui.enter")) {
-                  e.preventDefault();
-                  void commitName();
-                } else if (e.key === t("ui.escape")) {
-                  e.preventDefault();
-                  setNameDraft(workspaceName);
-                  setEditingName(false);
-                }
-              }}
-            />
-          ) : (
-            <button
-              type="button"
-              className={styles.nameBtn}
-              aria-label={t("onboarding.renameWorkspace", { name: workspaceName })}
-              onClick={() => setEditingName(true)}
-            >
-              <span>{workspaceName}</span>
-              <Icon name="pencil" size={14} />
-            </button>
-          )}
-        </div>
-
+        <span className={styles.eyebrow}>{t("onboarding.eyebrow")}</span>
         <h1 className={styles.title}>{t("onboarding.title")}</h1>
         <p className={styles.body}>{t("onboarding.body")}</p>
 
         <div className={styles.actions}>
           <button
+            id="onboardingPrimary"
             ref={primaryRef}
             type="button"
-            className="btn primary lg"
+            className={`btn primary lg ${styles.primaryBtn}`}
             onClick={() => setDialogOpen(true)}
           >
-            {t("onboarding.primary")}
+            <span>{t("onboarding.primary")}</span>
+            <span className={styles.arrow} aria-hidden="true">
+              →
+            </span>
           </button>
-          <button type="button" className="btn secondary" onClick={() => void handleExample()}>
+          <button
+            type="button"
+            className={`btn secondary lg ${styles.secondaryBtn}`}
+            onClick={() => void handleExample()}
+          >
             {t("onboarding.example")}
           </button>
-          <button type="button" className="btn ghost" onClick={() => void setOnboarded(true)}>
+          <button
+            type="button"
+            className={`btn ghost ${styles.skipBtn}`}
+            onClick={() => void setOnboarded(true)}
+          >
             {t("onboarding.skip")}
           </button>
         </div>
 
         <p className={styles.localNote}>
-          <Icon name="shield" size={16} />
+          <Icon name="shield" size={15} />
           <span>{t("onboarding.localNote")}</span>
         </p>
       </section>
 
       <aside className={styles.illustration} aria-hidden="true">
-        <div className={`${styles.card} ${styles.cardNote}`}>
-          <div className={styles.cardKicker}>
-            <Icon name="note" size={14} />
-            <span>{t("canvas.newNote")}</span>
+        <div className={styles.illustrationFrame}>
+          <div className={`${styles.card} ${styles.cardNote}`}>
+            <div className={styles.cardKicker}>
+              <Icon name="note" size={12} />
+              <span>{t("canvas.newNote")}</span>
+            </div>
+            <div className={`${styles.cardTitle} ${styles.serifTitle}`}>
+              {t("onboarding.demo.noteTitle")}
+            </div>
+            <div className={styles.cardMeta}>{t("onboarding.demo.noteMeta")}</div>
           </div>
-          <div className={`${styles.cardTitle} ${styles.serifTitle}`}>
-            {t("ui.pesquisa-de-checkout")}
+          <div className={`${styles.card} ${styles.cardContext}`}>
+            <div className={styles.cardKicker}>
+              <Icon name="context" size={12} />
+              <span>{t("nodeType.context")}</span>
+            </div>
+            <div className={styles.cardTitle}>{t("onboarding.demo.contextTitle")}</div>
+            <ul className={styles.demoList}>
+              <li>{t("onboarding.demo.contextRef1")}</li>
+              <li>{t("onboarding.demo.contextRef2")}</li>
+            </ul>
+            <div className={styles.cardMeta}>{t("ui.2-fontes-960-tokens")}</div>
           </div>
-          <div className={styles.cardMeta}>{t("ui.so-descobri-o-valor-do-frete-depois-de-p")}</div>
-        </div>
-        <div className={`${styles.card} ${styles.cardContext}`}>
-          <div className={styles.cardKicker}>
-            <Icon name="context" size={14} />
-            <span>{t("nodeType.context")}</span>
+          <div className={`${styles.card} ${styles.cardTask}`}>
+            <div className={styles.cardKicker}>
+              <Icon name="checkSquare" size={12} />
+              <span>{t("nodeType.task")}</span>
+            </div>
+            <div className={styles.cardSub}>{t("onboarding.demo.taskState")}</div>
+            <div className={styles.cardTitle}>{t("onboarding.demo.taskTitle")}</div>
+            <div className={styles.cardBar}>
+              <div className={styles.cardBarFill} />
+            </div>
+            <div className={styles.cardMeta}>{t("onboarding.demo.taskMeta")}</div>
           </div>
-          <div className={styles.cardTitle}>{t("ui.redesenho-do-checkout")}</div>
-          <div className={styles.cardMeta}>{t("ui.2-fontes-960-tokens")}</div>
-        </div>
-        <div className={`${styles.card} ${styles.cardTask}`}>
-          <div className={styles.cardKicker}>
-            <Icon name="checkSquare" size={14} />
-            <span>{t("nodeType.task")}</span>
-          </div>
-          <div className={styles.cardTitle}>{t("ui.checkout-em-uma-etapa")}</div>
-          <div className={styles.cardBar}>
-            <div className={styles.cardBarFill} />
-          </div>
-          <div className={styles.cardMeta}>{t("ui.em-execucao-precisa-de-voce")}</div>
         </div>
       </aside>
 

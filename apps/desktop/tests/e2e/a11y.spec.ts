@@ -10,7 +10,7 @@ test("workspace, focus dialog and 320px have no serious or critical axe violatio
   page,
 }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Checkout", exact: true }).click();
+  await page.getByRole("button", { name: "Abrir board Checkout", exact: true }).click();
   const board = await new AxeBuilder({ page }).analyze();
   const boardSerious = board.violations.filter(
     (v) => v.impact === "serious" || v.impact === "critical",
@@ -48,7 +48,7 @@ test("workspace, focus dialog and 320px have no serious or critical axe violatio
 
   await page.setViewportSize({ width: 320, height: 640 });
   await page.getByRole("button", { name: "Abrir navegação" }).click();
-  await page.getByRole("button", { name: "Organização", exact: true }).click();
+  await page.getByRole("button", { name: "Abrir board Organização", exact: true }).click();
   const mobile = await new AxeBuilder({ page }).analyze();
   const mobileSerious = mobile.violations.filter(
     (v) => v.impact === "serious" || v.impact === "critical",

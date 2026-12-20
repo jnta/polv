@@ -77,7 +77,7 @@ test("S10 settings page opens from rail, navigates sections with focus, shows ab
   page,
 }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Checkout", exact: true }).click();
+  await page.getByRole("button", { name: "Abrir board Checkout", exact: true }).click();
   const gear = page.getByRole("button", { name: "Configurações" });
   await gear.click();
   await expect(gear).toHaveAttribute("aria-current", "page");
@@ -125,10 +125,9 @@ test("S10 settings page opens from rail, navigates sections with focus, shows ab
   }
   await page.setViewportSize({ width: 1440, height: 900 });
   await main.getByRole("button", { name: "Voltar ao workspace" }).click();
-  await expect(page.getByRole("button", { name: "Checkout", exact: true })).toHaveAttribute(
-    "aria-current",
-    "page",
-  );
+  await expect(
+    page.getByRole("button", { name: "Abrir board Checkout", exact: true }),
+  ).toHaveAttribute("aria-current", "page");
   await expect(gear).toBeFocused();
 });
 
@@ -311,7 +310,9 @@ test("S10 local data exports, validates import, refreshes on focus and resets wi
   });
   await expect(page.getByText("Backup importado neste dispositivo.")).toBeVisible();
   await expect(page.getByRole("main", { name: "Configurações" })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Board Importado", exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Abrir board Board Importado", exact: true }),
+  ).toBeVisible();
   const importedData = await loadData(request);
   expect(importedData.workspaceName).toBe("Backup Importado");
   expect(Object.keys(importedData.boards)).toEqual(["board-importado"]);

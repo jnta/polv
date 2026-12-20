@@ -14,6 +14,7 @@ test("S1 onboarding, first board, first note and persistence", async ({ page }) 
   await expect(
     page.getByRole("heading", { name: "Comece pelo seu próximo objetivo." }),
   ).toBeVisible();
+  await expect(page.getByText("Seu workspace local", { exact: true })).toBeVisible();
   const primary = page.getByRole("button", { name: "Criar meu primeiro board" }).first();
   await expect(primary).toBeFocused();
 
@@ -60,12 +61,14 @@ test("S1 skip shows empty workspace and example loader seeds 3 boards", async ({
 
   await page.getByRole("button", { name: "Carregar workspace de exemplo" }).click();
   await expect(page.getByText("Workspace de exemplo carregado.")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Checkout", exact: true }).first()).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "Roadmap de integrações", exact: true }).first(),
+    page.getByRole("button", { name: "Abrir board Checkout", exact: true }).first(),
   ).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "Organização", exact: true }).first(),
+    page.getByRole("button", { name: "Abrir board Roadmap de integrações", exact: true }).first(),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Abrir board Organização", exact: true }).first(),
   ).toBeVisible();
   await expect(page.locator('[data-nav="global"]')).toBeFocused();
 });

@@ -28,9 +28,11 @@ export interface NodeLookup {
 
 export type BoardNodeData = {
   board: Board;
+  boardIndex: number;
   nodeCount: number;
   edgeCount: number;
   impedimentCount: number;
+  liveSessionCount: number;
   inBoardView: boolean;
   onOpenBoard: (id: string) => void;
   onDeleteBoard: (id: string) => void;
@@ -40,6 +42,7 @@ export type RoadmapNodeData = {
   board: Board;
   nodes: NodeLookup;
   visibleIds?: Set<string>;
+  inBoardView?: boolean;
   onOpenBoard: (id: string) => void;
   onDeleteBoard: (id: string) => void;
   onOpenPhase: (phaseId: string) => void;
@@ -417,16 +420,28 @@ export function PolvNodeView({ data, selected }: NodeProps) {
 }
 
 export function BoardNodeView({ data }: NodeProps) {
-  const { board, nodeCount, inBoardView, edgeCount, onOpenBoard, onDeleteBoard } =
-    data as unknown as BoardNodeData;
+  const {
+    board,
+    boardIndex,
+    nodeCount,
+    inBoardView,
+    impedimentCount,
+    liveSessionCount,
+    onOpenBoard,
+    onDeleteBoard,
+  } = data as unknown as BoardNodeData;
+  const indexLabel = t("board.number", { v0: String(boardIndex).padStart(2, "0") });
   return (
-    <div className="polvBoardFrame" style={{ width: "100%", height: "100%" }}>
+    <div
+      className={`polvBoardFrame ${inBoardView ? "polvBoardFrameInView" : "polvBoardFrameGlobal"}`}
+      style={{ width: "100%", height: "100%" }}
+    >
       <div className="polvBoardHead">
         <div>
           <div className="polvBoardKicker">
             <span className={t("ui.boardletter-v0", { v0: board.color })}>{board.letter}</span>
             <span>
-              {board.kind || t("ui.board.8fc123")} {t("ui.board")}
+              {board.kind || t("ui.board.8fc123")} · {indexLabel}
             </span>
           </div>
           <h2
@@ -440,13 +455,17 @@ export function BoardNodeView({ data }: NodeProps) {
             {board.name}
           </h2>
           <div className="polvBoardDesc">{board.desc}</div>
-          <div className="polvBoardMeta">
-            {t("board.nodesCount", { count: nodeCount })}
-            {board.layout === "roadmap"
-              ? t("ui.v0-fases", { v0: (board.phases ?? []).length })
-              : ""}{" "}
-            · {edgeCount} {t("ui.relacoes")}
-          </div>
+          {!inBoardView ? (
+            <div className="polvBoardMeta">
+              {t("board.nodesCount", { count: nodeCount })}
+              {liveSessionCount > 0
+                ? ` ${t("board.liveSessions", { count: liveSessionCount })}`
+                : ""}
+              {impedimentCount > 0
+                ? ` ${t("board.impedimentCount", { count: impedimentCount })}`
+                : ""}
+            </div>
+          ) : null}
         </div>
         <div className="polvBoardActions nodrag">
           {!inBoardView ? (
@@ -457,15 +476,16 @@ export function BoardNodeView({ data }: NodeProps) {
             >
               {t("board.open")}
             </button>
-          ) : null}
-          <button
-            type="button"
-            className="btn ghost sm nodrag"
-            onClick={() => onDeleteBoard(board.id)}
-          >
-            <Icon name="trash" size={13} />
-            {t("board.delete")}
-          </button>
+          ) : (
+            <button
+              type="button"
+              className="btn ghost sm nodrag"
+              onClick={() => onDeleteBoard(board.id)}
+            >
+              <Icon name="trash" size={13} />
+              {t("board.delete")}
+            </button>
+          )}
         </div>
       </div>
     </div>
@@ -477,6 +497,7 @@ export function RoadmapBoardNodeView({ data }: NodeProps) {
     board,
     nodes,
     visibleIds,
+    inBoardView,
     onOpenBoard,
     onDeleteBoard,
     onOpenPhase,
@@ -491,7 +512,7 @@ export function RoadmapBoardNodeView({ data }: NodeProps) {
           <div className="polvBoardKicker">
             <span className={t("ui.boardletter-v0", { v0: board.color })}>{board.letter}</span>
             <span>
-              {board.kind || t("ui.template")} {t("ui.roadmap-de")} {phases.length} {t("ui.fases")}
+              {board.kind || t("ui.template")} · {t("board.roadmapKicker")}
             </span>
           </div>
           <h2
@@ -505,47 +526,62 @@ export function RoadmapBoardNodeView({ data }: NodeProps) {
             {board.name}
           </h2>
           <div className="polvBoardDesc">{board.desc}</div>
-          <div className="polvBoardMeta">
-            {phases.length} {t("ui.fases.7db968")}{" "}
-            {phases.reduce(
-              (sum, p) =>
-                sum +
-                Object.values(nodes).filter(
-                  (n) => n?.board === "phase" && n.phase === p.id && n.type === "task",
-                ).length,
-              0,
-            )}{" "}
-            {t("ui.entregaveis")}
-          </div>
+          {!inBoardView ? (
+            <div className="polvBoardMeta">
+              {phases.length} {t("ui.fases.7db968")}{" "}
+              {phases.reduce(
+                (sum, p) =>
+                  sum +
+                  Object.values(nodes).filter(
+                    (n) => n?.board === "phase" && n.phase === p.id && n.type === "task",
+                  ).length,
+                0,
+              )}{" "}
+              {t("ui.entregaveis")}{" "}
+              {phases.reduce(
+                (sum, p) =>
+                  sum +
+                  Object.values(nodes).filter(
+                    (n) =>
+                      n?.board === "phase" && n.phase === p.id && n.type === "task" && n.impediment,
+                  ).length,
+                0,
+              )}{" "}
+              {t("ui.impedimentos")}
+            </div>
+          ) : null}
         </div>
         <div className="polvBoardActions nodrag">
-          <button
-            type="button"
-            className="btn secondary sm nodrag"
-            onClick={() => onOpenBoard(board.id)}
-          >
-            {t("board.open")}
-          </button>
-          <button
-            type="button"
-            className="btn ghost sm nodrag"
-            onClick={() => onDeleteBoard(board.id)}
-          >
-            <Icon name="trash" size={13} />
-            {t("board.delete")}
-          </button>
+          {!inBoardView ? (
+            <button
+              type="button"
+              className="btn secondary sm nodrag"
+              onClick={() => onOpenBoard(board.id)}
+            >
+              {t("board.open")}
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="btn ghost sm nodrag"
+              onClick={() => onDeleteBoard(board.id)}
+            >
+              <Icon name="trash" size={13} />
+              {t("board.delete")}
+            </button>
+          )}
         </div>
       </div>
       <div className="polvRoadmapPhases">
         {phases.map((phase) => {
-          const phaseNodes = Object.values(nodes).filter((n): n is PolvNode => {
-            if (n?.board !== "phase" || n.phase !== phase.id) return false;
-            return !visibleIds || visibleIds.has(n.id);
-          });
+          const allPhaseNodes = Object.values(nodes).filter((n): n is PolvNode =>
+            Boolean(n && n.board === "phase" && n.phase === phase.id),
+          );
+          const phaseNodes = allPhaseNodes.filter((n) => !visibleIds || visibleIds.has(n.id));
           const tasks = phaseNodes.filter((n) => n.type === "task");
           const accepted = tasks.filter((n) => n.state === "done").length;
           const blocked = tasks.filter((n) => n.impediment).length;
-          const notes = phaseNodes.filter((n) => n.type === "note");
+          const notes = allPhaseNodes.filter((n) => n.type === "note");
           return (
             <section
               className="polvRoadmapPhase"
@@ -591,6 +627,7 @@ export function RoadmapBoardNodeView({ data }: NodeProps) {
                     <span className={t("ui.phasetaskstate-state-v0", { v0: task.state ?? "plan" })}>
                       {TASK_STATE_LABEL[task.state ?? "plan"]}
                     </span>
+                    <TagsPreview tags={task.tags ?? []} />
                     {task.impediment ? (
                       <span className="phaseTaskImpediment dangerText">
                         {t("task.blocked")} · {task.impediment}
@@ -599,20 +636,27 @@ export function RoadmapBoardNodeView({ data }: NodeProps) {
                   </li>
                 ))}
               </ul>
+              {notes[0] ? (
+                <div className="phaseNote">
+                  <span className="phaseNoteLabel">{t("ui.nota-da-fase")}</span>
+                  <strong>{notes[0].title}</strong>
+                  <p>{notes[0].text}</p>
+                </div>
+              ) : null}
               <div className="phaseFoot">
-                <button
-                  type="button"
-                  className="btn ghost sm nodrag"
-                  onClick={() => onOpenPhase(phase.id)}
-                >
-                  {t("ui.abrir-canvas")}
-                </button>
                 <button
                   type="button"
                   className="btn ghost sm nodrag"
                   onClick={() => onAddDeliverable(phase.id)}
                 >
                   <Icon name="plus" size={12} /> {t("ui.entregavel")}
+                </button>
+                <button
+                  type="button"
+                  className="btn ghost sm nodrag"
+                  onClick={() => onOpenPhase(phase.id)}
+                >
+                  {t("ui.abrir-canvas")} →
                 </button>
               </div>
             </section>

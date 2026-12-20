@@ -96,7 +96,7 @@ test("S9 standalone session sends prompt with sandbox policy and active context,
 }) => {
   await configureMock(request, { delayMs: 650 });
   await page.goto("/");
-  await page.getByRole("button", { name: "Checkout", exact: true }).click();
+  await page.getByRole("button", { name: "Abrir board Checkout", exact: true }).click();
   await page.getByRole("button", { name: "Abrir detalhes: Sessão · Ideação de checkout" }).click();
   const dialog = page.getByRole("dialog", { name: "Sessão · Ideação de checkout" });
   await expect(dialog).toBeVisible();
@@ -150,7 +150,7 @@ test("S9 standalone session sends prompt with sandbox policy and active context,
   expect(promptText).not.toContain("Resumo do pedido com frete");
 
   await page.reload();
-  await page.getByRole("button", { name: "Checkout", exact: true }).click();
+  await page.getByRole("button", { name: "Abrir board Checkout", exact: true }).click();
   await page.getByRole("button", { name: "Abrir detalhes: Sessão · Ideação de checkout" }).click();
   const reopened = page.getByRole("dialog", { name: "Sessão · Ideação de checkout" });
   await expect(reopened.getByText("Explique o frete", { exact: true })).toBeVisible();
@@ -163,7 +163,7 @@ test("S9 context change creates new remote session and removes previous best-eff
 }) => {
   await configureMock(request, { delayMs: 60 });
   await page.goto("/");
-  await page.getByRole("button", { name: "Checkout", exact: true }).click();
+  await page.getByRole("button", { name: "Abrir board Checkout", exact: true }).click();
   await page.getByRole("button", { name: "Abrir detalhes: Sessão · Ideação de checkout" }).click();
   const dialog = page.getByRole("dialog", { name: "Sessão · Ideação de checkout" });
   await dialog.getByLabel("Mensagem para a sessão").fill("Primeira pergunta");
@@ -214,7 +214,7 @@ test("S9 task scope isolates active context per Task and excluded context is not
 }) => {
   await configureMock(request, { delayMs: 30 });
   await page.goto("/");
-  await page.getByRole("button", { name: "Checkout", exact: true }).click();
+  await page.getByRole("button", { name: "Abrir board Checkout", exact: true }).click();
   await page.getByRole("button", { name: "Abrir Sala da task: Checkout em uma etapa" }).click();
   const room = page.getByRole("dialog", { name: "Checkout em uma etapa" });
   const trayRegion = room.getByRole("region", { name: "Contexto da conversa" });
@@ -261,7 +261,7 @@ test("S9 cancel, retry idempotent, failure preserving draft and offline queue", 
 }) => {
   await configureMock(request, { delayMs: 4000 });
   await page.goto("/");
-  await page.getByRole("button", { name: "Checkout", exact: true }).click();
+  await page.getByRole("button", { name: "Abrir board Checkout", exact: true }).click();
   await page.getByRole("button", { name: "Abrir detalhes: Sessão · Ideação de checkout" }).click();
   const dialog = page.getByRole("dialog", { name: "Sessão · Ideação de checkout" });
   const input = dialog.getByLabel("Mensagem para a sessão");
@@ -348,7 +348,7 @@ test("S9 human permission and form cards reply through OpenCode and expired asks
     askMessage: "Permitir comando de teste?",
   });
   await page.goto("/");
-  await page.getByRole("button", { name: "Checkout", exact: true }).click();
+  await page.getByRole("button", { name: "Abrir board Checkout", exact: true }).click();
   await page.getByRole("button", { name: "Abrir detalhes: Sessão · Ideação de checkout" }).click();
   const dialog = page.getByRole("dialog", { name: "Sessão · Ideação de checkout" });
   const input = dialog.getByLabel("Mensagem para a sessão");
@@ -432,14 +432,14 @@ test("S9 reload reconciles pending execution without duplicate messages", async 
 }) => {
   await configureMock(request, { delayMs: 900 });
   await page.goto("/");
-  await page.getByRole("button", { name: "Checkout", exact: true }).click();
+  await page.getByRole("button", { name: "Abrir board Checkout", exact: true }).click();
   await page.getByRole("button", { name: "Abrir detalhes: Sessão · Ideação de checkout" }).click();
   const dialog = page.getByRole("dialog", { name: "Sessão · Ideação de checkout" });
   await dialog.getByLabel("Mensagem para a sessão").fill("Reconciliar após reload");
   await dialog.getByRole("button", { name: "Enviar mensagem" }).click();
   await expect(dialog.getByRole("button", { name: "Cancelar" })).toBeVisible();
   await page.reload();
-  await page.getByRole("button", { name: "Checkout", exact: true }).click();
+  await page.getByRole("button", { name: "Abrir board Checkout", exact: true }).click();
   await page.getByRole("button", { name: "Abrir detalhes: Sessão · Ideação de checkout" }).click();
   const reopened = page.getByRole("dialog", { name: "Sessão · Ideação de checkout" });
   await expect(reopened.getByText("Resposta mock: Reconciliar após reload")).toBeVisible({
@@ -468,7 +468,7 @@ test("S9 reset discards the previous remote session history before recreating", 
   const MOCK = "http://127.0.0.1:4199";
   const openSession = async () => {
     await page.goto("/");
-    await page.getByRole("button", { name: "Checkout", exact: true }).click();
+    await page.getByRole("button", { name: "Abrir board Checkout", exact: true }).click();
     await page
       .getByRole("button", { name: "Abrir detalhes: Sessão · Ideação de checkout" })
       .click();

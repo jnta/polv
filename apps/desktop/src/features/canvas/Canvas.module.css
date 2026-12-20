@@ -389,6 +389,22 @@
   .filterBar {
     padding: 8px 10px;
     gap: 6px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .filterBar::-webkit-scrollbar {
+    display: none;
+  }
+  .filterChips {
+    flex-wrap: nowrap;
+    flex: none;
+  }
+  .filterBar > * {
+    flex: none;
+  }
+  .tagFilter {
+    display: none;
   }
   .filterChip {
     min-height: 34px;

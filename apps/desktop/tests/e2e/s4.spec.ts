@@ -16,7 +16,7 @@ test.beforeEach(async ({ request }) => {
 
 test("S4 note focus edits title with validation and version", async ({ page, request }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Checkout", exact: true }).click();
+  await page.getByRole("button", { name: "Abrir board Checkout", exact: true }).click();
   await page.locator('.polvNode[data-node-id="note-research"]').click();
   const dialog = page.getByRole("dialog");
   await expect(dialog).toBeVisible();
@@ -43,7 +43,7 @@ test("S4 document reader, context remove with undo and approval/artifact", async
   request,
 }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Checkout", exact: true }).click();
+  await page.getByRole("button", { name: "Abrir board Checkout", exact: true }).click();
 
   await page.locator('.polvNode[data-node-id="doc-prd"]').click();
   const dialog = page.getByRole("dialog");
@@ -89,7 +89,7 @@ test("S4 kanban and list focus interactions, undo and local checkbox", async ({
   request,
 }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Organização", exact: true }).click();
+  await page.getByRole("button", { name: "Abrir board Organização", exact: true }).click();
 
   await page.getByRole("button", { name: "Expandir quadro Kanban: Fluxo de entregas" }).click();
   const dialog = page.getByRole("dialog");
