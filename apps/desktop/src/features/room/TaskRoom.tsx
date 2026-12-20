@@ -983,9 +983,6 @@ function TaskRoomDialog({ task, snapshot }: { task: PolvNode; snapshot: Workspac
         >
           <div className={styles.header}>
             <div className={styles.headerRow}>
-              <span className={styles.typeIcon} aria-hidden="true">
-                <Icon name="checkSquare" size={15} />
-              </span>
               <Dialog.Title id="roomTitle" asChild>
                 <h2>{task.title}</h2>
               </Dialog.Title>

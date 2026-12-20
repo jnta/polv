@@ -11,12 +11,20 @@
 .filterBar {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 10px 16px;
+  gap: var(--lq-space-4);
+  padding: var(--lq-space-8) var(--lq-space-16);
+  min-height: 60px;
   border-bottom: 1px solid var(--lq-border);
-  background: color-mix(in srgb, var(--lq-canvas) 88%, var(--lq-surface));
-  flex-wrap: wrap;
+  background: var(--lq-surface);
+  flex-wrap: nowrap;
+  white-space: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
   z-index: 5;
+}
+
+.filterBar::-webkit-scrollbar {
+  display: none;
 }
 
 .filterBar.empty {
@@ -24,31 +32,46 @@
   background: transparent;
   min-height: 0;
   padding: 0;
+  overflow: hidden;
+}
+
+.mobileRailBtn {
+  display: none;
+  flex: none;
+  color: var(--lq-text);
 }
 
 .filterChips {
   display: flex;
   align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
+  gap: var(--lq-space-4);
+  flex-wrap: nowrap;
+  flex: none;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
 }
 
 .filterChip {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: var(--lq-space-4);
   min-height: 36px;
-  padding: 0 14px;
+  padding: 0 var(--lq-space-8);
   border: 1px solid var(--lq-border);
   border-radius: var(--lq-radius-pill);
   background: var(--lq-surface);
   color: var(--lq-text-muted);
-  font-size: var(--lq-font-ui);
+  font-size: var(--lq-font-caption);
   font-weight: 500;
+  line-height: 1.2;
   white-space: nowrap;
+  flex: none;
 }
 
 .filterChip:hover {
+  background: var(--lq-neutral-bg);
   border-color: var(--lq-border-control);
 }
 
@@ -59,25 +82,55 @@
   font-weight: 600;
 }
 
-.filterChip .chipCount {
-  opacity: 0.72;
+.chipCount {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  padding: 0 var(--lq-space-4);
+  border-radius: var(--lq-radius-pill);
+  background: var(--lq-neutral-bg);
+  color: var(--lq-text-muted);
+  font-size: var(--lq-font-caption);
+  font-weight: 600;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+
+.filterChip.active .chipCount {
+  background: color-mix(in srgb, var(--lq-primary-fg) 22%, transparent);
+  color: inherit;
+}
+
+.filterSep {
+  width: 1px;
+  height: 24px;
+  background: var(--lq-border);
+  flex: none;
+  margin: 0 var(--lq-space-4);
 }
 
 .filterSelectTrigger {
   display: inline-flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  min-height: 38px;
-  min-width: 132px;
-  padding: 0 12px;
-  border: 1px solid var(--lq-border);
+  gap: var(--lq-space-8);
+  min-height: 44px;
+  min-width: 10rem;
+  padding: 0 var(--lq-space-12);
+  border: 1px solid var(--lq-border-control);
   border-radius: var(--lq-radius-8);
   background: var(--lq-surface);
   color: var(--lq-text);
   font-size: var(--lq-font-ui);
   font-weight: 500;
+  line-height: 1.4;
   white-space: nowrap;
+  flex: none;
+}
+
+.filterSelectTrigger:hover {
+  background: var(--lq-neutral-bg);
 }
 
 .filterSelectTrigger[data-placeholder] {
@@ -183,38 +236,58 @@
   cursor: grab;
 }
 
-.legendBar {
+.canvasBottom {
   position: absolute;
-  left: 16px;
-  bottom: 14px;
-  z-index: 6;
+  left: var(--lq-space-16);
+  right: var(--lq-space-16);
+  bottom: var(--lq-space-16);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: end;
+  gap: var(--lq-space-8);
+  pointer-events: none;
+  z-index: 9;
+}
+
+.canvasBottom > * {
+  pointer-events: auto;
+}
+
+.legendBar {
+  justify-self: start;
   display: flex;
+  flex-wrap: nowrap;
   align-items: center;
-  gap: 2px;
+  gap: var(--lq-space-4);
   min-width: 0;
-  max-width: calc(100% - 180px);
-  min-height: 44px;
-  padding: 6px 10px;
+  max-width: 100%;
+  min-height: 46px;
+  padding: var(--lq-space-4) var(--lq-space-8);
   border-radius: var(--lq-radius-12);
   border: 1px solid var(--lq-border);
-  background: color-mix(in srgb, var(--lq-surface) 94%, transparent);
-  box-shadow: 0 2px 8px rgb(42 27 56 / 6%);
+  background: var(--lq-surface);
   overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.legendBar::-webkit-scrollbar {
+  display: none;
 }
 
 .legendItem {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  min-height: 30px;
-  padding: 0 8px;
-  border: 0;
-  border-radius: var(--lq-radius-8);
+  gap: var(--lq-space-4);
+  min-height: 36px;
+  padding: 0 var(--lq-space-8);
+  border: 1px solid transparent;
+  border-radius: var(--lq-radius-4);
   background: transparent;
   color: var(--lq-text-muted);
-  font-size: 11px;
+  font-size: var(--lq-font-caption);
   font-weight: 500;
   white-space: nowrap;
+  flex: none;
 }
 
 .legendItem:hover {
@@ -222,14 +295,16 @@
 }
 
 .legendItem[aria-pressed="false"] {
-  opacity: 0.4;
+  opacity: 0.42;
+  text-decoration: line-through;
 }
 
 .legendLine {
-  width: 18px;
+  width: 16px;
   height: 0;
-  border-top: 1.5px solid currentColor;
+  border-top: 2px solid currentColor;
   display: inline-block;
+  flex: none;
 }
 
 .legendLine.dashed {
@@ -260,31 +335,29 @@
 }
 
 .toolDock {
-  position: absolute;
-  left: 50%;
-  bottom: 14px;
-  transform: translateX(-50%);
-  z-index: 7;
+  justify-self: center;
   display: flex;
   align-items: center;
-  gap: 2px;
-  padding: 5px;
+  gap: var(--lq-space-4);
+  padding: var(--lq-space-4);
   border-radius: var(--lq-radius-12);
   border: 1px solid var(--lq-border);
   background: var(--lq-surface);
-  box-shadow: 0 2px 10px rgb(42 27 56 / 8%);
 }
 
 .toolBtn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 34px;
-  height: 34px;
-  border: 0;
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 1px solid transparent;
   border-radius: var(--lq-radius-8);
   background: transparent;
   color: var(--lq-text-muted);
+  flex: none;
 }
 
 .toolBtn:hover {
@@ -302,7 +375,7 @@
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  padding: 0 4px;
+  padding: 0;
 }
 
 .newMenuContent {
@@ -320,8 +393,8 @@
   align-items: center;
   gap: 8px;
   width: 100%;
-  min-height: 34px;
-  padding: 0 10px;
+  min-height: 40px;
+  padding: 0 var(--lq-space-12);
   border: 0;
   border-radius: var(--lq-radius-8);
   background: transparent;
@@ -338,24 +411,21 @@
 }
 
 .zoomDock {
-  position: absolute;
-  right: 16px;
-  bottom: 14px;
-  z-index: 6;
+  justify-self: end;
   display: flex;
   align-items: center;
-  gap: 2px;
-  padding: 5px;
+  gap: var(--lq-space-4);
+  padding: var(--lq-space-4);
   border-radius: var(--lq-radius-12);
   border: 1px solid var(--lq-border);
   background: var(--lq-surface);
-  box-shadow: 0 2px 8px rgb(42 27 56 / 6%);
 }
 
 .zoomValue {
-  min-width: 44px;
+  min-width: 56px;
   text-align: center;
   font-size: var(--lq-font-caption);
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: var(--lq-text-muted);
 }
@@ -376,29 +446,41 @@
 }
 
 @media (max-width: 1023px) {
+  .canvasBottom {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      "legend legend"
+      "tool zoom";
+    align-items: end;
+    gap: var(--lq-space-8);
+    left: var(--lq-space-12);
+    right: var(--lq-space-12);
+    bottom: var(--lq-space-12);
+  }
   .legendBar {
-    left: 12px;
-    right: 12px;
-    bottom: 64px;
-    max-width: calc(100% - 24px);
-    justify-content: flex-start;
+    grid-area: legend;
+    justify-self: stretch;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+  .toolDock {
+    grid-area: tool;
+    justify-self: start;
+  }
+  .zoomDock {
+    grid-area: zoom;
+    justify-self: end;
   }
 }
 
-@media (max-width: 560px) {
+@media (max-width: 640px) {
+  .mobileRailBtn {
+    display: grid;
+  }
   .filterBar {
-    padding: 8px 10px;
-    gap: 6px;
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-  .filterBar::-webkit-scrollbar {
-    display: none;
-  }
-  .filterChips {
-    flex-wrap: nowrap;
-    flex: none;
+    padding: var(--lq-space-12);
+    min-height: 60px;
+    gap: var(--lq-space-4);
   }
   .filterBar > * {
     flex: none;
@@ -406,35 +488,42 @@
   .tagFilter {
     display: none;
   }
-  .filterChip {
-    min-height: 34px;
-    padding: 0 10px;
-    font-size: 12px;
-  }
-  .filterSelectTrigger {
-    min-height: 34px;
-    min-width: 108px;
-    font-size: 12px;
-    gap: 8px;
-  }
   .filterBarSpacer {
     display: none;
   }
-  .toolDock {
-    left: auto;
-    right: 12px;
-    transform: none;
-    bottom: 12px;
+  .filterCount {
+    display: none;
   }
-  .zoomDock {
-    right: 12px;
-    bottom: 56px;
+  .canvasBottom {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-areas: "legend tool zoom";
+    gap: var(--lq-space-4);
+    left: var(--lq-space-8);
+    right: var(--lq-space-8);
+    bottom: var(--lq-space-8);
   }
   .legendBar {
-    bottom: 100px;
-    left: 8px;
-    right: 8px;
-    max-width: calc(100% - 16px);
+    grid-area: legend;
+    justify-self: stretch;
+    max-width: 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding: var(--lq-space-4) var(--lq-space-8);
+  }
+  .toolDock {
+    grid-area: tool;
+    justify-self: end;
+    gap: 0;
+  }
+  .zoomDock {
+    grid-area: zoom;
+    justify-self: end;
+    gap: 0;
+  }
+  .zoomDock button[aria-label="Afastar"],
+  .zoomDock button[aria-label="Aproximar"],
+  .zoomDock .zoomValue {
+    display: none;
   }
 }
 

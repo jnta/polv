@@ -139,7 +139,7 @@ function TagsPreview({ tags }: { tags: string[] }) {
           {tag}
         </span>
       ))}
-      {tags.length > 3 ? <span className="tag">+{tags.length - 3}</span> : null}
+      {tags.length > 3 ? <span className="tag tagMore">+{tags.length - 3}</span> : null}
     </span>
   );
 }
@@ -147,14 +147,15 @@ function TagsPreview({ tags }: { tags: string[] }) {
 function NoteBody({ node }: { node: PolvNode }) {
   return (
     <>
+      <div className="polvNodeTop">
+        <TypeKicker node={node} />
+      </div>
       <div className="polvNodeTitle serif" title={node.title}>
         {node.title}
       </div>
       {node.text ? <div className="polvNodeBody clamp3">{node.text}</div> : null}
-      <div className="polvNodeMeta">
-        <span>{node.source || t("canvas.newNote")}</span>
-        {node.tags?.length ? <TagsPreview tags={node.tags} /> : null}
-      </div>
+      <div className="polvNodeSource">{node.source || t("canvas.newNote")}</div>
+      <TagsPreview tags={node.tags ?? []} />
     </>
   );
 }
@@ -162,11 +163,19 @@ function NoteBody({ node }: { node: PolvNode }) {
 function DocumentBody({ node }: { node: PolvNode }) {
   return (
     <>
+      <div className="polvNodeTop">
+        <TypeKicker node={node} />
+        <span className="polvDocNum">v{node.version}</span>
+      </div>
       <div className="polvNodeTitle" title={node.title}>
         {node.title}
       </div>
-      <div className="polvNodeSub">{node.meta || t("nodeType.document")}</div>
       {node.excerpt ? <div className="polvNodeBody clamp3">{node.excerpt}</div> : null}
+      <div className="polvDocLines" aria-hidden="true">
+        <span />
+        <span className="short" />
+        <span />
+      </div>
       <TagsPreview tags={node.tags ?? []} />
     </>
   );
@@ -174,23 +183,35 @@ function DocumentBody({ node }: { node: PolvNode }) {
 
 function ContextBody({ node, lookup }: { node: PolvNode; lookup: NodeLookup }) {
   const refs = (node.refs ?? []).map((id) => lookup[id]).filter(Boolean) as PolvNode[];
+  const tokens = refs.reduce((sum, ref) => sum + (ref.tokens || 0), 0);
   return (
     <>
+      <div className="polvNodeTop">
+        <TypeKicker node={node} />
+      </div>
       <div className="polvNodeTitle" title={node.title}>
         {node.title}
       </div>
       <ul className="polvMiniList">
-        {refs.slice(0, 3).map((ref) => (
+        {refs.slice(0, 2).map((ref) => (
           <li key={ref.id}>
             <span className="bullet" aria-hidden="true" />
             <span>{ref.title}</span>
           </li>
         ))}
+        {refs.length > 2 ? (
+          <li>
+            <span className="bullet muted" aria-hidden="true" />
+            <span>+{refs.length - 2} fontes</span>
+          </li>
+        ) : null}
       </ul>
-      <div className="polvNodeMeta">
+      <div className="polvCtxMeta">
         <span>
-          {refs.length} {refs.length === 1 ? t("ui.fonte") : t("ui.fontes")} · ≈ {node.tokens || 0}{" "}
-          {t("ui.tokens")}
+          {refs.length} {refs.length === 1 ? t("ui.fonte") : t("ui.fontes")}
+        </span>
+        <span>
+          ≈ {tokens} {t("ui.tokens")}
         </span>
       </div>
       <TagsPreview tags={node.tags ?? []} />
@@ -203,11 +224,12 @@ function SessionBody({ node }: { node: PolvNode }) {
   const last = msgs.slice(-2);
   return (
     <>
-      <div className="polvNodeTitleRow">
-        <div className="polvNodeTitle" title={node.title}>
-          {node.title}
-        </div>
+      <div className="polvNodeTop">
+        <TypeKicker node={node} />
         <StatusBadge node={node} />
+      </div>
+      <div className="polvNodeTitle" title={node.title}>
+        {node.title}
       </div>
       <div className="polvSessionMsgs">
         {last.map((m) => (
@@ -235,7 +257,7 @@ function TaskBody({ node }: { node: PolvNode }) {
   const checked = criteria.filter((c) => c.checked).length;
   return (
     <>
-      <div className="polvNodeTitleRow">
+      <div className="polvNodeTop">
         <TypeKicker node={node} />
         <StatusBadge node={node} />
       </div>
@@ -252,10 +274,11 @@ function TaskBody({ node }: { node: PolvNode }) {
       ) : null}
       {node.goal ? <div className="polvNodeBody clamp2">{node.goal}</div> : null}
       <div className="polvTaskFoot">
-        <span className="polvMetaMono">
+        <span className="polvMetaMono polvCriteriaMeta">
+          <Icon name="checkSquare" size={11} />
           {checked} {t("ui.de.089153")} {criteria.length} {t("ui.criterios")}
         </span>
-        <span className="polvLinkLike">{t("ui.abrir-sala")}</span>
+        <span className="polvLinkLike">{t("ui.abrir-sala")} →</span>
       </div>
       <div className="polvNodeMeta">
         {node.needs ? (
@@ -272,6 +295,9 @@ function TaskBody({ node }: { node: PolvNode }) {
 function ApprovalBody({ node }: { node: PolvNode }) {
   return (
     <>
+      <div className="polvNodeTop">
+        <TypeKicker node={node} />
+      </div>
       <div className="polvApprovalSeal" aria-hidden="true">
         <Icon name="shield" size={16} />
       </div>
@@ -292,6 +318,9 @@ function ApprovalBody({ node }: { node: PolvNode }) {
 function ArtifactBody({ node }: { node: PolvNode }) {
   return (
     <>
+      <div className="polvNodeTop">
+        <TypeKicker node={node} />
+      </div>
       <div className="polvArtifactPreview" aria-hidden="true">
         <div className="artifactMiniBar w60" />
         <div className="artifactMiniBar w40" />
@@ -305,7 +334,7 @@ function ArtifactBody({ node }: { node: PolvNode }) {
         {node.title}
       </div>
       <div className="polvNodeMeta">
-        <span>{node.meta || t("nodeType.artifact")}</span>
+        <span className="polvMetaMono">{node.meta || t("nodeType.artifact")}</span>
       </div>
       <TagsPreview tags={node.tags ?? []} />
     </>
@@ -314,9 +343,16 @@ function ArtifactBody({ node }: { node: PolvNode }) {
 
 export function PolvNodeView({ data, selected }: NodeProps) {
   const { node, lookup, onOpen, onOpenNode, onResize } = data as unknown as PolvNodeData;
+  const stateClass = [
+    selected ? "selected" : "",
+    node.state === "done" ? "done" : "",
+    node.needs && node.state !== "done" ? "needs" : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
   const styleClass = t("ui.polvnode-polvnode-v0-v1", {
     v0: node.type,
-    v1: selected ? "selected" : "",
+    v1: stateClass,
   });
   return (
     // biome-ignore lint/a11y/useSemanticElements: React Flow node wrapper needs a div, not a fieldset
@@ -437,12 +473,13 @@ export function BoardNodeView({ data }: NodeProps) {
       style={{ width: "100%", height: "100%" }}
     >
       <div className="polvBoardHead">
-        <div>
+        <div className={`polvBoardIcon ${board.color}`} aria-hidden="true">
+          {board.letter}
+        </div>
+        <div className="polvBoardTitleWrap">
           <div className="polvBoardKicker">
-            <span className={t("ui.boardletter-v0", { v0: board.color })}>{board.letter}</span>
-            <span>
-              {board.kind || t("ui.board.8fc123")} · {indexLabel}
-            </span>
+            <span className="kind">{board.kind || t("ui.board.8fc123")} ·</span>{" "}
+            <span>{indexLabel}</span>
           </div>
           <h2
             className="polvBoardTitle polvBoardTitleOpen"
@@ -457,13 +494,13 @@ export function BoardNodeView({ data }: NodeProps) {
           <div className="polvBoardDesc">{board.desc}</div>
           {!inBoardView ? (
             <div className="polvBoardMeta">
-              {t("board.nodesCount", { count: nodeCount })}
-              {liveSessionCount > 0
-                ? ` ${t("board.liveSessions", { count: liveSessionCount })}`
-                : ""}
-              {impedimentCount > 0
-                ? ` ${t("board.impedimentCount", { count: impedimentCount })}`
-                : ""}
+              <span>{t("board.nodesCount", { count: nodeCount })}</span>
+              {liveSessionCount > 0 ? (
+                <span>{t("board.liveSessions", { count: liveSessionCount })}</span>
+              ) : null}
+              {impedimentCount > 0 ? (
+                <span>{t("board.impedimentCount", { count: impedimentCount })}</span>
+              ) : null}
             </div>
           ) : null}
         </div>
@@ -506,14 +543,18 @@ export function RoadmapBoardNodeView({ data }: NodeProps) {
   } = data as unknown as RoadmapNodeData;
   const phases = board.phases ?? [];
   return (
-    <div className="polvBoardFrame" style={{ width: "100%", height: "100%" }}>
+    <div
+      className={`polvBoardFrame ${inBoardView ? "polvBoardFrameInView" : "polvBoardFrameGlobal"}`}
+      style={{ width: "100%", height: "100%" }}
+    >
       <div className="polvBoardHead">
-        <div>
+        <div className={`polvBoardIcon ${board.color}`} aria-hidden="true">
+          {board.letter}
+        </div>
+        <div className="polvBoardTitleWrap">
           <div className="polvBoardKicker">
-            <span className={t("ui.boardletter-v0", { v0: board.color })}>{board.letter}</span>
-            <span>
-              {board.kind || t("ui.template")} · {t("board.roadmapKicker")}
-            </span>
+            <span className="kind">{board.kind || t("ui.template")} ·</span>{" "}
+            <span>{t("board.roadmapKicker")}</span>
           </div>
           <h2
             className="polvBoardTitle polvBoardTitleOpen"
@@ -528,26 +569,35 @@ export function RoadmapBoardNodeView({ data }: NodeProps) {
           <div className="polvBoardDesc">{board.desc}</div>
           {!inBoardView ? (
             <div className="polvBoardMeta">
-              {phases.length} {t("ui.fases.7db968")}{" "}
-              {phases.reduce(
-                (sum, p) =>
-                  sum +
-                  Object.values(nodes).filter(
-                    (n) => n?.board === "phase" && n.phase === p.id && n.type === "task",
-                  ).length,
-                0,
-              )}{" "}
-              {t("ui.entregaveis")}{" "}
-              {phases.reduce(
-                (sum, p) =>
-                  sum +
-                  Object.values(nodes).filter(
-                    (n) =>
-                      n?.board === "phase" && n.phase === p.id && n.type === "task" && n.impediment,
-                  ).length,
-                0,
-              )}{" "}
-              {t("ui.impedimentos")}
+              <span>
+                {phases.length} {t("ui.fases.7db968")}
+              </span>
+              <span>
+                {phases.reduce(
+                  (sum, p) =>
+                    sum +
+                    Object.values(nodes).filter(
+                      (n) => n?.board === "phase" && n.phase === p.id && n.type === "task",
+                    ).length,
+                  0,
+                )}{" "}
+                {t("ui.entregaveis")}
+              </span>
+              <span>
+                {phases.reduce(
+                  (sum, p) =>
+                    sum +
+                    Object.values(nodes).filter(
+                      (n) =>
+                        n?.board === "phase" &&
+                        n.phase === p.id &&
+                        n.type === "task" &&
+                        n.impediment,
+                    ).length,
+                  0,
+                )}{" "}
+                {t("ui.impedimentos")}
+              </span>
             </div>
           ) : null}
         </div>
@@ -598,20 +648,26 @@ export function RoadmapBoardNodeView({ data }: NodeProps) {
                 }
               }}
             >
-              <div className="phaseLabel">{phase.label}</div>
-              <div className="phaseName">{phase.name}</div>
+              <div className="phaseLabel">
+                <Icon name="flag" size={16} /> {phase.label}
+              </div>
+              <h3 className="phaseName">{phase.name}</h3>
               <div className="phaseGoal">{phase.goal}</div>
-              <div className="phaseMeta">
-                <span>
-                  {accepted}/{tasks.length} {t("ui.aceitos")}
+              <div className="phaseProg">
+                <span className="phaseBars" aria-hidden="true">
+                  {tasks.map((task) => (
+                    <i className={task.state === "done" ? "on" : ""} key={task.id} />
+                  ))}
                 </span>
-                <span className={blocked ? "dangerText" : ""}>
-                  {blocked} {t("ui.impedimentos")}
-                </span>
-                <span>
-                  {tasks.length + notes.length} {t("ui.nodes")}
+                <span className="phaseProgText">
+                  {t("ui.v0-de-v1-aceitas", { v0: accepted, v1: tasks.length })}
                 </span>
               </div>
+              {blocked ? (
+                <span className="phaseBlocked">
+                  <Icon name="alert" size={16} /> {t("ui.v0-impedido-s", { v0: blocked })}
+                </span>
+              ) : null}
               <ul className="phaseTasks">
                 {tasks.map((task) => (
                   <li
@@ -623,40 +679,32 @@ export function RoadmapBoardNodeView({ data }: NodeProps) {
                       e.dataTransfer.effectAllowed = "move";
                     }}
                   >
+                    <StatusBadge node={task} />
                     <span className="phaseTaskTitle">{task.title}</span>
-                    <span className={t("ui.phasetaskstate-state-v0", { v0: task.state ?? "plan" })}>
-                      {TASK_STATE_LABEL[task.state ?? "plan"]}
-                    </span>
-                    <TagsPreview tags={task.tags ?? []} />
                     {task.impediment ? (
-                      <span className="phaseTaskImpediment dangerText">
+                      <span className="phaseTaskImpediment">
                         {t("task.blocked")} · {task.impediment}
                       </span>
                     ) : null}
+                    <TagsPreview tags={task.tags ?? []} />
                   </li>
                 ))}
               </ul>
               {notes[0] ? (
                 <div className="phaseNote">
-                  <span className="phaseNoteLabel">{t("ui.nota-da-fase")}</span>
+                  <span className="phaseNoteLabel">
+                    <Icon name="note" size={14} /> {t("ui.nota-da-fase")}
+                  </span>
                   <strong>{notes[0].title}</strong>
                   <p>{notes[0].text}</p>
                 </div>
               ) : null}
               <div className="phaseFoot">
-                <button
-                  type="button"
-                  className="btn ghost sm nodrag"
-                  onClick={() => onAddDeliverable(phase.id)}
-                >
-                  <Icon name="plus" size={12} /> {t("ui.entregavel")}
+                <button type="button" className="nodrag" onClick={() => onAddDeliverable(phase.id)}>
+                  <Icon name="plus" size={16} /> {t("ui.entregavel")}
                 </button>
-                <button
-                  type="button"
-                  className="btn ghost sm nodrag"
-                  onClick={() => onOpenPhase(phase.id)}
-                >
-                  {t("ui.abrir-canvas")} →
+                <button type="button" className="nodrag" onClick={() => onOpenPhase(phase.id)}>
+                  {t("ui.abrir-canvas")} <Icon name="arrowRight" size={16} />
                 </button>
               </div>
             </section>
@@ -670,16 +718,18 @@ export function RoadmapBoardNodeView({ data }: NodeProps) {
 export function PhaseBoardNodeView({ data }: NodeProps) {
   const { phase, parentBoard } = data as unknown as PhaseNodeData;
   return (
-    <div className="polvBoardFrame phaseFrame" style={{ width: "100%", height: "100%" }}>
+    <div
+      className="polvBoardFrame polvBoardFrameInView phaseFrame"
+      style={{ width: "100%", height: "100%" }}
+    >
       <div className="polvBoardHead">
-        <div>
+        <div className={`polvBoardIcon ${parentBoard.color}`} aria-hidden="true">
+          {parentBoard.letter}
+        </div>
+        <div className="polvBoardTitleWrap">
           <div className="polvBoardKicker">
-            <span className={t("ui.boardletter-v0", { v0: parentBoard.color })}>
-              {parentBoard.letter}
-            </span>
-            <span>
-              {parentBoard.name} · {phase.label}
-            </span>
+            <span className="kind">{parentBoard.name}</span>
+            <span>{phase.label}</span>
           </div>
           <h2 className="polvBoardTitle">{phase.name}</h2>
           <div className="polvBoardDesc">{phase.goal}</div>

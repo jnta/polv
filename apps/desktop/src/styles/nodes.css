@@ -1,17 +1,27 @@
 /* Boards, nodes e arestas do canvas (tokens do DS Polv). */
 
 .polvBoardFrame {
+  position: relative;
   width: 100%;
   height: 100%;
   border-radius: 0;
   border: 0;
   background: transparent;
   box-shadow: none;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
   overflow: hidden;
   pointer-events: none;
+}
+
+.polvBoardFrameGlobal {
+  background: var(--lq-surface);
+  border: 1px solid var(--lq-border);
+  border-radius: var(--lq-radius-16);
+}
+
+.polvBoardFrameInView {
+  background: transparent;
+  border-color: transparent;
+  border-radius: 0;
 }
 
 .polvBoardFrame button {
@@ -19,19 +29,61 @@
 }
 
 .polvBoardHead {
+  position: absolute;
+  left: var(--lq-space-24);
+  right: var(--lq-space-24);
+  top: var(--lq-space-20);
   display: flex;
   align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
+  gap: var(--lq-space-12);
+  z-index: 6;
+  pointer-events: none;
+}
+
+.polvBoardHead > * {
+  pointer-events: auto;
+}
+
+.polvBoardIcon {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--lq-radius-8);
+  display: grid;
+  place-items: center;
+  font-weight: 600;
+  font-size: var(--lq-font-caption);
   flex: none;
+  border: 1px solid var(--lq-border);
+  color: var(--lq-primary-bg);
+  background: var(--lq-brand-mauve);
+}
+
+.polvBoardIcon.lavender {
+  background: var(--lq-brand-lavender);
+}
+
+.polvBoardIcon.orange {
+  background: var(--lq-brand-orange);
+}
+
+.polvBoardTitleWrap {
+  min-width: 0;
+  flex: 1;
 }
 
 .polvBoardKicker {
   display: flex;
+  gap: var(--lq-space-8);
   align-items: center;
-  gap: 8px;
+  font-size: var(--lq-font-caption);
+  font-weight: 500;
   color: var(--lq-text-muted);
-  font-size: 11px;
+  margin-bottom: var(--lq-space-4);
+  flex-wrap: wrap;
+}
+
+.polvBoardKicker .kind {
+  color: var(--lq-warning-text);
   font-weight: 600;
 }
 
@@ -58,11 +110,12 @@
 }
 
 .polvBoardTitle {
-  margin-top: 5px;
+  margin: 0;
   font-family: var(--lq-font-serif);
-  font-size: 26px;
-  line-height: 1.1;
+  font-size: var(--lq-font-h1);
+  line-height: 1.15;
   font-weight: 500;
+  letter-spacing: -0.02em;
   color: var(--lq-text);
 }
 
@@ -72,175 +125,265 @@
 }
 
 .polvBoardDesc {
-  margin-top: 4px;
-  font-size: 12px;
+  margin: var(--lq-space-4) 0 0;
+  font-size: var(--lq-font-caption);
   color: var(--lq-text-muted);
-  line-height: 1.4;
-  max-width: 640px;
+  line-height: 1.45;
+  max-width: 34rem;
 }
 
 .polvBoardMeta {
-  margin-top: 8px;
-  font-size: 11px;
+  display: flex;
+  align-items: center;
+  gap: var(--lq-space-12);
+  margin-top: var(--lq-space-8);
+  flex-wrap: wrap;
+  font-size: var(--lq-font-caption);
   color: var(--lq-text-muted);
 }
 
 .polvBoardActions {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--lq-space-4);
+  margin-left: auto;
   flex: none;
   pointer-events: auto;
 }
 
 .polvRoadmapPhases {
-  margin-top: 18px;
+  position: absolute;
+  left: var(--lq-space-24);
+  right: var(--lq-space-24);
+  top: 104px;
+  bottom: var(--lq-space-24);
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-  flex: 1;
+  gap: var(--lq-space-16);
   min-height: 0;
 }
 
 .polvRoadmapPhase {
+  background: var(--lq-surface-subtle);
   border: 1px solid var(--lq-border);
   border-radius: var(--lq-radius-12);
-  background: var(--lq-surface-subtle);
-  padding: 12px;
   display: flex;
   flex-direction: column;
-  min-height: 0;
-  gap: 4px;
+  padding: var(--lq-space-16);
+  min-width: 0;
+  position: relative;
   pointer-events: auto;
 }
 
 .phaseLabel {
-  font-size: 10px;
+  font-size: var(--lq-font-caption);
   font-weight: 600;
-  color: var(--lq-text-muted);
-  letter-spacing: 0.04em;
+  color: var(--lq-warning-text);
+  display: flex;
+  align-items: center;
+  gap: var(--lq-space-8);
+}
+
+.phaseLabel svg {
+  width: 16px;
+  height: 16px;
 }
 
 .phaseName {
-  font-size: 13px;
-  font-weight: 600;
+  font-family: var(--lq-font-serif);
+  font-size: var(--lq-font-h2);
+  line-height: 1.15;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  margin: var(--lq-space-4) 0;
   color: var(--lq-text);
 }
 
 .phaseGoal {
-  font-size: 11px;
+  font-size: var(--lq-font-caption);
   line-height: 1.4;
   color: var(--lq-text-muted);
-  min-height: 30px;
+  margin: 0 0 var(--lq-space-8);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-height: 0;
 }
 
-.phaseMeta {
+.phaseProg {
   display: flex;
-  flex-wrap: wrap;
-  gap: 4px 8px;
-  font-size: 10px;
-  color: var(--lq-text-muted);
-  padding-bottom: 6px;
-  border-bottom: 1px solid var(--lq-border);
+  align-items: center;
+  gap: var(--lq-space-8);
+  margin-bottom: var(--lq-space-8);
 }
 
-.dangerText {
+.phaseBars {
+  display: flex;
+  gap: var(--lq-space-4);
+}
+
+.phaseBars i {
+  width: 16px;
+  height: 4px;
+  border-radius: var(--lq-radius-4);
+  background: var(--lq-border);
+}
+
+.phaseBars i.on {
+  background: var(--lq-success-text);
+}
+
+.phaseProgText {
+  font-size: var(--lq-font-caption);
+  color: var(--lq-text-muted);
+  font-weight: 500;
+}
+
+.phaseBlocked {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--lq-space-4);
+  font-size: var(--lq-font-caption);
+  font-weight: 600;
   color: var(--lq-danger-text);
+  background: var(--lq-danger-bg);
+  border: 1px solid var(--lq-danger-text);
+  border-radius: var(--lq-radius-4);
+  padding: var(--lq-space-4) var(--lq-space-8);
+  width: fit-content;
+  margin-bottom: var(--lq-space-8);
+}
+
+.phaseBlocked svg {
+  width: 16px;
+  height: 16px;
 }
 
 .phaseTasks {
   display: flex;
   flex-direction: column;
-  gap: 5px;
-  padding: 4px 0;
+  gap: 0;
+  overflow: auto;
+  padding: 0;
   margin: 0;
   flex: 1;
   min-height: 0;
-  overflow-y: auto;
   list-style: none;
+  border-top: 1px solid var(--lq-border);
 }
 
 .phaseTask {
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 3px;
-  padding: 6px 8px;
-  border-radius: 8px;
+  align-items: flex-start;
+  gap: var(--lq-space-4);
+  padding: var(--lq-space-12) var(--lq-space-4);
+  border-radius: 0;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--lq-border);
+  min-height: 0;
+}
+
+.phaseTask:hover {
   background: var(--lq-surface);
-  border: 1px solid var(--lq-border);
 }
 
 .phaseTaskTitle {
-  font-size: 11px;
+  font-size: var(--lq-font-ui);
   font-weight: 600;
   color: var(--lq-text);
-  line-height: 1.25;
+  line-height: 1.3;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 .phaseTaskState {
-  font-size: 10px;
+  font-size: var(--lq-font-caption);
   color: var(--lq-text-muted);
 }
 
-.phaseTaskState.state-run {
-  color: var(--lq-info-text);
-}
-
-.phaseTaskState.state-review {
-  color: var(--lq-warning-text);
-}
-
-.phaseTaskState.state-done {
-  color: var(--lq-success-text);
-}
-
 .phaseTaskImpediment {
-  font-size: 10px;
+  font-size: var(--lq-font-caption);
   line-height: 1.3;
+  color: var(--lq-danger-text);
+  background: var(--lq-danger-bg);
+  border-radius: var(--lq-radius-4);
+  padding: var(--lq-space-4) var(--lq-space-8);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-weight: 600;
 }
 
 .phaseTask .polvNodeTags {
   max-height: none;
-  margin-top: 1px;
+  margin-top: 0;
+  display: flex;
+  gap: var(--lq-space-4);
+  flex-wrap: wrap;
 }
 
 .phaseTask .tag {
-  min-height: 15px;
-  padding: 0 5px;
-  font-size: 9px;
+  min-height: 0;
+  padding: var(--lq-space-4) var(--lq-space-8);
+  font-size: var(--lq-font-caption);
+  line-height: 1.2;
+}
+
+.phaseTask .polvBadge {
+  min-height: 22px;
+  padding: var(--lq-space-4) var(--lq-space-8);
+  border-radius: var(--lq-radius-4);
+  font-size: var(--lq-font-caption);
 }
 
 .phaseNote {
+  margin-top: var(--lq-space-8);
   flex: none;
-  margin: 4px 0 8px;
-  padding: 8px 10px;
-  border: 1px solid var(--lq-node-note-border, #ddc8b5);
-  border-radius: 8px;
   background: var(--lq-brand-cream);
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
+  border: 1px solid var(--lq-node-note-border);
+  border-radius: var(--lq-radius-4) var(--lq-radius-12) var(--lq-radius-4) var(--lq-radius-4);
+  padding: var(--lq-space-8) var(--lq-space-12);
+  color: var(--lq-text);
+  display: block;
 }
 
 .phaseNoteLabel {
-  font-size: 9px;
-  font-weight: 600;
-  color: var(--lq-text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--lq-space-4);
+  font-size: var(--lq-font-caption);
+  color: var(--lq-warning-text);
+  font-weight: 500;
+}
+
+.phaseNoteLabel svg {
+  width: 14px;
+  height: 14px;
 }
 
 .phaseNote strong {
+  display: block;
   font-family: var(--lq-font-serif);
-  font-size: 12px;
+  font-size: var(--lq-font-body);
+  line-height: 1.2;
   font-weight: 500;
-  color: var(--lq-text);
+  margin: var(--lq-space-4) 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .phaseNote p {
-  margin: 0;
-  font-size: 10px;
+  font-size: var(--lq-font-caption);
   line-height: 1.35;
+  margin: 0;
   color: var(--lq-text-muted);
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -252,24 +395,35 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 4px;
+  gap: var(--lq-space-8);
+  margin-top: var(--lq-space-8);
+  padding-top: var(--lq-space-8);
+  border-top: 1px solid var(--lq-border);
   flex: none;
 }
 
-.phaseFoot .btn {
-  padding: 0 4px;
-  color: var(--lq-text-muted);
-  font-weight: 500;
-  font-size: 11px;
+.phaseFoot button {
+  border: 0;
+  background: transparent;
+  color: var(--lq-info-text);
+  font-size: var(--lq-font-caption);
+  font-weight: 600;
+  padding: 0 var(--lq-space-8);
+  min-height: 36px;
+  border-radius: var(--lq-radius-4);
+  display: inline-flex;
+  gap: var(--lq-space-4);
+  align-items: center;
+  font-family: var(--lq-font-sans);
 }
 
-/* ---------- Node card base ---------- */
+.phaseFoot button:hover {
+  background: var(--lq-info-bg);
+}
 
-:global(.react-flow__node-polvNode) {
-  border: 0;
-  padding: 0;
-  background: transparent;
-  box-shadow: none;
+.phaseFoot svg {
+  width: 16px;
+  height: 16px;
 }
 
 .polvNode {
@@ -306,29 +460,30 @@
 .polvNodeInner {
   width: 100%;
   height: 100%;
-  padding: 12px 13px;
+  padding: var(--lq-space-12);
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: var(--lq-space-4);
   overflow: hidden;
   border-radius: inherit;
 }
 
 .polvExpandBtn {
   position: absolute;
-  top: 8px;
-  right: 8px;
-  width: 24px;
-  height: 24px;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
+  top: var(--lq-space-8);
+  right: var(--lq-space-8);
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--lq-border);
+  border-radius: var(--lq-radius-8);
+  background: var(--lq-surface);
   color: var(--lq-text-muted);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   padding: 0;
-  opacity: 0.72;
+  opacity: 0.78;
+  z-index: 5;
 }
 
 .polvExpandBtn:hover {
@@ -348,12 +503,13 @@
 }
 
 .polvNodeTitle {
-  font-size: 14px;
+  font-size: var(--lq-font-body);
   font-weight: 600;
-  line-height: 1.25;
+  line-height: 1.3;
+  letter-spacing: -0.005em;
   color: var(--lq-text);
   overflow-wrap: anywhere;
-  padding-right: 22px;
+  padding-right: 0;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -362,9 +518,65 @@
 
 .polvNodeTitle.serif {
   font-family: var(--lq-font-serif);
-  font-size: 17px;
+  font-size: var(--lq-font-body);
   font-weight: 500;
-  line-height: 1.22;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+.polvNodeTop {
+  display: flex;
+  align-items: center;
+  gap: var(--lq-space-4);
+  min-height: 20px;
+  margin-bottom: var(--lq-space-4);
+  padding-right: 28px;
+  flex: none;
+}
+
+.polvNode-session .polvNodeTop .polvNodeKicker,
+.polvNode-task .polvNodeTop .polvNodeKicker {
+  flex: 1;
+}
+
+.polvNodeTop .polvNodeKicker svg {
+  width: 14px;
+  height: 14px;
+}
+
+.polvDocNum {
+  font-family: var(--lq-font-mono);
+  font-size: var(--lq-font-caption);
+  font-weight: 500;
+  color: var(--lq-text-muted);
+  white-space: nowrap;
+}
+
+.polvNodeSource {
+  font-size: var(--lq-font-caption);
+  color: var(--lq-text-muted);
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.polvDocLines {
+  display: grid;
+  gap: var(--lq-space-4);
+  margin: var(--lq-space-8) 0 0;
+  flex: none;
+}
+
+.polvDocLines span {
+  height: 4px;
+  border-radius: var(--lq-radius-4);
+  background: var(--lq-border);
+  display: block;
+}
+
+.polvDocLines .short {
+  width: 62%;
 }
 
 .polvNodeTitleRow {
@@ -424,16 +636,30 @@
 
 .polvNodeTags {
   display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
+  flex-wrap: nowrap;
+  gap: var(--lq-space-4);
   overflow: hidden;
-  max-height: 22px;
+  max-height: 24px;
+  min-width: 0;
+  margin-top: auto;
+  padding-top: var(--lq-space-4);
 }
 
 .polvNodeTags .tag {
-  min-height: 18px;
-  padding: 0 5px;
-  font-size: 10px;
+  min-height: 22px;
+  padding: 2px var(--lq-space-8);
+  font-size: var(--lq-font-caption);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+  flex: 0 1 auto;
+}
+
+.polvNodeTags .tagMore {
+  flex: none;
+  border: 1px dashed var(--lq-border-control);
+  font-weight: 600;
 }
 
 .polvMetaMono {
@@ -443,10 +669,24 @@
 }
 
 .polvLinkLike {
-  color: var(--lq-primary-bg);
-  font-size: 11px;
+  color: var(--lq-warning-text);
+  font-family: var(--lq-font-sans);
+  font-size: var(--lq-font-caption);
   font-weight: 600;
   white-space: nowrap;
+}
+
+.polvCriteriaMeta {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--lq-space-4);
+  font-size: var(--lq-font-caption);
+  color: var(--lq-text-muted);
+}
+
+.polvCriteriaMeta svg {
+  width: 14px;
+  height: 14px;
 }
 
 /* ---------- Node variants ---------- */
@@ -469,16 +709,79 @@
   pointer-events: none;
 }
 
-.polvNode-note .polvNodeBody {
-  color: var(--lq-primary-bg);
-  font-family: var(--lq-font-serif);
-  font-size: 12.5px;
-  line-height: 1.38;
+.polvNode-note {
+  transform: rotate(-0.5deg);
 }
 
-.polvNode-note .polvNodeKicker,
-.polvNode-note .polvNodeMeta {
-  color: color-mix(in srgb, var(--lq-primary-bg) 68%, transparent);
+.polvNode-note .polvNodeInner {
+  padding: var(--lq-space-8) var(--lq-space-12) var(--lq-space-12);
+}
+
+.polvNode-note .polvNodeKicker {
+  color: var(--lq-warning-text);
+}
+
+.polvNode-note .polvNodeBody {
+  color: var(--lq-text);
+  font-family: var(--lq-font-serif);
+  font-size: var(--lq-font-ui);
+  line-height: 1.45;
+  flex: 1;
+  min-height: 0;
+}
+
+.polvNode-context .polvNodeKicker,
+.polvNode-session .polvNodeKicker {
+  color: var(--lq-info-text);
+}
+
+.polvNode-approval .polvNodeKicker {
+  color: var(--lq-warning-text);
+}
+
+.polvNode-session .polvNodeTitle {
+  padding-right: 0;
+  font-size: var(--lq-font-h3);
+  margin: var(--lq-space-4) 0;
+}
+
+.polvNode-task.needs {
+  border-color: var(--lq-brand-orange);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--lq-brand-orange) 22%, transparent);
+}
+
+.polvNode-task.done {
+  background: var(--lq-success-bg);
+  border-color: var(--lq-node-done-border);
+}
+
+.polvNode-session .polvNodeTop,
+.polvNode-task .polvNodeTop {
+  padding-right: 28px;
+}
+
+.polvNode-session .polvNodeTop .polvBadge,
+.polvNode-task .polvNodeTop .polvBadge {
+  flex: none;
+}
+
+.polvNode-session .polvComposer {
+  margin-top: auto;
+}
+
+.polvNode-artifact .polvNodeTop {
+  margin-bottom: 0;
+}
+
+.polvNode-artifact .polvNodeTop .polvNodeKicker {
+  background: var(--lq-surface);
+  border: 1px solid var(--lq-border);
+  padding: var(--lq-space-4) var(--lq-space-8);
+  border-radius: var(--lq-radius-4);
+}
+
+.polvNode-artifact .polvArtifactPreview {
+  margin-top: calc(var(--lq-space-4) * -1);
 }
 
 .polvNode-context {
@@ -518,50 +821,82 @@
 .polvMiniList {
   list-style: none;
   padding: 0;
-  margin: 2px 0;
+  margin: var(--lq-space-4) 0;
   display: flex;
   flex-direction: column;
-  gap: 3px;
-  font-size: 11px;
+  gap: var(--lq-space-4);
+  font-size: var(--lq-font-caption);
   color: var(--lq-text);
 }
 
 .polvMiniList li {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--lq-space-8);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .polvMiniList .bullet {
-  width: 4px;
-  height: 4px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
   background: var(--lq-info-text);
   flex: none;
 }
 
+.polvMiniList .bullet.muted {
+  opacity: 0.4;
+}
+
+.polvCtxMeta {
+  font-family: var(--lq-font-mono);
+  font-size: var(--lq-font-caption);
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--lq-info-text);
+  background: color-mix(in srgb, var(--lq-surface) 55%, transparent);
+  border-radius: var(--lq-radius-4);
+  padding: var(--lq-space-4) var(--lq-space-8);
+  margin-top: auto;
+  display: flex;
+  justify-content: space-between;
+  gap: var(--lq-space-8);
+  white-space: nowrap;
+}
+
 .polvBadge {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 2px 7px;
-  border-radius: var(--lq-radius-pill);
-  font-size: 10px;
+  gap: var(--lq-space-4);
+  padding: var(--lq-space-4) var(--lq-space-8);
+  border-radius: var(--lq-radius-4);
+  border: 1px solid transparent;
+  font-size: var(--lq-font-caption);
   font-weight: 600;
-  line-height: 1.3;
+  line-height: 1;
   white-space: nowrap;
   flex: none;
+}
+
+.polvBadge svg {
+  width: 14px;
+  height: 14px;
 }
 
 .polvBadge.state-plan {
   background: var(--lq-neutral-bg);
   color: var(--lq-neutral-text);
+  border-color: var(--lq-border);
 }
 
-.polvBadge.state-run,
+.polvBadge.state-run {
+  background: var(--lq-info-bg);
+  color: var(--lq-info-text);
+  border-color: var(--lq-brand-lavender);
+}
+
 .polvBadge.session {
   background: var(--lq-info-bg);
   color: var(--lq-info-text);
@@ -571,17 +906,25 @@
 .polvBadge.approval-pending {
   background: var(--lq-warning-bg);
   color: var(--lq-warning-text);
+  border-color: var(--lq-node-approval-border);
 }
 
-.polvBadge.state-done,
+.polvBadge.state-done {
+  background: var(--lq-success-bg);
+  color: var(--lq-success-text);
+  border-color: var(--lq-node-done-border);
+}
+
 .polvBadge.approval-approved {
   background: var(--lq-success-bg);
   color: var(--lq-success-text);
+  border-color: var(--lq-node-done-border);
 }
 
 .polvBadge.approval-rejected {
   background: var(--lq-danger-bg);
   color: var(--lq-danger-text);
+  border-color: var(--lq-danger-text);
 }
 
 .liveDot {
@@ -602,11 +945,11 @@
 }
 
 .polvMsg {
-  font-size: 10.5px;
-  line-height: 1.35;
-  padding: 5px 7px;
-  border-radius: 8px;
-  max-width: 94%;
+  font-size: var(--lq-font-caption);
+  line-height: 1.4;
+  padding: var(--lq-space-8);
+  border-radius: var(--lq-radius-8);
+  max-width: 88%;
   overflow: hidden;
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -615,14 +958,14 @@
 
 .polvMsg.assistant {
   background: var(--lq-surface);
-  border: 1px solid color-mix(in srgb, var(--lq-brand-lavender) 60%, transparent);
+  border: 1px solid var(--lq-border);
   color: var(--lq-text);
   align-self: flex-start;
 }
 
 .polvMsg.user {
-  background: var(--lq-primary-bg);
-  color: var(--lq-brand-cream);
+  background: var(--lq-brand-lavender);
+  color: var(--lq-primary-bg);
   align-self: flex-end;
 }
 
@@ -630,26 +973,32 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
-  border: 1px solid var(--lq-border);
+  gap: var(--lq-space-4);
+  border: 1px solid var(--lq-border-control);
   background: var(--lq-surface);
-  border-radius: 8px;
-  padding: 5px 6px 5px 9px;
-  font-size: 10px;
+  border-radius: var(--lq-radius-8);
+  padding: var(--lq-space-4);
+  min-height: 40px;
+  font-size: var(--lq-font-caption);
   color: var(--lq-text-muted);
   flex: none;
 }
 
 .composerSend {
-  width: 20px;
-  height: 20px;
-  border-radius: 6px;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--lq-radius-8);
   background: var(--lq-primary-bg);
-  color: var(--lq-brand-cream);
+  color: var(--lq-primary-fg);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex: none;
+}
+
+.composerSend svg {
+  width: 16px;
+  height: 16px;
 }
 
 .polvImpediment {
@@ -698,16 +1047,22 @@
 }
 
 .polvApprovalSeal {
-  width: 30px;
-  height: 30px;
+  width: 28px;
+  height: 28px;
   border-radius: 50%;
-  border: 1.5px solid var(--lq-node-approval-border, #e5c7ae);
+  border: 1px solid var(--lq-warning-text);
   background: var(--lq-surface);
-  color: var(--lq-primary-bg);
+  color: var(--lq-warning-text);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  margin-bottom: 2px;
+  margin-bottom: var(--lq-space-4);
+  flex: none;
+}
+
+.polvApprovalSeal svg {
+  width: 14px;
+  height: 14px;
 }
 
 .polvArtifactPreview {
@@ -764,6 +1119,7 @@
   justify-content: space-between;
   gap: 8px;
   flex: none;
+  padding-right: 28px;
 }
 
 .polvContainerHead .polvNodeTitleRow {
@@ -786,7 +1142,9 @@
   min-height: 0;
   overflow-x: auto;
   overflow-y: hidden;
-  padding-bottom: 2px;
+  border: 0;
+  margin: 0;
+  padding: 0 0 2px;
 }
 
 .polvKanbanCol {
@@ -825,38 +1183,41 @@
   overflow-y: auto;
   min-height: 0;
   flex: 1;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-inline-size: 0;
+  width: 100%;
 }
 
 .polvKanbanCard {
+  position: relative;
   background: var(--lq-surface);
   border: 1px solid var(--lq-border);
-  border-radius: 6px;
-  padding: 5px 4px 5px 6px;
+  border-radius: var(--lq-radius-4);
+  padding: var(--lq-space-8);
   display: flex;
   align-items: flex-start;
-  gap: 5px;
+  gap: var(--lq-space-4);
   flex: none;
 }
 
 .polvKanbanCardCheck {
-  width: 16px;
-  height: 16px;
-  border-radius: 4px;
-  border: 1.5px solid var(--lq-border-control);
-  color: var(--lq-brand-cream);
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  color: var(--lq-text-muted);
   flex: none;
-  margin-top: 1px;
 }
 
-.polvKanbanCardCheck.done {
-  background: var(--lq-focus);
-  border-color: var(--lq-focus);
+.kCardMetaRow {
+  order: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--lq-space-4);
 }
 
-.polvKanbanCardOpen small {
+.kCardType {
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
@@ -866,7 +1227,8 @@
   min-width: 0;
   border: 0;
   background: transparent;
-  padding: 2px 0;
+  padding: 0;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -875,14 +1237,19 @@
   color: var(--lq-text);
 }
 
+.polvKanbanCardOpen:hover {
+  background: transparent;
+}
+
 .polvKanbanCardOpen:focus-visible {
   outline: 2px solid var(--lq-focus);
   outline-offset: 2px;
-  border-radius: 4px;
+  border-radius: var(--lq-radius-4);
 }
 
 .polvKanbanCard strong {
-  font-size: 10.5px;
+  order: 2;
+  font-size: var(--lq-min-sm);
   font-weight: 600;
   line-height: 1.3;
   color: var(--lq-text);
@@ -893,8 +1260,33 @@
 }
 
 .polvKanbanCard small {
-  font-size: 9px;
+  font-size: var(--lq-min-xs);
+  line-height: 1.3;
   color: var(--lq-text-muted);
+}
+
+.kCardWarn {
+  order: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--lq-danger-text) !important;
+  font-weight: 600;
+}
+
+.kCardRemove {
+  position: absolute;
+  top: var(--lq-space-4);
+  right: var(--lq-space-4);
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  opacity: 0;
+}
+
+.polvKanbanCard:hover .kCardRemove,
+.polvKanbanCard:focus-within .kCardRemove {
+  opacity: 1;
 }
 
 .polvContainerAdd {
@@ -958,7 +1350,9 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  margin-top: 2px;
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
 }
 
 .polvListRowMain {
@@ -972,6 +1366,22 @@
 .polvListRowMain.checked .polvListRowText {
   text-decoration: line-through;
   color: var(--lq-text-muted);
+}
+
+.polvListRowMain strong {
+  font-weight: 600;
+  color: inherit;
+}
+
+.polvListIcon {
+  width: 24px;
+  height: 24px;
+  border-radius: var(--lq-radius-4);
+  display: inline-grid;
+  place-items: center;
+  background: var(--lq-neutral-bg);
+  color: var(--lq-text-muted);
+  flex: none;
 }
 
 .polvListRow {
@@ -990,14 +1400,17 @@
 .polvListRow .polvListRowText:has(+ .polvListType) {}
 
 .polvCheckbox {
-  width: 15px;
-  height: 15px;
-  border-radius: 4px;
-  border: 1.5px solid var(--lq-border-control);
+  width: 16px;
+  height: 16px;
+  min-height: 0;
+  padding: 0;
+  border-radius: var(--lq-radius-4);
+  border: 1px solid var(--lq-border-control);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   color: var(--lq-brand-cream);
+  background: var(--lq-surface);
   flex: none;
 }
 
@@ -1010,12 +1423,24 @@
   overflow-wrap: anywhere;
   word-break: break-word;
   min-width: 0;
-  font-size: 11px;
+  font-size: var(--lq-min-xs);
   line-height: 1.3;
+  font-weight: 600;
   color: var(--lq-text);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.polvListRow .listLinkBtn {
+  font-weight: 600;
+  color: var(--lq-text);
+  padding: 0;
+  min-height: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  max-width: 100%;
 }
 
 .polvListType {
@@ -1027,8 +1452,9 @@
 
 .polvListFoot {
   display: flex;
-  align-items: center;
-  gap: 6px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--lq-space-4);
   flex: none;
 }
 
@@ -1045,10 +1471,16 @@
 .polvLinkBtn {
   border: 0;
   background: transparent;
-  color: var(--lq-text-muted);
-  font-size: 10.5px;
-  font-weight: 500;
+  color: var(--lq-info-text);
+  font-size: var(--lq-min-xs);
+  font-weight: 600;
   white-space: nowrap;
+  min-height: 24px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--lq-space-4);
+  align-self: flex-start;
 }
 
 /* ---------- Edge label ---------- */
@@ -1136,6 +1568,7 @@
   justify-content: center;
   width: 20px;
   height: 20px;
+  min-height: 0;
   padding: 0;
   border: 0;
   border-radius: 4px;
@@ -1203,11 +1636,7 @@
   flex: none;
 }
 
-.polvListFoot {
-  flex-wrap: wrap;
-  align-items: stretch;
-  flex-direction: column;
-}
+
 
 .listAddForm .input {
   min-height: 30px;

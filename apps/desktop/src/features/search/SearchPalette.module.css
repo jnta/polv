@@ -4,59 +4,71 @@
   top: 50%;
   transform: translate(-50%, -50%);
   z-index: 120;
-  width: min(41.25rem, 94vw);
-  max-height: 88dvh;
+  width: min(42rem, 94vw);
+  max-height: 90dvh;
+  padding: var(--lq-space-20);
   display: flex;
   flex-direction: column;
-  background: var(--lq-surface);
+  background: var(--lq-surface-subtle);
   border: 1px solid var(--lq-border);
   border-radius: var(--lq-radius-16);
   box-shadow: var(--lq-shadow-popover);
-  overflow: hidden;
+  overflow: auto;
 }
 
 .head {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 12px;
-  padding: 14px 14px 10px 18px;
-  border-bottom: 1px solid var(--lq-border);
-  background: var(--lq-surface-subtle);
+  gap: var(--lq-space-8);
+  margin-bottom: var(--lq-space-12);
+  padding: 0;
+  border-bottom: 0;
+  background: transparent;
   flex: none;
 }
 
 .head h2 {
-  font-size: 16px;
-  line-height: 1.25;
+  font-size: var(--lq-font-h2);
+  line-height: 1.2;
   font-weight: 600;
+  letter-spacing: -0.01em;
   color: var(--lq-text);
 }
 
 .head p {
-  margin-top: 3px;
-  font-size: 12px;
+  margin-top: var(--lq-space-4);
+  font-size: var(--lq-font-caption);
+  line-height: 1.45;
   color: var(--lq-text-muted);
 }
 
 .body {
-  padding: 12px 18px;
+  padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 0;
   min-height: 0;
-  overflow: auto;
+  overflow: visible;
 }
 
 .input {
   width: 100%;
   min-height: 44px;
-  padding: 0 12px;
+  margin-bottom: var(--lq-space-12);
+  padding: 0 var(--lq-space-12);
   border: 1px solid var(--lq-border-control);
   border-radius: var(--lq-radius-8);
   background: var(--lq-surface);
   color: var(--lq-text);
   font-size: var(--lq-font-ui);
+}
+
+.input:focus,
+.input:focus-visible {
+  outline: 2px solid var(--lq-focus);
+  outline-offset: 2px;
+  border-color: var(--lq-focus);
 }
 
 .input:hover {
@@ -66,8 +78,9 @@
 .filters {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--lq-space-8);
   flex-wrap: wrap;
+  margin-bottom: var(--lq-space-8);
 }
 
 .filters :global(.groupReset) {
@@ -78,15 +91,15 @@
   display: inline-flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--lq-space-8);
   min-height: 36px;
-  min-width: 140px;
-  padding: 0 10px;
-  border: 1px solid var(--lq-border);
+  min-width: 130px;
+  padding: 0 var(--lq-space-8);
+  border: 1px solid var(--lq-border-control);
   border-radius: var(--lq-radius-8);
   background: var(--lq-surface);
   color: var(--lq-text);
-  font-size: 12px;
+  font-size: var(--lq-font-caption);
   font-weight: 500;
 }
 
@@ -176,11 +189,11 @@
 .results {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  min-height: 8rem;
-  max-height: min(21rem, 42dvh);
+  gap: var(--lq-space-8);
+  min-height: 0;
+  max-height: min(22rem, 46dvh);
   overflow: auto;
-  padding-right: 2px;
+  padding-right: var(--lq-space-4);
 }
 
 .results:focus-visible {
@@ -190,17 +203,23 @@
 
 .option {
   display: flex;
-  align-items: flex-start;
-  gap: 10px;
+  align-items: center;
+  gap: var(--lq-space-8);
   width: 100%;
-  min-height: 72px;
-  padding: 10px 12px;
+  min-height: 48px;
+  padding: var(--lq-space-8) var(--lq-space-12);
   border: 1px solid var(--lq-border);
-  border-radius: 10px;
+  border-radius: var(--lq-radius-8);
   background: var(--lq-surface);
   color: var(--lq-text);
   text-align: left;
   cursor: pointer;
+  flex: none;
+}
+
+.option:hover {
+  background: var(--lq-info-bg);
+  border-color: var(--lq-brand-lavender);
 }
 
 .option[aria-selected="true"] {
@@ -217,14 +236,15 @@
 }
 
 .optionTitle {
-  font-size: 13px;
+  font-size: var(--lq-font-ui);
   font-weight: 600;
   line-height: 1.35;
   overflow-wrap: anywhere;
 }
 
 .optionMeta {
-  font-size: 11px;
+  font-size: var(--lq-font-caption);
+  line-height: 1.35;
   color: var(--lq-text-muted);
   overflow-wrap: anywhere;
 }
@@ -368,12 +388,12 @@
 .hints {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--lq-space-12);
   flex-wrap: wrap;
-  padding-top: 8px;
-  margin-top: 4px;
+  padding-top: var(--lq-space-8);
+  margin-top: var(--lq-space-8);
   border-top: 1px solid var(--lq-border);
-  font-size: 11px;
+  font-size: var(--lq-min-xs);
   color: var(--lq-text-muted);
   flex: none;
 }

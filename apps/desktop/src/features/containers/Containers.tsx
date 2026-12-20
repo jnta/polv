@@ -4,7 +4,13 @@ import { Icon } from "../../components/Icon";
 import { LinkPickerDialog } from "../../components/LinkPickerDialog";
 import { TextPromptDialog } from "../../components/TextPromptDialog";
 import { t } from "../../i18n/ptBR";
-import { type KanbanColumn, type ListItem, NODE_LABEL, type PolvNode } from "../../lib/types";
+import {
+  type KanbanColumn,
+  type ListItem,
+  NODE_ICON,
+  NODE_LABEL,
+  type PolvNode,
+} from "../../lib/types";
 import { useWorkspace } from "../../store/workspace";
 
 type Lookup = Record<string, PolvNode | undefined>;
@@ -254,12 +260,6 @@ export function KanbanContainer({
                 const impediment = ref?.type === "task" && ref.impediment;
                 return (
                   <div className="polvKanbanCard" key={refId}>
-                    <span
-                      className={`polvKanbanCardCheck ${ref?.state === "done" ? "done" : ""}`}
-                      aria-hidden="true"
-                    >
-                      {ref?.state === "done" ? <Icon name="check" size={9} /> : null}
-                    </span>
                     <button
                       type="button"
                       className="polvKanbanCardOpen nodrag"
@@ -280,16 +280,23 @@ export function KanbanContainer({
                       }}
                     >
                       <strong>{ref?.title ?? refId}</strong>
-                      <span className="kCardFoot">
-                        <small>{ref ? NODE_LABEL[ref.type] : t("ui.node")}</small>
-                        {impediment ? (
-                          <small className="kCardWarn">{t("task.blocked")}</small>
-                        ) : null}
+                      <span className="kCardMetaRow">
+                        <span className="polvKanbanCardCheck" aria-hidden="true">
+                          <Icon name="checkSquare" size={12} />
+                        </span>
+                        <small className="kCardType">
+                          {ref ? NODE_LABEL[ref.type] : t("ui.node")}
+                        </small>
                       </span>
+                      {impediment ? (
+                        <small className="kCardWarn">
+                          <Icon name="alert" size={10} /> {t("task.blocked")}
+                        </small>
+                      ) : null}
                     </button>
                     <button
                       type="button"
-                      className="nodrag kIconBtn"
+                      className="nodrag kIconBtn kCardRemove"
                       aria-label={t("ui.remover-v0-do-quadro", { v0: ref?.title ?? refId })}
                       onClick={(e) => {
                         e.stopPropagation();
@@ -479,6 +486,7 @@ export function ListContainer({
           ))}
         </span>
       </div>
+      <div className="polvKanbanTitle">{node.title}</div>
       <div className="polvListProgress">
         <div className="polvListProgressBar" aria-hidden="true">
           <span
@@ -487,7 +495,6 @@ export function ListContainer({
         </div>
         <small>{t("ui.progresso", { v0: done, v1: items.length })}</small>
       </div>
-      <div className="polvKanbanTitle">{node.title}</div>
       <ul
         className="polvListRows"
         tabIndex={0}
@@ -508,6 +515,11 @@ export function ListContainer({
               >
                 {item.checked ? <Icon name="check" size={10} /> : null}
               </button>
+              {linked ? (
+                <span className="polvListIcon" aria-hidden="true">
+                  <Icon name={NODE_ICON[linked.type]} size={13} />
+                </span>
+              ) : null}
               <span className={`polvListRowMain ${item.checked ? "checked" : ""}`}>
                 {linked ? (
                   <button
@@ -515,10 +527,10 @@ export function ListContainer({
                     className="polvListRowText listLinkBtn nodrag"
                     onClick={() => onOpenNode(linked.id)}
                   >
-                    {linked.title}
+                    <strong>{linked.title}</strong>
                   </button>
                 ) : (
-                  <span className="polvListRowText">{item.text}</span>
+                  <strong className="polvListRowText">{item.text}</strong>
                 )}
                 {linked ? <small className="polvListType">{NODE_LABEL[linked.type]}</small> : null}
               </span>
@@ -557,7 +569,7 @@ export function ListContainer({
           </div>
         </form>
         <button type="button" className="polvLinkBtn nodrag" onClick={() => setPickerOpen(true)}>
-          {t("node.linkNode")}
+          <Icon name="link" size={12} /> {t("node.linkNode")}
         </button>
       </div>
       <LinkPickerDialog

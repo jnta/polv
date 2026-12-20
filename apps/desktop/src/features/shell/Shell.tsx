@@ -256,7 +256,7 @@ export function Shell() {
             </div>
           </div>
         ) : view === "global" || activeBoard || activePhase ? (
-          <CanvasView />
+          <CanvasView onOpenRail={() => setRailOpen(true)} />
         ) : (
           <div className={styles.emptyWrap}>
             <div className={styles.emptyState}>

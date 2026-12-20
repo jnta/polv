@@ -16,7 +16,7 @@ export const ptBR = {
   "onboarding.status": "Onboarding pronto.",
   "onboarding.demo.noteTitle": "Pesquisa com usuários",
   "onboarding.demo.noteMeta": "4 entrevistas · v1",
-  "onboarding.demo.contextTitle": "Redesenho do checkout",
+  "onboarding.demo.contextTitle": "Contexto · Checkout",
   "onboarding.demo.taskTitle": "Resumo do pedido com frete",
   "onboarding.demo.taskMeta": "2 de 3 critérios",
   "onboarding.demo.taskState": "Em revisão",
@@ -43,11 +43,14 @@ export const ptBR = {
   "onboarding.boardNameError": "Dê um nome ao board para continuar.",
   "onboarding.startingPoint": "Ponto de partida",
   "onboarding.template.blank": "Canvas livre",
-  "onboarding.template.blankHint": "Board vazio para organizar nodes livremente.",
+  "onboarding.template.blankHint":
+    "Um canvas em branco para organizar notas, contexto e sessões como quiser.",
   "onboarding.template.kanban": "Kanban",
-  "onboarding.template.kanbanHint": "Cria um quadro Kanban com três colunas.",
+  "onboarding.template.kanbanHint":
+    "Um quadro com três colunas para acompanhar o que está a fazer, em andamento e concluído.",
   "onboarding.template.list": "Lista de itens",
-  "onboarding.template.listHint": "Cria uma lista com itens e checkbox.",
+  "onboarding.template.listHint":
+    "Uma lista com caixas de seleção para organizar passos e entregas.",
   "onboarding.createBoard": "Criar board",
   "onboarding.firstNote": "Criar primeira nota",
   "onboarding.emptyBoardTitle": "Seu board está pronto",
@@ -290,6 +293,11 @@ export const ptBR = {
   "ui.filtros-rapidos": "Filtros rápidos",
   "ui.formulario-expirado-o-cartao-foi-removid": "Formulário expirado; o cartão foi removido.",
   "ui.frete": "Frete",
+  "ui.v0-de-v1-aceitas": "{v0} de {v1} aceitas",
+  "ui.v0-impedido-s": "{v0} impedido",
+  "ui.calculado-pelo-cep": "Calculado pelo CEP",
+  "ui.total": "Total",
+  "ui.visivel-antes-de-pagar": "Visível antes de pagar",
   "ui.funcionam-no-workspace-em-campos-de-text":
     "Funcionam no workspace; em campos de texto, as teclas de edição continuam com o campo.",
   "ui.harness-de-agentes": "Harness de agentes",

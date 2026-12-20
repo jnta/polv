@@ -439,7 +439,7 @@
   display: none;
 }
 
-@media (max-width: 760px) {
+@media (max-width: 640px) {
   .shell {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -447,13 +447,7 @@
     display: none;
   }
   .mobileTopbar {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    padding: 0 10px;
-    background: var(--lq-primary-bg);
-    color: var(--lq-brand-cream);
-    min-height: 48px;
+    display: none;
   }
   .mobileTopbar .brandLogo {
     width: 76px;
@@ -561,7 +555,7 @@
   display: none;
 }
 
-@media (max-width: 760px) {
+@media (max-width: 640px) {
   .shell,
   .shellCollapsed {
     grid-template-columns: minmax(0, 1fr);
@@ -623,7 +617,7 @@
     padding: 0;
   }
   .mobileTopbar {
-    display: flex;
+    display: none;
   }
 }
 

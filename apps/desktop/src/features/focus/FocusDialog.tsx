@@ -715,28 +715,18 @@ function ArtifactScreen({ node }: { node: PolvNode }) {
       <div className={styles.artifactBig}>
         <div className={styles.artifactMock} aria-hidden="true">
           <div className={styles.artifactBar} style={{ width: "60%" }} />
-          <div className={styles.artifactBar} style={{ width: "40%" }} />
-          <div
-            style={{
-              padding: 10,
-              borderRadius: 8,
-              border: "1px solid var(--lq-border)",
-              fontSize: 12,
-              fontWeight: 600,
-            }}
-          >
+          <div className={styles.artifactBar} style={{ width: "46%" }} />
+          <div className={styles.artifactMockTitle}>
+            <span className={styles.artifactMockDot} />
             {t("ui.resumo-do-pedido")}
           </div>
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              fontSize: 11,
-              color: "var(--lq-text-muted)",
-            }}
-          >
+          <div className={styles.artifactMockRow}>
             <span>{t("ui.frete")}</span>
-            <strong>{t("ui.antes-de-pagar")}</strong>
+            <strong>{t("ui.calculado-pelo-cep")}</strong>
+          </div>
+          <div className={styles.artifactMockRow}>
+            <span>{t("ui.total")}</span>
+            <strong>{t("ui.visivel-antes-de-pagar")}</strong>
           </div>
         </div>
       </div>
@@ -753,7 +743,7 @@ function ArtifactScreen({ node }: { node: PolvNode }) {
             <dt>{t("nodeType.context")}</dt>
             <dd>{t("ui.produzido-na-task-resumo-do-pedido-com-f")}</dd>
           </div>
-          <div>
+          <div className={styles.artifactTagsRow}>
             <dt>{t("tags.label")}</dt>
             <dd>
               <TagRow tags={node.tags ?? []} />
@@ -950,7 +940,7 @@ export function FocusDialog() {
       <Dialog.Portal>
         <Dialog.Overlay className="dialogOverlay" />
         <Dialog.Content
-          className={styles.dialog}
+          className={`${styles.dialog} ${node.type === "note" ? styles.dialog_note : ""}`}
           style={{ width }}
           aria-labelledby="focusTitle"
           aria-describedby={undefined}

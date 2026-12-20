@@ -17,7 +17,7 @@ import {
   useViewport,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "../../components/Icon";
 import { RelationDialog } from "../../components/RelationDialog";
 import { t } from "../../i18n/ptBR";
@@ -116,7 +116,7 @@ function RadixSelect({
   );
 }
 
-function BoardCanvasInner() {
+function BoardCanvasInner({ onOpenRail }: { onOpenRail?: () => void }) {
   const snapshot = useWorkspace((s) => s.snapshot) as WorkspaceSnapshot;
   const view = useWorkspace((s) => s.view);
   const filters = useWorkspace((s) => s.filters);
@@ -149,7 +149,9 @@ function BoardCanvasInner() {
   const [rfNodes, setRfNodes] = useState<FlowNode[]>([]);
   const [busy, setBusy] = useState(false);
   const [relationOpen, setRelationOpen] = useState(false);
-  const { zoomIn, zoomOut, fitView, zoomTo, screenToFlowPosition } = useReactFlow();
+  const [fitReady, setFitReady] = useState(0);
+  const canvasAreaRef = useRef<HTMLDivElement>(null);
+  const { zoomIn, zoomOut, fitView, zoomTo, screenToFlowPosition, setViewport } = useReactFlow();
   const viewport = useViewport();
 
   const boards = useMemo(
@@ -806,6 +808,58 @@ function BoardCanvasInner() {
     return () => window.removeEventListener("keydown", onKey);
   }, [setTool, zoomIn, zoomOut, zoomTo, clearSelection]);
 
+  const applyCanvasFit = useCallback(() => {
+    const el = canvasAreaRef.current;
+    if (!el) return;
+    const width = el.clientWidth;
+    const height = el.clientHeight;
+    if (!width || !height) return;
+    if (isGlobal) {
+      void fitView({ padding: 0.06, duration: 0 });
+      return;
+    }
+    let bounds: { x: number; y: number; w: number; h: number } | null = null;
+    if (activeBoard) {
+      bounds = { x: activeBoard.x, y: activeBoard.y, w: activeBoard.w, h: activeBoard.h };
+    } else if (activePhase) {
+      bounds = { x: 0, y: 0, w: 1120, h: 650 };
+    }
+    if (!bounds) return;
+    const padX = isGlobal ? 28 : 40;
+    const padTop = isGlobal ? 32 : 24;
+    const padBottom = isGlobal ? 32 : 88;
+    let z = Math.max(
+      0.18,
+      Math.min(
+        1.28,
+        Math.min((width - padX * 2) / bounds.w, (height - padTop - padBottom) / bounds.h),
+      ),
+    );
+    let x: number;
+    let y: number;
+    if (typeof window !== "undefined" && window.innerWidth < 640 && !isGlobal) {
+      z = Math.min(0.8, Math.max(z, 0.64));
+      x = 14 - bounds.x * z;
+      y =
+        bounds.h * z <= height - 100
+          ? (height - 100 - bounds.h * z) / 2 + 12 - bounds.y * z
+          : 14 - bounds.y * z;
+    } else {
+      x = (width - bounds.w * z) / 2 - bounds.x * z;
+      y = padTop + Math.max(0, (height - padTop - padBottom - bounds.h * z) / 2) - bounds.y * z;
+    }
+    void setViewport({ x, y, zoom: z }, { duration: 0 });
+  }, [activeBoard, activePhase, fitView, isGlobal, setViewport]);
+
+  const fitKey = `${view}:${boards.length}:${activeBoard?.x ?? ""}:${activeBoard?.y ?? ""}:${activeBoard?.w ?? ""}:${activeBoard?.h ?? ""}:${phaseId ?? ""}`;
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: fitKey triggers refits when the view or board geometry changes
+  useEffect(() => {
+    if (!fitReady) return;
+    const frame = requestAnimationFrame(() => applyCanvasFit());
+    return () => cancelAnimationFrame(frame);
+  }, [fitReady, fitKey, applyCanvasFit]);
+
   const emptyBoard = activeBoard && activeBoard.layout !== "roadmap" && baseScopeNodes.length === 0;
   const filterActive = filterLabel(filters) !== t("ui.tudo");
   const hasBoards = boards.length > 0;
@@ -827,6 +881,15 @@ function BoardCanvasInner() {
   return (
     <main id="stage" tabIndex={-1} className={styles.canvasShell}>
       <div className={styles.filterBar}>
+        <button
+          type="button"
+          className={`iconBtn ${styles.mobileRailBtn}`}
+          aria-label={t("shell.openNav")}
+          title={t("ui.navegacao-do-workspace")}
+          onClick={() => onOpenRail?.()}
+        >
+          <Icon name="menu" size={20} />
+        </button>
         <fieldset className={styles.filterChips} aria-label={t("ui.filtros-rapidos")}>
           {QUICK_FILTERS.map((qf) => {
             const count =
@@ -847,6 +910,7 @@ function BoardCanvasInner() {
             );
           })}
         </fieldset>
+        <span className={styles.filterSep} aria-hidden="true" />
         <RadixSelect
           className={styles.tagFilter}
           label={t("ui.filtrar-por-tag")}
@@ -880,20 +944,21 @@ function BoardCanvasInner() {
             options={[{ value: "all", label: t("ui.todas-as-fases") }, ...phaseOptions]}
           />
         ) : null}
-        {filterActive ? (
-          <button type="button" className="btn ghost sm" onClick={() => clearFilter()}>
-            {t("common.clear")}
-          </button>
-        ) : null}
         <span className={styles.filterBarSpacer} />
         <span className={styles.filterCount}>
           {filteredNodes.length}{" "}
           {filteredNodes.length === 1 ? t("ui.nodeMinusculo") : t("ui.nodes")}
           {filterActive ? ` · ${filterLabel(filters)}` : ""}
         </span>
+        {filterActive ? (
+          <button type="button" className="btn ghost sm" onClick={() => clearFilter()}>
+            {t("common.clear")}
+          </button>
+        ) : null}
       </div>
 
       <div
+        ref={canvasAreaRef}
         className={`${styles.canvasArea} ${tool === "hand" ? styles.hand : ""}`}
         data-view={view}
       >
@@ -914,23 +979,14 @@ function BoardCanvasInner() {
           zoomOnDoubleClick={false}
           minZoom={0.15}
           maxZoom={2.5}
-          fitView={
-            !(
-              typeof window !== "undefined" &&
-              window.innerWidth <= 560 &&
-              !!activeBoard &&
-              activeBoard.layout !== "roadmap"
-            )
-          }
+          fitView={isGlobal}
           defaultViewport={{
-            x: 8 - (activeBoard?.x ?? 0) * 0.72,
-            y: 68 - (activeBoard?.y ?? 0) * 0.72,
-            zoom: 0.72,
+            x: 14 - (activeBoard?.x ?? 0) * 0.64,
+            y: 34 - (activeBoard?.y ?? 0) * 0.64,
+            zoom: 0.64,
           }}
-          fitViewOptions={{
-            padding: isGlobal ? 0.07 : activeBoard?.layout === "roadmap" ? 0.14 : 0.12,
-            maxZoom: 1,
-          }}
+          fitViewOptions={{ padding: 0.06, maxZoom: 1 }}
+          onInit={() => setFitReady((tick) => tick + 1)}
           connectionLineType={"default" as ConnectionLineType}
         >
           <Background
@@ -1008,119 +1064,132 @@ function BoardCanvasInner() {
           />
         ) : null}
 
-        <fieldset className={styles.legendBar} aria-label={t("canvas.legend")}>
-          {RELATION_FILTER_ORDER.map((rel) => {
-            const pressed = relationFilter.includes(rel);
-            return (
-              <button
-                key={rel}
-                type="button"
-                className={styles.legendItem}
-                aria-pressed={pressed}
-                onClick={() => toggleRelation(rel)}
-              >
-                <span className={`${styles.legendLine} ${styles[rel] ?? ""}`} aria-hidden="true" />
-                {REL_LABEL[rel]}
-              </button>
-            );
-          })}
-        </fieldset>
+        <div className={styles.canvasBottom}>
+          <fieldset className={styles.legendBar} aria-label={t("canvas.legend")}>
+            {RELATION_FILTER_ORDER.map((rel) => {
+              const pressed = relationFilter.includes(rel);
+              return (
+                <button
+                  key={rel}
+                  type="button"
+                  className={styles.legendItem}
+                  aria-pressed={pressed}
+                  onClick={() => toggleRelation(rel)}
+                >
+                  <span
+                    className={`${styles.legendLine} ${styles[rel] ?? ""}`}
+                    aria-hidden="true"
+                  />
+                  {REL_LABEL[rel]}
+                </button>
+              );
+            })}
+          </fieldset>
 
-        <div className={styles.toolDock} role="toolbar" aria-label={t("ui.ferramentas-do-canvas")}>
-          <button
-            type="button"
-            className={styles.toolBtn}
-            aria-label={t("canvas.select")}
-            aria-pressed={tool === "select"}
-            onClick={() => setTool("select")}
+          <div
+            className={styles.toolDock}
+            role="toolbar"
+            aria-label={t("ui.ferramentas-do-canvas")}
           >
-            <Icon name="cursor" size={17} />
-          </button>
-          <button
-            type="button"
-            className={styles.toolBtn}
-            aria-label={t("canvas.hand")}
-            aria-pressed={tool === "hand"}
-            onClick={() => setTool("hand")}
-          >
-            <Icon name="hand" size={17} />
-          </button>
-          <DropdownMenu.Root>
-            <DropdownMenu.Trigger asChild>
-              <button
-                type="button"
-                className={`${styles.toolBtn} ${styles.newMenuTrigger}`}
-                aria-label={t("canvas.newNode")}
-              >
-                <Icon name="plus" size={17} />
-              </button>
-            </DropdownMenu.Trigger>
-            <DropdownMenu.Portal>
-              <DropdownMenu.Content className={styles.newMenuContent} sideOffset={8} align="start">
-                <DropdownMenu.Item
-                  className={styles.newMenuItem}
-                  onSelect={() => void createAtCenter("note")}
+            <button
+              type="button"
+              className={styles.toolBtn}
+              aria-label={t("canvas.select")}
+              aria-pressed={tool === "select"}
+              onClick={() => setTool("select")}
+            >
+              <Icon name="cursor" size={17} />
+            </button>
+            <button
+              type="button"
+              className={styles.toolBtn}
+              aria-label={t("canvas.hand")}
+              aria-pressed={tool === "hand"}
+              onClick={() => setTool("hand")}
+            >
+              <Icon name="hand" size={17} />
+            </button>
+            <DropdownMenu.Root>
+              <DropdownMenu.Trigger asChild>
+                <button
+                  type="button"
+                  className={`${styles.toolBtn} ${styles.newMenuTrigger}`}
+                  aria-label={t("canvas.newNode")}
                 >
-                  <Icon name="note" size={15} />
-                  {t("canvas.newNote")}
-                </DropdownMenu.Item>
-                <DropdownMenu.Item
-                  className={styles.newMenuItem}
-                  onSelect={() => void createAtCenter("list")}
+                  <Icon name="plus" size={17} />
+                </button>
+              </DropdownMenu.Trigger>
+              <DropdownMenu.Portal>
+                <DropdownMenu.Content
+                  className={styles.newMenuContent}
+                  sideOffset={8}
+                  align="start"
                 >
-                  <Icon name="listCheck" size={15} />
-                  {t("canvas.newList")}
-                </DropdownMenu.Item>
-                <DropdownMenu.Item
-                  className={styles.newMenuItem}
-                  onSelect={() => void createAtCenter("kanban")}
-                >
-                  <Icon name="kanban" size={15} />
-                  {t("canvas.newKanban")}
-                </DropdownMenu.Item>
-              </DropdownMenu.Content>
-            </DropdownMenu.Portal>
-          </DropdownMenu.Root>
+                  <DropdownMenu.Item
+                    className={styles.newMenuItem}
+                    onSelect={() => void createAtCenter("note")}
+                  >
+                    <Icon name="note" size={15} />
+                    {t("canvas.newNote")}
+                  </DropdownMenu.Item>
+                  <DropdownMenu.Item
+                    className={styles.newMenuItem}
+                    onSelect={() => void createAtCenter("list")}
+                  >
+                    <Icon name="listCheck" size={15} />
+                    {t("canvas.newList")}
+                  </DropdownMenu.Item>
+                  <DropdownMenu.Item
+                    className={styles.newMenuItem}
+                    onSelect={() => void createAtCenter("kanban")}
+                  >
+                    <Icon name="kanban" size={15} />
+                    {t("canvas.newKanban")}
+                  </DropdownMenu.Item>
+                </DropdownMenu.Content>
+              </DropdownMenu.Portal>
+            </DropdownMenu.Root>
+          </div>
+
+          <fieldset className={styles.zoomDock} aria-label={t("ui.zoom")}>
+            <button
+              type="button"
+              className={styles.toolBtn}
+              aria-label={t("canvas.zoomOut")}
+              onClick={() => void zoomOut({ duration: 0 })}
+            >
+              <Icon name="minus" size={15} />
+            </button>
+            <span className={styles.zoomValue} aria-live="polite">
+              {Math.round(viewport.zoom * 100)}%
+            </span>
+            <button
+              type="button"
+              className={styles.toolBtn}
+              aria-label={t("canvas.zoomIn")}
+              onClick={() => void zoomIn({ duration: 0 })}
+            >
+              <Icon name="plus" size={15} />
+            </button>
+            <button
+              type="button"
+              className={styles.toolBtn}
+              aria-label={t("canvas.fit")}
+              onClick={() => applyCanvasFit()}
+            >
+              <Icon name="fit" size={16} />
+            </button>
+          </fieldset>
         </div>
-
-        <fieldset className={styles.zoomDock} aria-label={t("ui.zoom")}>
-          <button
-            type="button"
-            className={styles.toolBtn}
-            aria-label={t("canvas.zoomOut")}
-            onClick={() => void zoomOut({ duration: 0 })}
-          >
-            <Icon name="minus" size={15} />
-          </button>
-          <span className={styles.zoomValue} aria-live="polite">
-            {Math.round(viewport.zoom * 100)}%
-          </span>
-          <button
-            type="button"
-            className={styles.toolBtn}
-            aria-label={t("canvas.zoomIn")}
-            onClick={() => void zoomIn({ duration: 0 })}
-          >
-            <Icon name="plus" size={15} />
-          </button>
-          <button
-            type="button"
-            className={styles.toolBtn}
-            aria-label={t("canvas.fit")}
-            onClick={() => void fitView({ padding: 0.08, duration: 0 })}
-          >
-            <Icon name="fit" size={16} />
-          </button>
-        </fieldset>
       </div>
     </main>
   );
 }
 
-export function CanvasView() {
+export function CanvasView({ onOpenRail }: { onOpenRail?: () => void } = {}) {
   return (
     <ReactFlowProvider>
-      <BoardCanvasInner />
+      <BoardCanvasInner onOpenRail={onOpenRail} />
     </ReactFlowProvider>
   );
 }

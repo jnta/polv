@@ -97,84 +97,85 @@ export function Onboarding() {
         )}
       </header>
 
-      <section className={styles.left}>
-        <span className={styles.eyebrow}>{t("onboarding.eyebrow")}</span>
-        <h1 className={styles.title}>{t("onboarding.title")}</h1>
-        <p className={styles.body}>{t("onboarding.body")}</p>
+      <div className={styles.grid}>
+        <section className={styles.left}>
+          <span className={styles.eyebrow}>{t("onboarding.eyebrow")}</span>
+          <h1 className={styles.title}>{t("onboarding.title")}</h1>
+          <p className={styles.body}>{t("onboarding.body")}</p>
 
-        <div className={styles.actions}>
-          <button
-            id="onboardingPrimary"
-            ref={primaryRef}
-            type="button"
-            className={`btn primary lg ${styles.primaryBtn}`}
-            onClick={() => setDialogOpen(true)}
-          >
-            <span>{t("onboarding.primary")}</span>
-            <span className={styles.arrow} aria-hidden="true">
-              →
+          <div className={styles.actions}>
+            <button
+              id="onboardingPrimary"
+              ref={primaryRef}
+              type="button"
+              className={`btn primary lg ${styles.primaryBtn}`}
+              onClick={() => setDialogOpen(true)}
+            >
+              <span>{t("onboarding.primary")}</span>
+              <span className={styles.arrow} aria-hidden="true">
+                →
+              </span>
+            </button>
+            <button
+              type="button"
+              className={`btn secondary lg ${styles.secondaryBtn}`}
+              onClick={() => void handleExample()}
+            >
+              {t("onboarding.example")}
+            </button>
+            <button
+              type="button"
+              className={`btn ghost ${styles.skipBtn}`}
+              onClick={() => void setOnboarded(true)}
+            >
+              {t("onboarding.skip")}
+            </button>
+          </div>
+
+          <p className={styles.localNote}>
+            <Icon name="shield" size={14} />
+            <span>{t("onboarding.localNote")}</span>
+          </p>
+        </section>
+
+        <aside className={styles.illustration} aria-hidden="true">
+          <svg className={styles.wires} viewBox="0 0 460 380" preserveAspectRatio="none">
+            <title>{t("onboarding.brandAlt")}</title>
+            <path
+              className={`${styles.wire} ${styles.wireDashed}`}
+              d="M198 110 C 216 118 224 138 246 150"
+            />
+            <path className={styles.wire} d="M292 236 C 282 252 258 256 232 260" />
+            <polygon className={styles.arrowHead} points="232,260 243,253 244,262" />
+          </svg>
+          <div className={`${styles.mini} ${styles.noteMini}`}>
+            <span className={styles.mk}>{t("canvas.newNote")}</span>
+            <p className={styles.mt}>{t("onboarding.demo.noteTitle")}</p>
+            <span className={styles.mg}>{t("onboarding.demo.noteMeta")}</span>
+          </div>
+          <div className={`${styles.mini} ${styles.contextMini}`}>
+            <span className={styles.mk}>{t("nodeType.context")}</span>
+            <p className={styles.mt}>{t("onboarding.demo.contextTitle")}</p>
+            <div className={styles.ml}>
+              <i />
+              {t("onboarding.demo.contextRef1")}
+            </div>
+            <div className={styles.ml}>
+              <i />
+              {t("onboarding.demo.contextRef2")}
+            </div>
+            <span className={styles.mm}>{t("ui.2-fontes-960-tokens")}</span>
+          </div>
+          <div className={`${styles.mini} ${styles.taskMini}`}>
+            <span className={styles.mk}>
+              {t("nodeType.task")} ·{" "}
+              <em className={styles.ok}>✓ {t("onboarding.demo.taskState")}</em>
             </span>
-          </button>
-          <button
-            type="button"
-            className={`btn secondary lg ${styles.secondaryBtn}`}
-            onClick={() => void handleExample()}
-          >
-            {t("onboarding.example")}
-          </button>
-          <button
-            type="button"
-            className={`btn ghost ${styles.skipBtn}`}
-            onClick={() => void setOnboarded(true)}
-          >
-            {t("onboarding.skip")}
-          </button>
-        </div>
-
-        <p className={styles.localNote}>
-          <Icon name="shield" size={15} />
-          <span>{t("onboarding.localNote")}</span>
-        </p>
-      </section>
-
-      <aside className={styles.illustration} aria-hidden="true">
-        <div className={styles.illustrationFrame}>
-          <div className={`${styles.card} ${styles.cardNote}`}>
-            <div className={styles.cardKicker}>
-              <Icon name="note" size={12} />
-              <span>{t("canvas.newNote")}</span>
-            </div>
-            <div className={`${styles.cardTitle} ${styles.serifTitle}`}>
-              {t("onboarding.demo.noteTitle")}
-            </div>
-            <div className={styles.cardMeta}>{t("onboarding.demo.noteMeta")}</div>
+            <p className={styles.mt}>{t("onboarding.demo.taskTitle")}</p>
+            <span className={styles.mg}>{t("onboarding.demo.taskMeta")}</span>
           </div>
-          <div className={`${styles.card} ${styles.cardContext}`}>
-            <div className={styles.cardKicker}>
-              <Icon name="context" size={12} />
-              <span>{t("nodeType.context")}</span>
-            </div>
-            <div className={styles.cardTitle}>{t("onboarding.demo.contextTitle")}</div>
-            <ul className={styles.demoList}>
-              <li>{t("onboarding.demo.contextRef1")}</li>
-              <li>{t("onboarding.demo.contextRef2")}</li>
-            </ul>
-            <div className={styles.cardMeta}>{t("ui.2-fontes-960-tokens")}</div>
-          </div>
-          <div className={`${styles.card} ${styles.cardTask}`}>
-            <div className={styles.cardKicker}>
-              <Icon name="checkSquare" size={12} />
-              <span>{t("nodeType.task")}</span>
-            </div>
-            <div className={styles.cardSub}>{t("onboarding.demo.taskState")}</div>
-            <div className={styles.cardTitle}>{t("onboarding.demo.taskTitle")}</div>
-            <div className={styles.cardBar}>
-              <div className={styles.cardBarFill} />
-            </div>
-            <div className={styles.cardMeta}>{t("onboarding.demo.taskMeta")}</div>
-          </div>
-        </div>
-      </aside>
+        </aside>
+      </div>
 
       <FirstBoardDialog open={dialogOpen} onOpenChange={setDialogOpen} />
     </main>

@@ -30,13 +30,15 @@
   color: var(--lq-text);
 }
 
+.head h1:focus,
 .head h1:focus-visible {
   outline: 2px solid var(--lq-focus);
-  outline-offset: 4px;
-  border-radius: 4px;
+  outline-offset: 2px;
+  border-radius: 2px;
 }
 
 .head p {
+  margin: var(--lq-space-8) 0 var(--lq-space-12);
   font-size: var(--lq-font-ui, 14px);
   color: var(--lq-text-muted);
   max-width: 56ch;
