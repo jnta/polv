@@ -123,26 +123,39 @@ local e em arquivos sob o diretório de dados do usuário.
   `lines: [{id, name, path}]`) e uma Factory OFS v0.2.0 por linha; pasta OFS avulsa
   é aceita como fábrica de uma linha. Arquivos são a fonte de verdade; SQLite guarda
   o registro (`factories`) e a projeção é recarregada a cada leitura.
-- **Persistência (`polv-store`, `user_version=2`)**: `factories`, `factory_runs`,
-  `factory_stage_runs`, `factory_attempts`, `factory_gates`, `factory_events`
-  (append-only), `factory_sessions` (sessões OpenCode por run/worker) e
-  `factory_schedules` (último disparo por automação/agenda).
-- **Runtime (`apps/desktop/src-tauri/src/factory_runtime.rs`)**: orquestra runs com
+- **Persistência (`polv-store`, `user_version=3`)**: `factories`, `factory_runs`
+  (com snapshot/hash da config, instância, board, Task e contexto), `factory_stage_runs`
+  (`scope_path`, `visit`, `entry_kind`), `factory_attempts`, `factory_gates`,
+  `factory_events` (append-only, leitura incremental por cursor), `factory_sessions`,
+  `factory_schedules`, `factory_decisions` (tentativas, resposta crua, erro e regra),
+  `factory_transitions` (`transition_taken` com origem/destino, tipo, regra e motivo) e
+  `factory_scopes` (escopos/visitas preparados para aninhamento).
+- **Runtime (`apps/desktop/src-tauri/src/factory_runtime.rs`)**: orquestra ordens com
   OpenCode real (`polv-agents`): worker/estágio → sessão isolada em sandbox,
   mesmo worker compartilha sessão entre estágios, decisões condicionais exigem JSON
   `{"next": "<estágio|end>", "reason": "..."}` válido (até 2 retentativas), gates
-  humanos pausam em `waiting_gate`, 1 execução ativa por linha (fila FIFO) e limite
-  global em `pref:factoryMaxConcurrentRuns` (default 1). O subconjunto executável
-  local rejeita explicitamente hooks, shared components, escopos aninhados/importados,
-  runners declarativos, repos, secrets, MCP, webhooks, triggers externos e gates com
-  `when`; scorers/benchmarks são validados/listados mas não executados localmente.
-- **UI**: área “Fábrica” no rail com lista/registro (`factory_list`, `factory_register`,
-  `factory_create`, `factory_detail`, `factory_unregister`), grafo do blueprint em
-  React Flow, diagnósticos, formulário de execução, fila de gates, detalhe de runs e
-  métricas. Nos boards, node type `factory` (`factoryId`) é apenas uma âncora que abre
-  a área da fábrica. `polv-workspace` v1 não muda. O desenho da área vive no próprio
-  `Workspace.html` do OpenDesign (`Polv · Design do produto`, versão 26), como view
-  navegável pelo rail, com a mesma composição, tokens e primitivas do `ds-liquen`.
+  humanos pausam em `waiting_gate`, 1 ordem ativa por linha (fila FIFO) e limite
+  global em `pref:factoryMaxConcurrentRuns` (default 1). Uma thread de fundo
+  (`ensure_engine`/`engine_tick`) avança ordens e schedules sem depender do polling;
+  `factory_reconcile` é leitura pura e devolve `RunPosition` normalizado no Rust
+  (`queued` com motivo, `stage_running`, `decision_pending`, `gate_open`, `finished`),
+  transições, decisões e escopos. O subconjunto executável local rejeita explicitamente
+  hooks, shared components, escopos aninhados/importados, runners declarativos, repos,
+  secrets, MCP, webhooks, triggers externos e gates com `when`; scorers/benchmarks são
+  validados/listados mas não executados localmente.
+- **UI**: a área “Fábrica” no rail é a **Definição OFS read-only** (lista/registro via
+  `factory_list`/`factory_register`/`factory_create`/`factory_detail`/`factory_unregister`,
+  blueprint em React Flow com ramos/loops/gates, inspetor de estágio, diagnósticos,
+  workers/automações/scorers/benchmarks, métricas e “usada por N instâncias”), sem
+  formulário de execução/gate/lista operacional. Nos boards, o node type `factory` é a
+  **instância prática** de uma linha (config própria; múltiplas por linha; node-container
+  resizable com Fila, estações/trilho, cards de Ordem, contagem terminal e hash da config);
+  abrir/expandir abre a **Sala da Fábrica** (criar Ordem, gate, cancelar/retry, inspetor,
+  ajustes da instância, link para a Definição). A Ordem usa snapshot/hash do blueprint,
+  pode vincular uma Task (backlink neutro na Task, sem alterar estado/aceite) e em
+  320 px/visão global o node vira resumo de bolso. O desenho vive no próprio
+  `Workspace.html` do OpenDesign (`Polv · Design do produto`, versão 27, board “Operação”),
+  com a mesma composição, tokens e primitivas do `ds-liquen`. `polv-workspace` v1 não muda.
 
 ## Qualidade e empacotamento
 

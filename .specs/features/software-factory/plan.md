@@ -17,7 +17,8 @@ execução real dos estágios, gates humanos, métricas e integração com os bo
    `polv-factory.yaml` (`schemaVersion: 1`, `name`, `lines: [{id, name, path}]`). Pasta OFS
    avulsa também é aceita como fábrica de uma linha.
 4. Área dedicada “Fábrica” no rail com grafo próprio (React Flow) + painel de linhas, execuções,
-   gates e métricas; nos boards comuns apenas o node type `factory` como âncora que abre a área.
+   gates e métricas. Na iteração seguinte o node `factory` virou instância prática (ver
+   “Iteração 2 — Definição × Prática”).
 5. Motor no Rust testável, porta de runtime plugável e primeiro adaptador real no OpenCode
    (`polv-agents`); execuções externas poderão ser importadas depois.
 6. Modelo próprio de execução no SQLite: `factory_runs` → `factory_stage_runs` →
@@ -55,11 +56,15 @@ execução real dos estágios, gates humanos, métricas e integração com os bo
 ## Design no OpenDesign
 
 - Fonte visual do módulo integrada ao **`Workspace.html`** do projeto `Polv · Design do produto`
-  (`c88ae36b-ef08-4a79-b9a6-c8a7a79d4cc3`), salvo como versão 26 do arquivo (histórico preservado).
+  (`c88ae36b-ef08-4a79-b9a6-c8a7a79d4cc3`), salvo como versão 27 do arquivo (histórico preservado).
 - A Fábrica é uma view navegável pelo rail do próprio Workspace (item “Fábrica”), com dados
   estáticos de exemplo, troca de linha de produção, abas Execuções/Métricas funcionais e resposta
   visual de gate; reaproveita shell, tokens, fontes, `.setSheet`, `.setSection`, `.badge` e `.btn`
   do próprio arquivo, sem arquivo de design separado nem CSS/JS duplicado.
+- A versão 27 adiciona o board **“Operação”** com uma instância prática da Fábrica (~1040×440),
+  Task vinculada e cenários (gate aberto, execução ativa, loop/retry), mantendo os três boards
+  originais; o canvas da instância usa estações com trilho (colunas = estágios, cards = ordens),
+  fita de percurso, forquilha `?`, barra de gate e modo bolso em 320 px/visão global.
 - Verificado renderizado em 1440×900, 390×844 e 320×720 sem overflow horizontal, sem erros de
   console, com navegação entre canvas/memória/configurações/fábrica preservada.
 
@@ -110,3 +115,49 @@ execução real dos estágios, gates humanos, métricas e integração com os bo
 - Execução de scorers/benchmarks, webhooks/assinaturas, triggers externos, runners
   docker/macOS/Windows, shared components, hooks, MCP, secrets e checkout de repos.
 - Importação de runs de runtimes externos.
+
+
+## Iteração 2 — Definição × Prática
+
+**Status:** implementada em 2026-12-22 (design `Workspace.html` v27; backend/store v3; UI e e2e S11).
+
+- **Definição OFS** é read-only: arquivos canônicos v0.2.0, escopo por linha, blueprint em
+  canvas com ramos/loops/gates, inspetor de estágio, diagnósticos, workers/automações/
+  scorers/benchmarks e métricas; mostra “usada por N instâncias”. A Definição não executa,
+  não responde gate e não mantém lista operacional.
+- **Fábrica em prática** é a instância: node-container `factory` no board com configuração
+  própria (`factoryId`, `lineId`, `defaultPrompt`, `contextNodeIds`, `startStage`,
+  `automations`). Múltiplas instâncias da mesma linha são permitidas. O node só mostra
+  (Fila, colunas de estágio limitadas a ~3 cards com “+N na Sala”, contagem terminal
+  Concluídas/Encerradas e hash da config); clicar/expandir abre a **Sala da Fábrica**
+  (estação + inspetor, nova ordem, gate, cancelar/retry, ajustes da instância) ou a
+  Definição da linha. Em 320 px/visão global o node vira resumo de bolso e a Sala é
+  full-screen.
+- **Ordem**: renomeada de execução para Ordem de produção; é um `factory_run` com ID
+  estável. Retry, attempts, loops e visitas permanecem na mesma ordem; “execuções” fica
+  restrito a auditoria/métricas. A ordem pode referenciar opcionalmente uma Task/node
+  (N ordens por Task); a Task mostra backlink neutro (“Na fábrica · linha › estágio” +
+  “Abrir ordem”). A Fábrica nunca altera estado, `needs`, critérios ou aceite da Task,
+  concluir a ordem não conclui a Task e excluir a Task deixa tombstone na ordem.
+- **Snapshot por ordem**: no início da ordem grava-se o snapshot efetivo/expandido do
+  blueprint + `config_hash`. Ordens ativas não são afetadas por mudanças de arquivo;
+  novas ordens usam a config atual. A UI mostra o hash atual da instância e sinaliza
+  `config anterior` em ordens antigas. Definição inválida/removida bloqueia novas ordens
+  com motivo visível.
+- **Fidelidade OFS**: `transition_taken` persistido em toda transição (inclusive
+  incondicional/start/entrada direta, com regra/motivo/decisionId), decisões com
+  tentativas/resposta crua/erro/`rule_index`, escopos/visitas e gates ordenados. `RunPosition`
+  é calculado no Rust (`queued` com motivo fila/linha/limite global, `stage_running`,
+  `decision_pending`, `gate_open`, `finished`); a UI não interpreta `state_json`.
+  “No estágio” só com execução ativa; entre `stage_succeeded` e decisão condicional fica
+  forquilha aguardando decisão; gate aberto é barra após estágio; loop é nova visita;
+  retry ≠ loop; falha de decisão aparece no fork.
+- **Persistência (`polv-store`, `user_version=3`)**: colunas novas em `factory_runs`
+  (config hash/snapshot, instância, board, Task, contexto) e `factory_stage_runs`
+  (`scope_path`, `visit`, `entry_kind`), além de `factory_decisions`, `factory_transitions`
+  e `factory_scopes`; leitura incremental de eventos (`list_factory_events_since` +
+  comando `factory_events_since`). `delete_factory`/`reset_snapshot` limpam as tabelas.
+- **Motor**: thread de fundo em Rust (`ensure_engine`/`engine_tick`) avança runs e
+  schedules independentemente do polling da UI; `factory_reconcile` virou leitura pura
+  e retorna `RunPosition`/transitions/decisions/scopes. Eventos SQLite com cursor
+  incremental e push Tauri são desejáveis; polling adaptativo segue como fallback.
