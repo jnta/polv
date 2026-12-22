@@ -127,6 +127,7 @@ function BoardCanvasInner({ onOpenRail }: { onOpenRail?: () => void }) {
   const clearSelection = useWorkspace((s) => s.clearSelection);
   const setFocusId = useWorkspace((s) => s.setFocusId);
   const setRoomTaskId = useWorkspace((s) => s.setRoomTaskId);
+  const openFactoryRoom = useWorkspace((s) => s.openFactoryRoom);
   const setFilter = useWorkspace((s) => s.setFilter);
   const clearFilter = useWorkspace((s) => s.clearFilter);
   const toggleRelation = useWorkspace((s) => s.toggleRelation);
@@ -222,12 +223,11 @@ function BoardCanvasInner({ onOpenRail }: { onOpenRail?: () => void }) {
       }
       selectNodes([node.id]);
       if (node.type === "factory") {
-        const factoryId = typeof node.factoryId === "string" ? node.factoryId : "";
-        setView(factoryId ? `factory:${factoryId}` : "factory");
+        openFactoryRoom(node.id);
       } else if (node.type === "task") setRoomTaskId(node.id);
       else setFocusId(node.id);
     },
-    [selectNodes, setFocusId, setRoomTaskId, setView],
+    [selectNodes, setFocusId, setRoomTaskId, openFactoryRoom],
   );
 
   const handleOpenNodeById = useCallback(
@@ -236,12 +236,11 @@ function BoardCanvasInner({ onOpenRail }: { onOpenRail?: () => void }) {
       if (!target) return;
       selectNodes([id]);
       if (target.type === "factory") {
-        const factoryId = typeof target.factoryId === "string" ? target.factoryId : "";
-        setView(factoryId ? `factory:${factoryId}` : "factory");
+        openFactoryRoom(id);
       } else if (target.type === "task") setRoomTaskId(id);
       else setFocusId(id);
     },
-    [lookup, selectNodes, setFocusId, setRoomTaskId, setView],
+    [lookup, selectNodes, setFocusId, setRoomTaskId, openFactoryRoom],
   );
 
   const updateNode = useWorkspace((s) => s.updateNode);

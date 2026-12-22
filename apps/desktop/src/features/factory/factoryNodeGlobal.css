@@ -1,0 +1,8 @@
+.polvNode-factory .polvNodeInner {
+  padding: 0;
+  gap: 0;
+}
+
+.polvNode-factory {
+  overflow: hidden;
+}

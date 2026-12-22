@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { ConfirmDialog } from "./components/ConfirmDialog";
 import { ToastRegion } from "./components/ToastRegion";
+import { FactoryRoom } from "./features/factory/FactoryRoom";
 import { FocusDialog } from "./features/focus/FocusDialog";
 import { Onboarding } from "./features/onboarding/Onboarding";
 import { TaskRoom } from "./features/room/TaskRoom";
@@ -20,6 +21,7 @@ export default function App() {
   const offline = useWorkspace((s) => s.offline);
   const sessionReconcile = useWorkspace((s) => s.sessionReconcile);
   const pollFactory = useWorkspace((s) => s.pollFactory);
+  const loadFactoryRegistry = useWorkspace((s) => s.loadFactoryRegistry);
   const retryRef = useRef<HTMLButtonElement>(null);
   const reconcileBusy = useRef(false);
   const hasTypingSession = Boolean(
@@ -126,6 +128,13 @@ export default function App() {
   }, [onboarded, offline, hasTypingSession, sessionReconcile]);
 
   useEffect(() => {
+    if (!onboarded) return;
+    void loadFactoryRegistry();
+    const timer = window.setInterval(() => void loadFactoryRegistry(), 10_000);
+    return () => window.clearInterval(timer);
+  }, [onboarded, loadFactoryRegistry]);
+
+  useEffect(() => {
     if (!onboarded || offline) return;
     let cancelled = false;
     let busy = false;
@@ -214,6 +223,7 @@ export default function App() {
       {snapshot.onboarded ? <Shell /> : <Onboarding />}
       <FocusDialog />
       <TaskRoom />
+      <FactoryRoom />
       <SearchPalette />
       <NewSessionWizard />
       <ConfirmDialog />

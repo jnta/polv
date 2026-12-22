@@ -129,6 +129,11 @@ export interface PolvNode {
   columns?: KanbanColumn[];
   items?: ListItem[];
   factoryId?: string;
+  lineId?: string;
+  defaultPrompt?: string;
+  contextNodeIds?: string[];
+  startStage?: string;
+  automations?: Record<string, boolean>;
   pendingAsks?: PendingAsk[];
   [key: string]: unknown;
 }
@@ -272,6 +277,7 @@ export interface FactoryLineView {
     schemaVersion?: string | null;
     foreman?: string | null;
     repositories: number;
+    configHash?: string;
   };
   graph: {
     stages: FactoryStageInfo[];
@@ -317,11 +323,98 @@ export interface FactoryRun {
   status: "queued" | "running" | "waiting_gate" | "succeeded" | "failed" | "cancelled" | string;
   error?: string | null;
   stateJson: string;
+  configHash?: string | null;
+  configSnapshotJson?: string | null;
+  instanceNodeId?: string | null;
+  boardId?: string | null;
+  taskNodeId?: string | null;
+  contextJson?: string | null;
   createdAt: number;
   startedAt?: number | null;
   finishedAt?: number | null;
   updatedAt: number;
 }
+
+export interface FactoryScopeRow {
+  id: string;
+  runId: string;
+  parentScopeId?: string | null;
+  scopePath: string;
+  worker: string;
+  status: string;
+  createdAt: number;
+  startedAt?: number | null;
+  finishedAt?: number | null;
+}
+
+export interface FactoryTransitionRow {
+  id: string;
+  runId: string;
+  scopePath: string;
+  fromStageRunId?: string | null;
+  fromStage?: string | null;
+  toStage: string;
+  kind: string;
+  ruleIndex?: number | null;
+  whenText?: string | null;
+  reason?: string | null;
+  decisionId?: string | null;
+  createdAt: number;
+}
+
+export interface FactoryDecisionRow {
+  id: string;
+  runId: string;
+  scopePath: string;
+  fromStageRunId?: string | null;
+  promptKind: string;
+  attempt: number;
+  status: string;
+  allowedJson: string;
+  rawResponse?: string | null;
+  parsedNext?: string | null;
+  reason?: string | null;
+  validationError?: string | null;
+  ruleIndex?: number | null;
+  chosenTarget?: string | null;
+  workerKey?: string | null;
+  sessionId?: string | null;
+  messageId?: string | null;
+  createdAt: number;
+  decidedAt?: number | null;
+}
+
+export type FactoryPosition =
+  | { kind: "queued"; reason?: string; startStage?: string | null; since: number }
+  | {
+      kind: "stage_running";
+      stageRunId: string;
+      stage: string;
+      worker: string;
+      visit: number;
+      attempt: number;
+      since: number;
+    }
+  | {
+      kind: "decision_pending";
+      decisionId: string;
+      stageRunId?: string | null;
+      stage?: string | null;
+      promptKind: string;
+      allowedTargets: string[];
+      retry: number;
+      since: number;
+    }
+  | {
+      kind: "gate_open";
+      stageRunId?: string | null;
+      stage?: string | null;
+      worker?: string | null;
+      gates: FactoryGate[];
+      since: number;
+    }
+  | { kind: "finished"; outcome: string; error?: string | null; since: number }
+  | { kind: "idle"; since: number };
 
 export interface FactoryStageRun {
   id: string;
@@ -329,6 +422,9 @@ export interface FactoryStageRun {
   stage: string;
   worker: string;
   ordinal: number;
+  scopePath?: string;
+  visit?: number;
+  entryKind?: string;
   status: string;
   output?: string | null;
   error?: string | null;
@@ -386,6 +482,10 @@ export interface FactoryRunDetail {
   attempts: FactoryAttempt[];
   gates: FactoryGate[];
   events: FactoryEvent[];
+  transitions: FactoryTransitionRow[];
+  decisions: FactoryDecisionRow[];
+  scopes: FactoryScopeRow[];
+  position: FactoryPosition;
 }
 
 export interface FactoryRunsResponse {

@@ -22,6 +22,7 @@ import {
   TASK_STATE_LABEL,
 } from "../../lib/types";
 import { KanbanContainer, ListContainer } from "../containers/Containers";
+import { FactoryNodeBody, TaskFactoryBacklink } from "../factory/FactoryNode";
 
 export interface NodeLookup {
   [id: string]: PolvNode | undefined;
@@ -275,6 +276,7 @@ function TaskBody({ node }: { node: PolvNode }) {
         </div>
       ) : null}
       {node.goal ? <div className="polvNodeBody clamp2">{node.goal}</div> : null}
+      <TaskFactoryBacklink node={node} />
       <div className="polvTaskFoot">
         <span className="polvMetaMono polvCriteriaMeta">
           <Icon name="checkSquare" size={11} />
@@ -343,23 +345,6 @@ function ArtifactBody({ node }: { node: PolvNode }) {
   );
 }
 
-function FactoryBody({ node }: { node: PolvNode }) {
-  return (
-    <>
-      <div className="polvNodeTop">
-        <TypeKicker node={node} />
-      </div>
-      <div className="polvNodeTitle" title={node.title}>
-        {node.title}
-      </div>
-      <div className="polvNodeBody clamp3">
-        {node.factoryId ? t("factory.nodeOpen") : t("factory.notLinked")}
-      </div>
-      <TagsPreview tags={node.tags ?? []} />
-    </>
-  );
-}
-
 export function PolvNodeView({ data, selected }: NodeProps) {
   const { node, lookup, inGlobal, onOpen, onOpenNode, onResize } = data as unknown as PolvNodeData;
   const stateClass = [
@@ -398,10 +383,10 @@ export function PolvNodeView({ data, selected }: NodeProps) {
       role="group"
       aria-label={`${t(`nodeType.${node.type}` as Parameters<typeof t>[0])}: ${node.title}`}
     >
-      {!inGlobal && (node.type === "kanban" || node.type === "list") ? (
+      {!inGlobal && (node.type === "kanban" || node.type === "list" || node.type === "factory") ? (
         <NodeResizer
-          minWidth={node.type === "kanban" ? 360 : 260}
-          minHeight={node.type === "kanban" ? 260 : 220}
+          minWidth={node.type === "factory" ? 560 : node.type === "kanban" ? 360 : 260}
+          minHeight={node.type === "factory" ? 300 : node.type === "kanban" ? 260 : 220}
           isVisible={Boolean(selected)}
           lineClassName="polvResizeLine"
           handleClassName="polvResizeHandle"
@@ -460,7 +445,7 @@ export function PolvNodeView({ data, selected }: NodeProps) {
             {node.type === "task" ? <TaskBody node={node} /> : null}
             {node.type === "approval" ? <ApprovalBody node={node} /> : null}
             {node.type === "artifact" ? <ArtifactBody node={node} /> : null}
-            {node.type === "factory" ? <FactoryBody node={node} /> : null}
+            {node.type === "factory" ? <FactoryNodeBody node={node} compact={inGlobal} /> : null}
             {node.type === "kanban" ? (
               <KanbanContainer node={node} lookup={lookup} onOpenNode={onOpenNode} />
             ) : null}
@@ -476,11 +461,13 @@ export function PolvNodeView({ data, selected }: NodeProps) {
         aria-label={
           node.type === "task"
             ? t("node.openRoom", { title: node.title })
-            : node.type === "kanban"
-              ? t("node.expandKanban", { title: node.title })
-              : node.type === "list"
-                ? t("node.expandList", { title: node.title })
-                : t("node.openDetails", { title: node.title })
+            : node.type === "factory"
+              ? t("factory.openRoomFull")
+              : node.type === "kanban"
+                ? t("node.expandKanban", { title: node.title })
+                : node.type === "list"
+                  ? t("node.expandList", { title: node.title })
+                  : t("node.openDetails", { title: node.title })
         }
         onClick={(e) => {
           e.stopPropagation();

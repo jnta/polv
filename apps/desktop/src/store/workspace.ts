@@ -3,7 +3,9 @@ import { t } from "../i18n/ptBR";
 import { invoke } from "../lib/ipc";
 import type {
   Edge,
+  FactoryDetail,
   FactoryGate,
+  FactoryListResponse,
   FactoryRunDetail,
   FactoryRunsResponse,
   PolvNode,
@@ -69,7 +71,13 @@ export interface WorkspaceStore {
   pendingFocusNode: string | null;
   factoryRuns: FactoryRunDetail[];
   factoryPendingGates: FactoryGate[];
+  factoryRegistry: Record<string, FactoryDetail>;
+  factoryRoomNodeId: string | null;
+  factoryRoomRunId: string | null;
   pollFactory: () => Promise<void>;
+  loadFactoryRegistry: () => Promise<void>;
+  openFactoryRoom: (nodeId: string, runId?: string | null) => void;
+  closeFactoryRoom: () => void;
   load: () => Promise<void>;
   refresh: () => Promise<void>;
   exportWorkspace: () => Promise<WorkspaceExport>;
@@ -91,6 +99,11 @@ export interface WorkspaceStore {
     w: number;
     h: number;
     factoryId?: string;
+    lineId?: string;
+    defaultPrompt?: string;
+    contextNodeIds?: string[];
+    startStage?: string;
+    automations?: Record<string, boolean>;
   }) => Promise<string>;
   updateNode: (id: string, patch: Record<string, unknown>, bumpVersion?: boolean) => Promise<void>;
   deleteNode: (id: string) => Promise<void>;
@@ -207,6 +220,9 @@ export const useWorkspace = create<WorkspaceStore>((set, get) => ({
   pendingFocusNode: null,
   factoryRuns: [],
   factoryPendingGates: [],
+  factoryRegistry: {},
+  factoryRoomNodeId: null,
+  factoryRoomRunId: null,
 
   patchSnapshot: (snapshot) => set({ snapshot }),
 
@@ -218,6 +234,40 @@ export const useWorkspace = create<WorkspaceStore>((set, get) => ({
       // sem fábricas registradas ou OpenCode indisponível: o próximo ciclo tenta de novo
     }
   },
+
+  loadFactoryRegistry: async () => {
+    try {
+      const list = await invoke<FactoryListResponse>("factory_list");
+      const entries = await Promise.all(
+        list.factories.map(async (item) => {
+          try {
+            const detail = await invoke<FactoryDetail>("factory_detail", { factoryId: item.id });
+            return [item.id, detail] as const;
+          } catch {
+            return null;
+          }
+        }),
+      );
+      const registry: Record<string, FactoryDetail> = {};
+      for (const entry of entries) {
+        if (entry) registry[entry[0]] = entry[1];
+      }
+      set({ factoryRegistry: registry });
+    } catch {
+      // sem fábricas registradas ainda
+    }
+  },
+
+  openFactoryRoom: (nodeId, runId = null) => {
+    set({
+      factoryRoomNodeId: nodeId,
+      factoryRoomRunId: runId ?? null,
+      focusId: null,
+      roomTaskId: null,
+    });
+  },
+
+  closeFactoryRoom: () => set({ factoryRoomNodeId: null, factoryRoomRunId: null }),
 
   load: async () => {
     set({ loading: true, loadError: null });

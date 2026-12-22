@@ -1396,3 +1396,115 @@
     justify-content: center;
   }
 }
+
+.blueprintWrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: var(--lq-space-12);
+  align-items: start;
+  min-width: 0;
+}
+
+.stageNodeSelected {
+  border-color: var(--lq-info-text);
+  box-shadow: 0 0 0 1px var(--lq-info-text);
+}
+
+.flowEdgeDashed {
+  stroke: var(--lq-text-muted);
+  stroke-dasharray: 5 4;
+}
+
+.stageInspector {
+  display: grid;
+  gap: 12px;
+  border: 1px solid var(--lq-border);
+  border-radius: var(--lq-radius-12);
+  background: var(--lq-surface-subtle);
+  padding: 14px;
+  min-width: 0;
+}
+
+.stageInspector h3 {
+  font: 600 var(--lq-font-h3) / 1.25 var(--lq-font-sans);
+  color: var(--lq-text);
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.inspectorBlock {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.inspectorBlock p {
+  margin: 0;
+  font-size: var(--lq-font-caption);
+  line-height: 1.5;
+  color: var(--lq-text);
+  overflow-wrap: anywhere;
+}
+
+.inspectorK {
+  font: 600 var(--lq-min-xs) / 1.4 var(--lq-font-sans);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--lq-text-muted);
+}
+
+.inspectorGate {
+  display: grid;
+  gap: 3px;
+  padding: 8px;
+  border: 1px solid var(--lq-node-approval-border);
+  border-radius: var(--lq-radius-8);
+  background: color-mix(in srgb, var(--lq-warning-bg) 48%, var(--lq-surface));
+  margin-top: 4px;
+}
+
+.inspectorGate strong {
+  font: 600 var(--lq-font-caption) / 1.35 var(--lq-font-sans);
+  color: var(--lq-text);
+}
+
+.inspectorList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+  font-size: var(--lq-font-caption);
+  line-height: 1.45;
+  color: var(--lq-text);
+  overflow-wrap: anywhere;
+}
+
+.instancesRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  border: 1px solid var(--lq-border);
+  border-radius: var(--lq-radius-12);
+  background: var(--lq-surface-subtle);
+}
+
+.instancesCopy {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.instancesCopy strong {
+  font: 600 var(--lq-font-caption) / 1.35 var(--lq-font-sans);
+  color: var(--lq-text);
+}
+
+@media (max-width: 1024px) {
+  .blueprintWrap {
+    grid-template-columns: 1fr;
+  }
+}
