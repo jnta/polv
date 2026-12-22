@@ -78,6 +78,8 @@ pub struct FactoryInfo {
     pub schema_version: Option<String>,
     pub foreman: Option<String>,
     pub repositories: usize,
+    #[serde(default)]
+    pub config_hash: String,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
@@ -202,7 +204,7 @@ pub struct FactoryView {
     pub diagnostics: Vec<Issue>,
 }
 
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct WorkerConfig {
     pub name: String,
     pub role: String,
@@ -214,7 +216,7 @@ pub struct WorkerConfig {
     pub extends: bool,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct TriggerConfig {
     pub provider: String,
     pub event: String,
@@ -222,7 +224,7 @@ pub struct TriggerConfig {
     pub schedule_name: Option<String>,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct AutomationConfig {
     pub name: String,
     pub display_name: Option<String>,
@@ -233,7 +235,7 @@ pub struct AutomationConfig {
     pub body: String,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct GateConfig {
     pub name: String,
     pub prompt: String,
@@ -241,13 +243,13 @@ pub struct GateConfig {
     pub when: Option<String>,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct TransitionRule {
     pub to: String,
     pub when: String,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub enum TransitionSpec {
     Unconditional(String),
     Conditional(Vec<TransitionRule>),
@@ -262,7 +264,7 @@ impl TransitionSpec {
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct StageConfig {
     pub name: String,
     pub worker: String,
@@ -273,14 +275,14 @@ pub struct StageConfig {
     pub to: TransitionSpec,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct BlueprintConfig {
     pub worker: String,
     pub start: TransitionSpec,
     pub stages: BTreeMap<String, StageConfig>,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct LineConfig {
     pub root: PathBuf,
     pub factory_name: String,
@@ -930,6 +932,21 @@ pub fn worker_prompt(worker: &WorkerConfig, first_message: bool, task_text: &str
     } else {
         task_text.trim().to_string()
     }
+}
+
+pub fn config_hash_and_snapshot(config: &LineConfig) -> Result<(String, String), String> {
+    let value = serde_json::to_value(config).map_err(|e| e.to_string())?;
+    let raw = serde_json::to_string(&value).map_err(|e| e.to_string())?;
+    let mut hash: u64 = 0xcbf29ce484222325;
+    for b in raw.as_bytes() {
+        hash ^= *b as u64;
+        hash = hash.wrapping_mul(0x100000001b3);
+    }
+    Ok((format!("{hash:016x}"), raw))
+}
+
+pub fn line_config_from_snapshot(raw: &str) -> Result<LineConfig, String> {
+    serde_json::from_str::<LineConfig>(raw).map_err(|e| e.to_string())
 }
 
 struct LoadedLine {
@@ -2285,6 +2302,18 @@ impl LineLoader {
             .map(|i| format!("{}: {}", i.path, i.message))
             .collect();
         let valid = !self.diagnostics.iter().any(|i| i.severity == "error");
+        let config = LineConfig {
+            root: self.root.clone(),
+            factory_name: self.factory_name.clone(),
+            description: self.description.clone(),
+            foreman: foreman.clone(),
+            workers: self.workers.clone(),
+            automations: self.automations.clone(),
+            blueprint: self.stages_config.clone(),
+        };
+        let config_hash = config_hash_and_snapshot(&config)
+            .map(|(hash, _)| hash)
+            .unwrap_or_default();
         let view = LineView {
             id: self.line_id.clone(),
             name: self.factory_name.clone(),
@@ -2297,6 +2326,7 @@ impl LineLoader {
                 schema_version: self.schema_version.clone(),
                 foreman,
                 repositories: self.repositories,
+                config_hash,
             },
             graph: self.graph,
             workers: self.workers_info,
@@ -2310,15 +2340,6 @@ impl LineLoader {
                 supported: valid && blockers.is_empty(),
                 blockers,
             },
-        };
-        let config = LineConfig {
-            root: self.root,
-            factory_name: self.factory_name,
-            description: self.description,
-            foreman: view.factory.foreman.clone(),
-            workers: self.workers,
-            automations: self.automations,
-            blueprint: self.stages_config,
         };
         LoadedLine { view, config }
     }

@@ -267,9 +267,18 @@ pub fn dispatch(db_path: &Path, command: &str, args: Value) -> Result<Value, Api
                         node.tags = vec!["kanban".into()];
                     }
                     "factory" => {
-                        if let Some(factory_id) = args.get("factoryId").and_then(|v| v.as_str()) {
-                            if !factory_id.is_empty() {
-                                node.set("factoryId", serde_json::json!(factory_id));
+                        for key in [
+                            "factoryId",
+                            "lineId",
+                            "defaultPrompt",
+                            "contextNodeIds",
+                            "startStage",
+                            "automations",
+                        ] {
+                            if let Some(value) = args.get(key) {
+                                if !value.is_null() {
+                                    node.set(key, value.clone());
+                                }
                             }
                         }
                         node.tags = vec!["fábrica".into()];
@@ -393,6 +402,7 @@ pub fn dispatch(db_path: &Path, command: &str, args: Value) -> Result<Value, Api
         "factory_gate_answer" => factory_runtime::gate_answer(db_path, &args),
         "factory_reconcile" => factory_runtime::reconcile(db_path, &args),
         "factory_metrics" => factory_runtime::metrics(db_path, &args),
+        "factory_events_since" => factory_runtime::events_since(db_path, &args),
         _ => Err(ApiError::new(
             "unknown_command",
             format!("Comando desconhecido: {command}"),
@@ -402,6 +412,8 @@ pub fn dispatch(db_path: &Path, command: &str, args: Value) -> Result<Value, Api
 
 pub fn run() {
     let state = AppState::new();
+    let engine_db = state.db_path.clone();
+    factory_runtime::ensure_engine(&engine_db);
     tauri::Builder::default()
         .manage(state)
         .invoke_handler(tauri::generate_handler![
@@ -448,6 +460,7 @@ pub fn run() {
             commands::factory_gate_answer,
             commands::factory_reconcile,
             commands::factory_metrics,
+            commands::factory_events_since,
         ])
         .run(tauri::generate_context!())
         .expect("erro ao iniciar Polv");

@@ -58,3 +58,4 @@ command!(factory_run_retry);
 command!(factory_gate_answer);
 command!(factory_reconcile);
 command!(factory_metrics);
+command!(factory_events_since);

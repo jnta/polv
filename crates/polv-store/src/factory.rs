@@ -107,6 +107,18 @@ pub fn delete_factory(conn: &Connection, id: &str) -> StoreResult<()> {
         params![id],
     )?;
     tx.execute(
+        "DELETE FROM factory_decisions WHERE run_id IN (SELECT id FROM factory_runs WHERE factory_id = ?1)",
+        params![id],
+    )?;
+    tx.execute(
+        "DELETE FROM factory_transitions WHERE run_id IN (SELECT id FROM factory_runs WHERE factory_id = ?1)",
+        params![id],
+    )?;
+    tx.execute(
+        "DELETE FROM factory_scopes WHERE run_id IN (SELECT id FROM factory_runs WHERE factory_id = ?1)",
+        params![id],
+    )?;
+    tx.execute(
         "DELETE FROM factory_attempts WHERE run_id IN (SELECT id FROM factory_runs WHERE factory_id = ?1)",
         params![id],
     )?;
@@ -139,13 +151,19 @@ pub struct FactoryRunRow {
     pub status: String,
     pub error: Option<String>,
     pub state_json: String,
+    pub config_hash: Option<String>,
+    pub config_snapshot_json: Option<String>,
+    pub instance_node_id: Option<String>,
+    pub board_id: Option<String>,
+    pub task_node_id: Option<String>,
+    pub context_json: Option<String>,
     pub created_at: i64,
     pub started_at: Option<i64>,
     pub finished_at: Option<i64>,
     pub updated_at: i64,
 }
 
-const RUN_COLS: &str = "id, factory_id, line_id, line_path, trigger, prompt, status, error, state_json, created_at, started_at, finished_at, updated_at";
+const RUN_COLS: &str = "id, factory_id, line_id, line_path, trigger, prompt, status, error, state_json, config_hash, config_snapshot_json, instance_node_id, board_id, task_node_id, context_json, created_at, started_at, finished_at, updated_at";
 
 fn map_run(r: &rusqlite::Row<'_>) -> rusqlite::Result<FactoryRunRow> {
     Ok(FactoryRunRow {
@@ -158,17 +176,23 @@ fn map_run(r: &rusqlite::Row<'_>) -> rusqlite::Result<FactoryRunRow> {
         status: r.get(6)?,
         error: r.get(7)?,
         state_json: r.get(8)?,
-        created_at: r.get(9)?,
-        started_at: r.get(10)?,
-        finished_at: r.get(11)?,
-        updated_at: r.get(12)?,
+        config_hash: r.get(9)?,
+        config_snapshot_json: r.get(10)?,
+        instance_node_id: r.get(11)?,
+        board_id: r.get(12)?,
+        task_node_id: r.get(13)?,
+        context_json: r.get(14)?,
+        created_at: r.get(15)?,
+        started_at: r.get(16)?,
+        finished_at: r.get(17)?,
+        updated_at: r.get(18)?,
     })
 }
 
 pub fn save_factory_run(conn: &Connection, run: &FactoryRunRow) -> StoreResult<()> {
     conn.execute(
-        "INSERT INTO factory_runs (id, factory_id, line_id, line_path, trigger, prompt, status, error, state_json, created_at, started_at, finished_at, updated_at)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)
+        "INSERT INTO factory_runs (id, factory_id, line_id, line_path, trigger, prompt, status, error, state_json, config_hash, config_snapshot_json, instance_node_id, board_id, task_node_id, context_json, created_at, started_at, finished_at, updated_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19)
          ON CONFLICT(id) DO UPDATE SET
            line_path = excluded.line_path,
            trigger = excluded.trigger,
@@ -176,6 +200,12 @@ pub fn save_factory_run(conn: &Connection, run: &FactoryRunRow) -> StoreResult<(
            status = excluded.status,
            error = excluded.error,
            state_json = excluded.state_json,
+           config_hash = excluded.config_hash,
+           config_snapshot_json = excluded.config_snapshot_json,
+           instance_node_id = excluded.instance_node_id,
+           board_id = excluded.board_id,
+           task_node_id = excluded.task_node_id,
+           context_json = excluded.context_json,
            started_at = excluded.started_at,
            finished_at = excluded.finished_at,
            updated_at = excluded.updated_at",
@@ -189,6 +219,12 @@ pub fn save_factory_run(conn: &Connection, run: &FactoryRunRow) -> StoreResult<(
             run.status,
             run.error,
             run.state_json,
+            run.config_hash,
+            run.config_snapshot_json,
+            run.instance_node_id,
+            run.board_id,
+            run.task_node_id,
+            run.context_json,
             run.created_at,
             run.started_at,
             run.finished_at,
@@ -297,6 +333,9 @@ pub struct FactoryStageRunRow {
     pub stage: String,
     pub worker: String,
     pub ordinal: i64,
+    pub scope_path: String,
+    pub visit: i64,
+    pub entry_kind: String,
     pub status: String,
     pub output: Option<String>,
     pub error: Option<String>,
@@ -305,7 +344,7 @@ pub struct FactoryStageRunRow {
     pub finished_at: Option<i64>,
 }
 
-const STAGE_COLS: &str = "id, run_id, stage, worker, ordinal, status, output, error, created_at, started_at, finished_at";
+const STAGE_COLS: &str = "id, run_id, stage, worker, ordinal, scope_path, visit, entry_kind, status, output, error, created_at, started_at, finished_at";
 
 fn map_stage(r: &rusqlite::Row<'_>) -> rusqlite::Result<FactoryStageRunRow> {
     Ok(FactoryStageRunRow {
@@ -314,20 +353,26 @@ fn map_stage(r: &rusqlite::Row<'_>) -> rusqlite::Result<FactoryStageRunRow> {
         stage: r.get(2)?,
         worker: r.get(3)?,
         ordinal: r.get(4)?,
-        status: r.get(5)?,
-        output: r.get(6)?,
-        error: r.get(7)?,
-        created_at: r.get(8)?,
-        started_at: r.get(9)?,
-        finished_at: r.get(10)?,
+        scope_path: r.get(5)?,
+        visit: r.get(6)?,
+        entry_kind: r.get(7)?,
+        status: r.get(8)?,
+        output: r.get(9)?,
+        error: r.get(10)?,
+        created_at: r.get(11)?,
+        started_at: r.get(12)?,
+        finished_at: r.get(13)?,
     })
 }
 
 pub fn save_factory_stage_run(conn: &Connection, stage: &FactoryStageRunRow) -> StoreResult<()> {
     conn.execute(
-        "INSERT INTO factory_stage_runs (id, run_id, stage, worker, ordinal, status, output, error, created_at, started_at, finished_at)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)
+        "INSERT INTO factory_stage_runs (id, run_id, stage, worker, ordinal, scope_path, visit, entry_kind, status, output, error, created_at, started_at, finished_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)
          ON CONFLICT(id) DO UPDATE SET
+           scope_path = excluded.scope_path,
+           visit = excluded.visit,
+           entry_kind = excluded.entry_kind,
            status = excluded.status,
            output = excluded.output,
            error = excluded.error,
@@ -339,6 +384,9 @@ pub fn save_factory_stage_run(conn: &Connection, stage: &FactoryStageRunRow) -> 
             stage.stage,
             stage.worker,
             stage.ordinal,
+            stage.scope_path,
+            stage.visit,
+            stage.entry_kind,
             stage.status,
             stage.output,
             stage.error,
@@ -834,6 +882,256 @@ pub fn list_all_factory_sessions(conn: &Connection) -> StoreResult<Vec<FactorySe
             remote_session_id: r.get(2)?,
             sandbox_dir: r.get(3)?,
             created_at: r.get(4)?,
+        })
+    })?;
+    let mut out = Vec::new();
+    for row in rows {
+        out.push(row?);
+    }
+    Ok(out)
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct FactoryDecisionRow {
+    pub id: String,
+    pub run_id: String,
+    pub scope_path: String,
+    pub from_stage_run_id: Option<String>,
+    pub prompt_kind: String,
+    pub attempt: i64,
+    pub status: String,
+    pub allowed_json: String,
+    pub raw_response: Option<String>,
+    pub parsed_next: Option<String>,
+    pub reason: Option<String>,
+    pub validation_error: Option<String>,
+    pub rule_index: Option<i64>,
+    pub chosen_target: Option<String>,
+    pub worker_key: Option<String>,
+    pub session_id: Option<String>,
+    pub message_id: Option<String>,
+    pub created_at: i64,
+    pub decided_at: Option<i64>,
+}
+
+const DECISION_COLS: &str = "id, run_id, scope_path, from_stage_run_id, prompt_kind, attempt, status, allowed_json, raw_response, parsed_next, reason, validation_error, rule_index, chosen_target, worker_key, session_id, message_id, created_at, decided_at";
+
+fn map_decision(r: &rusqlite::Row<'_>) -> rusqlite::Result<FactoryDecisionRow> {
+    Ok(FactoryDecisionRow {
+        id: r.get(0)?,
+        run_id: r.get(1)?,
+        scope_path: r.get(2)?,
+        from_stage_run_id: r.get(3)?,
+        prompt_kind: r.get(4)?,
+        attempt: r.get(5)?,
+        status: r.get(6)?,
+        allowed_json: r.get(7)?,
+        raw_response: r.get(8)?,
+        parsed_next: r.get(9)?,
+        reason: r.get(10)?,
+        validation_error: r.get(11)?,
+        rule_index: r.get(12)?,
+        chosen_target: r.get(13)?,
+        worker_key: r.get(14)?,
+        session_id: r.get(15)?,
+        message_id: r.get(16)?,
+        created_at: r.get(17)?,
+        decided_at: r.get(18)?,
+    })
+}
+
+pub fn save_factory_decision(conn: &Connection, d: &FactoryDecisionRow) -> StoreResult<()> {
+    conn.execute(
+        "INSERT INTO factory_decisions (id, run_id, scope_path, from_stage_run_id, prompt_kind, attempt, status, allowed_json, raw_response, parsed_next, reason, validation_error, rule_index, chosen_target, worker_key, session_id, message_id, created_at, decided_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19)
+         ON CONFLICT(id) DO UPDATE SET
+           status = excluded.status,
+           raw_response = excluded.raw_response,
+           parsed_next = excluded.parsed_next,
+           reason = excluded.reason,
+           validation_error = excluded.validation_error,
+           rule_index = excluded.rule_index,
+           chosen_target = excluded.chosen_target,
+           message_id = excluded.message_id,
+           decided_at = excluded.decided_at",
+        params![
+            d.id, d.run_id, d.scope_path, d.from_stage_run_id, d.prompt_kind, d.attempt,
+            d.status, d.allowed_json, d.raw_response, d.parsed_next, d.reason,
+            d.validation_error, d.rule_index, d.chosen_target, d.worker_key, d.session_id,
+            d.message_id, d.created_at, d.decided_at
+        ],
+    )?;
+    Ok(())
+}
+
+pub fn get_factory_decision(
+    conn: &Connection,
+    id: &str,
+) -> StoreResult<Option<FactoryDecisionRow>> {
+    conn.query_row(
+        &format!("SELECT {DECISION_COLS} FROM factory_decisions WHERE id = ?1"),
+        params![id],
+        map_decision,
+    )
+    .optional()
+    .map_err(Into::into)
+}
+
+pub fn list_run_decisions(conn: &Connection, run_id: &str) -> StoreResult<Vec<FactoryDecisionRow>> {
+    let mut stmt = conn.prepare(&format!(
+        "SELECT {DECISION_COLS} FROM factory_decisions WHERE run_id = ?1 ORDER BY created_at ASC, attempt ASC"
+    ))?;
+    let rows = stmt.query_map(params![run_id], map_decision)?;
+    let mut out = Vec::new();
+    for row in rows {
+        out.push(row?);
+    }
+    Ok(out)
+}
+
+pub fn get_pending_decision(
+    conn: &Connection,
+    run_id: &str,
+) -> StoreResult<Option<FactoryDecisionRow>> {
+    conn.query_row(
+        &format!("SELECT {DECISION_COLS} FROM factory_decisions WHERE run_id = ?1 AND status = 'pending' ORDER BY created_at DESC LIMIT 1"),
+        params![run_id],
+        map_decision,
+    )
+    .optional()
+    .map_err(Into::into)
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct FactoryTransitionRow {
+    pub id: String,
+    pub run_id: String,
+    pub scope_path: String,
+    pub from_stage_run_id: Option<String>,
+    pub from_stage: Option<String>,
+    pub to_stage: String,
+    pub kind: String,
+    pub rule_index: Option<i64>,
+    pub when_text: Option<String>,
+    pub reason: Option<String>,
+    pub decision_id: Option<String>,
+    pub created_at: i64,
+}
+
+const TRANSITION_COLS: &str = "id, run_id, scope_path, from_stage_run_id, from_stage, to_stage, kind, rule_index, when_text, reason, decision_id, created_at";
+
+fn map_transition(r: &rusqlite::Row<'_>) -> rusqlite::Result<FactoryTransitionRow> {
+    Ok(FactoryTransitionRow {
+        id: r.get(0)?,
+        run_id: r.get(1)?,
+        scope_path: r.get(2)?,
+        from_stage_run_id: r.get(3)?,
+        from_stage: r.get(4)?,
+        to_stage: r.get(5)?,
+        kind: r.get(6)?,
+        rule_index: r.get(7)?,
+        when_text: r.get(8)?,
+        reason: r.get(9)?,
+        decision_id: r.get(10)?,
+        created_at: r.get(11)?,
+    })
+}
+
+pub fn save_factory_transition(conn: &Connection, t: &FactoryTransitionRow) -> StoreResult<()> {
+    conn.execute(
+        "INSERT INTO factory_transitions (id, run_id, scope_path, from_stage_run_id, from_stage, to_stage, kind, rule_index, when_text, reason, decision_id, created_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)",
+        params![
+            t.id, t.run_id, t.scope_path, t.from_stage_run_id, t.from_stage, t.to_stage,
+            t.kind, t.rule_index, t.when_text, t.reason, t.decision_id, t.created_at
+        ],
+    )?;
+    Ok(())
+}
+
+pub fn list_run_transitions(
+    conn: &Connection,
+    run_id: &str,
+) -> StoreResult<Vec<FactoryTransitionRow>> {
+    let mut stmt = conn.prepare(&format!(
+        "SELECT {TRANSITION_COLS} FROM factory_transitions WHERE run_id = ?1 ORDER BY created_at ASC, rowid ASC"
+    ))?;
+    let rows = stmt.query_map(params![run_id], map_transition)?;
+    let mut out = Vec::new();
+    for row in rows {
+        out.push(row?);
+    }
+    Ok(out)
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct FactoryScopeRow {
+    pub id: String,
+    pub run_id: String,
+    pub parent_scope_id: Option<String>,
+    pub scope_path: String,
+    pub worker: String,
+    pub status: String,
+    pub created_at: i64,
+    pub started_at: Option<i64>,
+    pub finished_at: Option<i64>,
+}
+
+pub fn save_factory_scope(conn: &Connection, sc: &FactoryScopeRow) -> StoreResult<()> {
+    conn.execute(
+        "INSERT INTO factory_scopes (id, run_id, parent_scope_id, scope_path, worker, status, created_at, started_at, finished_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)
+         ON CONFLICT(id) DO UPDATE SET status = excluded.status, finished_at = excluded.finished_at",
+        params![sc.id, sc.run_id, sc.parent_scope_id, sc.scope_path, sc.worker, sc.status, sc.created_at, sc.started_at, sc.finished_at],
+    )?;
+    Ok(())
+}
+
+pub fn list_run_scopes(conn: &Connection, run_id: &str) -> StoreResult<Vec<FactoryScopeRow>> {
+    let mut stmt = conn.prepare(
+        "SELECT id, run_id, parent_scope_id, scope_path, worker, status, created_at, started_at, finished_at FROM factory_scopes WHERE run_id = ?1 ORDER BY created_at ASC",
+    )?;
+    let rows = stmt.query_map(params![run_id], |r| {
+        Ok(FactoryScopeRow {
+            id: r.get(0)?,
+            run_id: r.get(1)?,
+            parent_scope_id: r.get(2)?,
+            scope_path: r.get(3)?,
+            worker: r.get(4)?,
+            status: r.get(5)?,
+            created_at: r.get(6)?,
+            started_at: r.get(7)?,
+            finished_at: r.get(8)?,
+        })
+    })?;
+    let mut out = Vec::new();
+    for row in rows {
+        out.push(row?);
+    }
+    Ok(out)
+}
+
+pub fn list_factory_events_since(
+    conn: &Connection,
+    since_id: i64,
+    limit: i64,
+) -> StoreResult<Vec<FactoryEventRow>> {
+    let mut stmt = conn.prepare(
+        "SELECT id, run_id, factory_id, line_id, kind, payload_json, created_at
+         FROM factory_events WHERE id > ?1 ORDER BY id ASC LIMIT ?2",
+    )?;
+    let rows = stmt.query_map(params![since_id, limit], |r| {
+        Ok(FactoryEventRow {
+            id: r.get(0)?,
+            run_id: r.get(1)?,
+            factory_id: r.get(2)?,
+            line_id: r.get(3)?,
+            kind: r.get(4)?,
+            payload_json: r.get(5)?,
+            created_at: r.get(6)?,
         })
     })?;
     let mut out = Vec::new();

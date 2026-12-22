@@ -10,7 +10,7 @@ use std::time::Duration;
 pub mod factory;
 pub use factory::*;
 
-pub const SCHEMA_VERSION: i64 = 2;
+pub const SCHEMA_VERSION: i64 = 3;
 
 #[derive(Debug, thiserror::Error)]
 pub enum StoreError {
@@ -545,6 +545,72 @@ fn migrate(conn: &Connection) -> StoreResult<()> {
              COMMIT;",
         )?;
     }
+    let version: i64 = conn.query_row("PRAGMA user_version", [], |r| r.get(0))?;
+    if version < 3 {
+        conn.execute_batch(
+            "BEGIN;
+             ALTER TABLE factory_runs ADD COLUMN config_hash TEXT;
+             ALTER TABLE factory_runs ADD COLUMN config_snapshot_json TEXT;
+             ALTER TABLE factory_runs ADD COLUMN instance_node_id TEXT;
+             ALTER TABLE factory_runs ADD COLUMN board_id TEXT;
+             ALTER TABLE factory_runs ADD COLUMN task_node_id TEXT;
+             ALTER TABLE factory_runs ADD COLUMN context_json TEXT;
+             ALTER TABLE factory_stage_runs ADD COLUMN scope_path TEXT NOT NULL DEFAULT 'root';
+             ALTER TABLE factory_stage_runs ADD COLUMN visit INTEGER NOT NULL DEFAULT 1;
+             ALTER TABLE factory_stage_runs ADD COLUMN entry_kind TEXT NOT NULL DEFAULT 'transition';
+             CREATE TABLE IF NOT EXISTS factory_decisions (
+               id TEXT PRIMARY KEY,
+               run_id TEXT NOT NULL,
+               scope_path TEXT NOT NULL DEFAULT 'root',
+               from_stage_run_id TEXT,
+               prompt_kind TEXT NOT NULL,
+               attempt INTEGER NOT NULL DEFAULT 1,
+               status TEXT NOT NULL,
+               allowed_json TEXT NOT NULL DEFAULT '[]',
+               raw_response TEXT,
+               parsed_next TEXT,
+               reason TEXT,
+               validation_error TEXT,
+               rule_index INTEGER,
+               chosen_target TEXT,
+               worker_key TEXT,
+               session_id TEXT,
+               message_id TEXT,
+               created_at INTEGER NOT NULL,
+               decided_at INTEGER
+             );
+             CREATE INDEX IF NOT EXISTS idx_factory_decisions_run ON factory_decisions(run_id, created_at);
+             CREATE TABLE IF NOT EXISTS factory_transitions (
+               id TEXT PRIMARY KEY,
+               run_id TEXT NOT NULL,
+               scope_path TEXT NOT NULL DEFAULT 'root',
+               from_stage_run_id TEXT,
+               from_stage TEXT,
+               to_stage TEXT NOT NULL,
+               kind TEXT NOT NULL,
+               rule_index INTEGER,
+               when_text TEXT,
+               reason TEXT,
+               decision_id TEXT,
+               created_at INTEGER NOT NULL
+             );
+             CREATE INDEX IF NOT EXISTS idx_factory_transitions_run ON factory_transitions(run_id, created_at);
+             CREATE TABLE IF NOT EXISTS factory_scopes (
+               id TEXT PRIMARY KEY,
+               run_id TEXT NOT NULL,
+               parent_scope_id TEXT,
+               scope_path TEXT NOT NULL,
+               worker TEXT NOT NULL,
+               status TEXT NOT NULL,
+               created_at INTEGER NOT NULL,
+               started_at INTEGER,
+               finished_at INTEGER
+             );
+             CREATE INDEX IF NOT EXISTS idx_factory_scopes_run ON factory_scopes(run_id, created_at);
+             PRAGMA user_version=3;
+             COMMIT;",
+        )?;
+    }
     Ok(())
 }
 
@@ -677,6 +743,9 @@ pub fn reset_snapshot(path: &Path) -> StoreResult<WorkspaceSnapshot> {
     tx.execute("DELETE FROM cli_evidence", [])?;
     tx.execute("DELETE FROM factory_sessions", [])?;
     tx.execute("DELETE FROM factory_events", [])?;
+    tx.execute("DELETE FROM factory_decisions", [])?;
+    tx.execute("DELETE FROM factory_transitions", [])?;
+    tx.execute("DELETE FROM factory_scopes", [])?;
     tx.execute("DELETE FROM factory_gates", [])?;
     tx.execute("DELETE FROM factory_attempts", [])?;
     tx.execute("DELETE FROM factory_stage_runs", [])?;
@@ -1140,6 +1209,12 @@ mod tests {
             status: "queued".into(),
             error: None,
             state_json: "{}".into(),
+            config_hash: None,
+            config_snapshot_json: None,
+            instance_node_id: None,
+            board_id: None,
+            task_node_id: None,
+            context_json: None,
             created_at: now,
             started_at: None,
             finished_at: None,
@@ -1153,6 +1228,9 @@ mod tests {
             stage: "build".into(),
             worker: "foreman".into(),
             ordinal: 0,
+            scope_path: "root".into(),
+            visit: 1,
+            entry_kind: "transition".into(),
             status: "running".into(),
             output: None,
             error: None,

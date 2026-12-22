@@ -6,27 +6,36 @@ use polv_agents::{
 };
 use polv_core::gen_id;
 use polv_factory::{
-    cron, inspect_factory, load_line, parse_decision, worker_prompt, LineConfig, StageConfig,
-    TransitionSpec, WorkerConfig,
+    config_hash_and_snapshot, cron, inspect_factory, line_config_from_snapshot, load_line,
+    parse_decision, worker_prompt, LineConfig, StageConfig, TransitionSpec, WorkerConfig,
 };
 use polv_store::{
     count_busy_runs, count_busy_runs_for_line, count_pending_gates_for_stage, current_time_ms,
-    delete_factory_sessions, get_factory, get_factory_attempt, get_factory_gate, get_factory_run,
-    get_factory_session, get_factory_stage_run, get_meta_value, get_schedule_last_fired,
-    list_all_factory_sessions, list_factories, list_factory_attempts, list_factory_events,
-    list_factory_runs, list_factory_sessions, list_factory_stage_runs, list_pending_gates,
-    list_run_gates, list_stage_attempts, list_step_runs, save_factory_attempt, save_factory_gate,
-    save_factory_run, save_factory_session, save_factory_stage_run, set_schedule_last_fired,
-    Connection, FactoryAttemptRow, FactoryGateRow, FactoryRegistration, FactoryRunRow,
-    FactoryStageRunRow,
+    delete_factory_sessions, get_factory, get_factory_attempt, get_factory_decision,
+    get_factory_gate, get_factory_run, get_factory_session, get_factory_stage_run, get_meta_value,
+    get_pending_decision, get_schedule_last_fired, list_all_factory_sessions, list_factories,
+    list_factory_attempts, list_factory_events, list_factory_events_since, list_factory_runs,
+    list_factory_sessions, list_factory_stage_runs, list_pending_gates, list_run_decisions,
+    list_run_gates, list_run_scopes, list_run_transitions, list_stage_attempts, list_step_runs,
+    save_factory_attempt, save_factory_decision, save_factory_gate, save_factory_run,
+    save_factory_scope, save_factory_session, save_factory_stage_run, save_factory_transition,
+    set_schedule_last_fired, Connection, FactoryAttemptRow, FactoryDecisionRow, FactoryGateRow,
+    FactoryRegistration, FactoryRunRow, FactoryScopeRow, FactoryStageRunRow, FactoryTransitionRow,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Mutex, MutexGuard, OnceLock};
+use std::time::Duration;
 
 static SEQ: AtomicU64 = AtomicU64::new(0);
+static RUNTIME_LOCK: Mutex<()> = Mutex::new(());
+
+fn runtime_lock() -> MutexGuard<'static, ()> {
+    RUNTIME_LOCK.lock().unwrap_or_else(|e| e.into_inner())
+}
 
 fn now_ms() -> i64 {
     current_time_ms()
@@ -92,6 +101,8 @@ struct WaitingState {
     prompt_kind: String,
     #[serde(default)]
     stage: Option<String>,
+    #[serde(default)]
+    decision_id: Option<String>,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, Default)]
@@ -117,6 +128,8 @@ struct RunState {
     gate_stage: Option<String>,
     #[serde(default)]
     retry_stage_run_id: Option<String>,
+    #[serde(default)]
+    entry_kind: Option<String>,
 }
 
 fn parse_state(run: &FactoryRunRow) -> Result<RunState, ApiError> {
@@ -155,6 +168,15 @@ fn line_root(reg: &FactoryRegistration, line_path: &str) -> std::path::PathBuf {
 }
 
 fn load_run_line(conn: &Connection, run: &FactoryRunRow) -> Result<LineConfig, ApiError> {
+    if let Some(raw) = run
+        .config_snapshot_json
+        .as_deref()
+        .filter(|raw| !raw.trim().is_empty())
+    {
+        if let Ok(cfg) = line_config_from_snapshot(raw) {
+            return Ok(cfg);
+        }
+    }
     let reg = registration_or_err(conn, &run.factory_id)?;
     let view = inspect_factory(Path::new(&reg.path))
         .map_err(|e| api_err(format!("não foi possível ler a fábrica: {e}")))?;
@@ -409,6 +431,207 @@ pub fn cleanup_all_sessions(db_path: &Path) {
     }
 }
 
+fn ensure_root_scope(
+    conn: &Connection,
+    run: &FactoryRunRow,
+    line_cfg: &LineConfig,
+) -> Result<(), ApiError> {
+    let scopes = list_run_scopes(conn, &run.id).map_err(|e| api_err(e.to_string()))?;
+    if !scopes.is_empty() {
+        return Ok(());
+    }
+    let worker = line_cfg
+        .blueprint
+        .as_ref()
+        .map(|bp| bp.worker.clone())
+        .or_else(|| line_cfg.foreman.clone())
+        .unwrap_or_else(|| "foreman".into());
+    let scope = FactoryScopeRow {
+        id: new_id("fscope"),
+        run_id: run.id.clone(),
+        parent_scope_id: None,
+        scope_path: "root".into(),
+        worker,
+        status: "running".into(),
+        created_at: now_ms(),
+        started_at: Some(now_ms()),
+        finished_at: None,
+    };
+    save_factory_scope(conn, &scope).map_err(|e| api_err(e.to_string()))?;
+    event(conn, run, "scope_started", json!({ "scopePath": "root" }))?;
+    Ok(())
+}
+
+#[allow(clippy::too_many_arguments)]
+fn record_transition(
+    conn: &Connection,
+    run: &FactoryRunRow,
+    from_stage_run_id: Option<String>,
+    from_stage: Option<String>,
+    to_stage: &str,
+    kind: &str,
+    rule_index: Option<i64>,
+    when_text: Option<&str>,
+    reason: Option<&str>,
+    decision_id: Option<&str>,
+) -> Result<FactoryTransitionRow, ApiError> {
+    let transition = FactoryTransitionRow {
+        id: new_id("ftrans"),
+        run_id: run.id.clone(),
+        scope_path: "root".into(),
+        from_stage_run_id,
+        from_stage,
+        to_stage: to_stage.to_string(),
+        kind: kind.to_string(),
+        rule_index,
+        when_text: when_text.map(str::to_string),
+        reason: reason.map(str::to_string),
+        decision_id: decision_id.map(str::to_string),
+        created_at: now_ms(),
+    };
+    save_factory_transition(conn, &transition).map_err(|e| api_err(e.to_string()))?;
+    event(
+        conn,
+        run,
+        "transition_taken",
+        json!({
+            "transitionId": transition.id,
+            "from": transition.from_stage,
+            "to": transition.to_stage,
+            "kind": transition.kind,
+            "ruleIndex": transition.rule_index,
+            "when": transition.when_text,
+            "reason": transition.reason,
+            "decisionId": transition.decision_id,
+        }),
+    )?;
+    Ok(transition)
+}
+
+fn resolve_rule(
+    line_cfg: &LineConfig,
+    stage: Option<&str>,
+    prompt_kind: &str,
+    next: &str,
+) -> (Option<i64>, Option<String>) {
+    let Some(bp) = line_cfg.blueprint.as_ref() else {
+        return (None, None);
+    };
+    let spec = if prompt_kind == "start" {
+        Some(&bp.start)
+    } else {
+        stage.and_then(|s| bp.stages.get(s)).map(|st| &st.to)
+    };
+    let Some(TransitionSpec::Conditional(rules)) = spec else {
+        return (None, None);
+    };
+    for (idx, rule) in rules.iter().enumerate() {
+        if rule.to == next {
+            return (Some(idx as i64), Some(rule.when.clone()));
+        }
+    }
+    (None, None)
+}
+
+fn compute_position(conn: &Connection, run: &FactoryRunRow) -> Result<Value, ApiError> {
+    let err = |e: polv_store::StoreError| api_err(e.to_string());
+    match run.status.as_str() {
+        "succeeded" | "failed" | "cancelled" => Ok(json!({
+            "kind": "finished",
+            "outcome": run.status,
+            "error": run.error,
+            "since": run.finished_at.unwrap_or(run.updated_at),
+        })),
+        "queued" => {
+            let line_busy =
+                count_busy_runs_for_line(conn, &run.factory_id, &run.line_id).map_err(err)?;
+            let global_busy = count_busy_runs(conn).map_err(err)?;
+            let max_global = get_meta_value(conn, "pref:factoryMaxConcurrentRuns")
+                .ok()
+                .flatten()
+                .and_then(|v| v.trim().parse::<i64>().ok())
+                .unwrap_or(1)
+                .max(1);
+            let reason = if line_busy > 0 {
+                "line_busy"
+            } else if global_busy >= max_global {
+                "global_limit"
+            } else {
+                "waiting_runner"
+            };
+            Ok(json!({
+                "kind": "queued",
+                "reason": reason,
+                "since": run.created_at,
+            }))
+        }
+        "waiting_gate" => {
+            let gates = list_run_gates(conn, &run.id)
+                .map_err(err)?
+                .into_iter()
+                .filter(|g| g.status == "pending")
+                .collect::<Vec<_>>();
+            let stage_run = list_factory_stage_runs(conn, &run.id)
+                .map_err(err)?
+                .into_iter()
+                .rev()
+                .find(|s| s.status == "succeeded");
+            let since = gates
+                .iter()
+                .map(|g| g.created_at)
+                .min()
+                .unwrap_or(run.updated_at);
+            Ok(json!({
+                "kind": "gate_open",
+                "stageRunId": stage_run.as_ref().map(|s| s.id.clone()),
+                "stage": stage_run.as_ref().map(|s| s.stage.clone()),
+                "worker": stage_run.as_ref().map(|s| s.worker.clone()),
+                "gates": gates,
+                "since": since,
+            }))
+        }
+        _ => {
+            if let Some(decision) = get_pending_decision(conn, &run.id).map_err(err)? {
+                let stage = decision
+                    .from_stage_run_id
+                    .as_ref()
+                    .and_then(|id| get_factory_stage_run(conn, id).ok().flatten())
+                    .map(|s| s.stage);
+                let allowed: Vec<String> =
+                    serde_json::from_str(&decision.allowed_json).unwrap_or_default();
+                Ok(json!({
+                    "kind": "decision_pending",
+                    "decisionId": decision.id,
+                    "stageRunId": decision.from_stage_run_id,
+                    "stage": stage,
+                    "promptKind": decision.prompt_kind,
+                    "allowedTargets": allowed,
+                    "retry": (decision.attempt - 1).max(0),
+                    "since": decision.created_at,
+                }))
+            } else if let Some(stage_run) = list_factory_stage_runs(conn, &run.id)
+                .map_err(err)?
+                .into_iter()
+                .rev()
+                .find(|s| s.status == "running")
+            {
+                let attempts = list_stage_attempts(conn, &stage_run.id).unwrap_or_default();
+                Ok(json!({
+                    "kind": "stage_running",
+                    "stageRunId": stage_run.id,
+                    "stage": stage_run.stage,
+                    "worker": stage_run.worker,
+                    "visit": stage_run.visit,
+                    "attempt": attempts.len() as i64,
+                    "since": stage_run.started_at.unwrap_or(stage_run.created_at),
+                }))
+            } else {
+                Ok(json!({ "kind": "idle", "since": run.updated_at }))
+            }
+        }
+    }
+}
+
 fn finish_run(
     conn: &Connection,
     cfg: Option<&OpenCodeConfig>,
@@ -454,6 +677,20 @@ fn finish_run(
             let _ = save_factory_gate(conn, &gate);
         }
     }
+    for mut scope in list_run_scopes(conn, &run.id).unwrap_or_default() {
+        if scope.status == "running" {
+            scope.status = status.to_string();
+            scope.finished_at = Some(ts);
+            let _ = save_factory_scope(conn, &scope);
+        }
+    }
+    for mut decision in list_run_decisions(conn, &run.id).unwrap_or_default() {
+        if decision.status == "pending" {
+            decision.status = "cancelled".into();
+            decision.decided_at = Some(ts);
+            let _ = save_factory_decision(conn, &decision);
+        }
+    }
     let kind = match status {
         "succeeded" => "run_succeeded",
         "cancelled" => "run_cancelled",
@@ -491,6 +728,33 @@ fn send_decision_request(
     let msg_id = new_message_id();
     prompt(cfg, &remote_id, &msg_id, &full_prompt)
         .map_err(|e| api_err(format!("falha ao pedir decisão ao worker: {e}")))?;
+    let decision_id = new_id("fdecision");
+    let decision = FactoryDecisionRow {
+        id: decision_id.clone(),
+        run_id: run.id.clone(),
+        scope_path: "root".into(),
+        from_stage_run_id: if prompt_kind == "start" {
+            None
+        } else {
+            state.stage_run_id.clone()
+        },
+        prompt_kind: prompt_kind.to_string(),
+        attempt: retry as i64 + 1,
+        status: "pending".into(),
+        allowed_json: serde_json::to_string(&allowed).unwrap_or_else(|_| "[]".into()),
+        raw_response: None,
+        parsed_next: None,
+        reason: None,
+        validation_error: None,
+        rule_index: None,
+        chosen_target: None,
+        worker_key: Some(worker.name.clone()),
+        session_id: Some(remote_id.clone()),
+        message_id: Some(msg_id.clone()),
+        created_at: now_ms(),
+        decided_at: None,
+    };
+    save_factory_decision(conn, &decision).map_err(|e| api_err(e.to_string()))?;
     state.phase = "waiting".into();
     state.waiting = Some(WaitingState {
         kind: "decision".into(),
@@ -503,6 +767,7 @@ fn send_decision_request(
         attempt_id: None,
         prompt_kind: prompt_kind.to_string(),
         stage: state.stage.clone(),
+        decision_id: Some(decision_id),
     });
     write_state(run, state)?;
     save_factory_run(conn, run).map_err(|e| api_err(e.to_string()))?;
@@ -559,15 +824,27 @@ fn start_stage(
         state.retry_stage_run_id = None;
         existing
     } else {
-        let ordinal = list_factory_stage_runs(conn, &run.id)
-            .map_err(|e| api_err(e.to_string()))?
-            .len() as i64;
+        let existing_stages =
+            list_factory_stage_runs(conn, &run.id).map_err(|e| api_err(e.to_string()))?;
+        let ordinal = existing_stages.len() as i64;
+        let visit = existing_stages
+            .iter()
+            .filter(|s| s.stage == stage_name)
+            .count() as i64
+            + 1;
+        let entry_kind = state
+            .entry_kind
+            .take()
+            .unwrap_or_else(|| "transition".into());
         let stage_run = FactoryStageRunRow {
             id: new_id("fstage"),
             run_id: run.id.clone(),
             stage: stage_name.to_string(),
             worker: worker.name.clone(),
             ordinal,
+            scope_path: "root".into(),
+            visit,
+            entry_kind,
             status: "running".into(),
             output: None,
             error: None,
@@ -635,6 +912,7 @@ fn start_stage(
         attempt_id: Some(attempt_id),
         prompt_kind: "stage".into(),
         stage: Some(stage_name.to_string()),
+        decision_id: None,
     });
     write_state(run, state)?;
     save_factory_run(conn, run).map_err(|e| api_err(e.to_string()))?;
@@ -676,6 +954,9 @@ fn start_direct_task(
         stage: "task".into(),
         worker: worker.name.clone(),
         ordinal: 0,
+        scope_path: "root".into(),
+        visit: 1,
+        entry_kind: "task".into(),
         status: "running".into(),
         output: None,
         error: None,
@@ -727,6 +1008,7 @@ fn start_direct_task(
         attempt_id: Some(attempt_id),
         prompt_kind: "task".into(),
         stage: Some("task".into()),
+        decision_id: None,
     });
     write_state(run, state)?;
     save_factory_run(conn, run).map_err(|e| api_err(e.to_string()))?;
@@ -768,9 +1050,36 @@ fn advance_after_stage(
         .ok_or_else(|| api_err(format!("estágio inexistente: {stage_name}")))?;
     match &stage.to {
         TransitionSpec::Unconditional(to) if to == "end" => {
+            record_transition(
+                conn,
+                run,
+                state.stage_run_id.clone(),
+                Some(stage_name.clone()),
+                "end",
+                "unconditional",
+                None,
+                None,
+                None,
+                None,
+            )?;
             finish_run(conn, Some(cfg), run, state, "succeeded", None)
         }
-        TransitionSpec::Unconditional(to) => start_stage(conn, cfg, run, state, line_cfg, to),
+        TransitionSpec::Unconditional(to) => {
+            record_transition(
+                conn,
+                run,
+                state.stage_run_id.clone(),
+                Some(stage_name.clone()),
+                to,
+                "unconditional",
+                None,
+                None,
+                None,
+                None,
+            )?;
+            state.entry_kind = Some("unconditional".into());
+            start_stage(conn, cfg, run, state, line_cfg, to)
+        }
         spec @ TransitionSpec::Conditional(_) => {
             let allowed = allowed_from(spec);
             let prompt_text = build_transition_decision_prompt(&stage_name, spec, state);
@@ -936,8 +1245,52 @@ fn step_run(
                 let messages = assistant_messages(cfg, &waiting.session_id)
                     .map_err(|e| api_err(format!("falha ao ler decisão: {e}")))?;
                 let text = messages.last().map(|m| m.text.clone()).unwrap_or_default();
+                let decision_row = waiting
+                    .decision_id
+                    .as_deref()
+                    .and_then(|id| get_factory_decision(conn, id).ok().flatten());
                 match parse_decision(&text, &waiting.allowed) {
                     Ok(decision) => {
+                        let (rule_index, when_text) = resolve_rule(
+                            line_cfg,
+                            state.stage.as_deref(),
+                            &waiting.prompt_kind,
+                            &decision.next,
+                        );
+                        if let Some(mut row) = decision_row.clone() {
+                            row.status = "accepted".into();
+                            row.raw_response = Some(text.clone());
+                            row.parsed_next = Some(decision.next.clone());
+                            row.reason = decision.reason.clone();
+                            row.validation_error = None;
+                            row.rule_index = rule_index;
+                            row.chosen_target = Some(decision.next.clone());
+                            row.decided_at = Some(now_ms());
+                            save_factory_decision(conn, &row)
+                                .map_err(|e| api_err(e.to_string()))?;
+                        }
+                        let (kind, from_stage_run_id, from_stage) =
+                            if waiting.prompt_kind == "start" {
+                                ("start_conditional", None, None)
+                            } else {
+                                (
+                                    "conditional",
+                                    state.stage_run_id.clone(),
+                                    state.stage.clone(),
+                                )
+                            };
+                        record_transition(
+                            conn,
+                            run,
+                            from_stage_run_id,
+                            from_stage,
+                            &decision.next,
+                            kind,
+                            rule_index,
+                            when_text.as_deref(),
+                            decision.reason.as_deref(),
+                            waiting.decision_id.as_deref(),
+                        )?;
                         event(
                             conn,
                             run,
@@ -946,6 +1299,7 @@ fn step_run(
                                 "next": decision.next,
                                 "reason": decision.reason,
                                 "promptKind": waiting.prompt_kind,
+                                "ruleIndex": rule_index,
                             }),
                         )?;
                         state.waiting = None;
@@ -953,10 +1307,23 @@ fn step_run(
                             finish_run(conn, Some(cfg), run, &mut state, "succeeded", None)?;
                         } else {
                             state.stage = None;
+                            state.entry_kind = Some(if waiting.prompt_kind == "start" {
+                                "start".into()
+                            } else {
+                                "conditional".into()
+                            });
                             start_stage(conn, cfg, run, &mut state, line_cfg, &decision.next)?;
                         }
                     }
                     Err(err) => {
+                        if let Some(mut row) = decision_row.clone() {
+                            row.status = "rejected".into();
+                            row.raw_response = Some(text.clone());
+                            row.validation_error = Some(err.clone());
+                            row.decided_at = Some(now_ms());
+                            save_factory_decision(conn, &row)
+                                .map_err(|e| api_err(e.to_string()))?;
+                        }
                         if waiting.retry >= 2 {
                             return Err(api_err(format!(
                                 "decisão inválida após 2 retentativas: {err}"
@@ -976,9 +1343,38 @@ fn step_run(
                             "decision_retry",
                             json!({ "error": err, "retry": next_retry }),
                         )?;
+                        let new_decision_id = new_id("fdecision");
+                        let row = FactoryDecisionRow {
+                            id: new_decision_id.clone(),
+                            run_id: run.id.clone(),
+                            scope_path: "root".into(),
+                            from_stage_run_id: if waiting.prompt_kind == "start" {
+                                None
+                            } else {
+                                waiting.stage_run_id.clone()
+                            },
+                            prompt_kind: waiting.prompt_kind.clone(),
+                            attempt: next_retry as i64 + 1,
+                            status: "pending".into(),
+                            allowed_json: serde_json::to_string(&waiting.allowed)
+                                .unwrap_or_else(|_| "[]".into()),
+                            raw_response: None,
+                            parsed_next: None,
+                            reason: None,
+                            validation_error: None,
+                            rule_index: None,
+                            chosen_target: None,
+                            worker_key: Some(waiting.worker_key.clone()),
+                            session_id: Some(waiting.session_id.clone()),
+                            message_id: Some(msg_id.clone()),
+                            created_at: now_ms(),
+                            decided_at: None,
+                        };
+                        save_factory_decision(conn, &row).map_err(|e| api_err(e.to_string()))?;
                         if let Some(w) = state.waiting.as_mut() {
                             w.retry = next_retry;
                             w.message_id = msg_id;
+                            w.decision_id = Some(new_decision_id);
                         }
                         write_state(run, &state)?;
                         save_factory_run(conn, run).map_err(|e| api_err(e.to_string()))?;
@@ -1003,6 +1399,19 @@ fn step_run(
             };
             if let Some(stage) = state.start_stage.clone() {
                 if blueprint.stages.contains_key(&stage) {
+                    record_transition(
+                        conn,
+                        run,
+                        None,
+                        None,
+                        &stage,
+                        "direct_entry",
+                        None,
+                        None,
+                        None,
+                        None,
+                    )?;
+                    state.entry_kind = Some("direct_entry".into());
                     if state.stage.is_none() {
                         state.stage = Some(stage.clone());
                     }
@@ -1012,9 +1421,34 @@ fn step_run(
             }
             match &blueprint.start {
                 TransitionSpec::Unconditional(to) if to == "end" => {
+                    record_transition(
+                        conn,
+                        run,
+                        None,
+                        None,
+                        "end",
+                        "start_unconditional",
+                        None,
+                        None,
+                        None,
+                        None,
+                    )?;
                     finish_run(conn, Some(cfg), run, &mut state, "succeeded", None)
                 }
                 TransitionSpec::Unconditional(to) => {
+                    record_transition(
+                        conn,
+                        run,
+                        None,
+                        None,
+                        to,
+                        "start_unconditional",
+                        None,
+                        None,
+                        None,
+                        None,
+                    )?;
+                    state.entry_kind = Some("start".into());
                     start_stage(conn, cfg, run, &mut state, line_cfg, to)
                 }
                 spec @ TransitionSpec::Conditional(_) => {
@@ -1039,6 +1473,16 @@ fn step_run(
     }
 }
 
+struct RunOrigin {
+    config_hash: String,
+    config_snapshot_json: String,
+    instance_node_id: Option<String>,
+    board_id: Option<String>,
+    task_node_id: Option<String>,
+    context_json: Option<String>,
+}
+
+#[allow(clippy::too_many_arguments)]
 fn create_run_row(
     conn: &Connection,
     factory_id: &str,
@@ -1047,6 +1491,7 @@ fn create_run_row(
     trigger: &str,
     prompt_text: &str,
     start_stage: Option<String>,
+    origin: Option<&RunOrigin>,
 ) -> Result<FactoryRunRow, ApiError> {
     let ts = now_ms();
     let state = RunState {
@@ -1064,6 +1509,12 @@ fn create_run_row(
         status: "queued".into(),
         error: None,
         state_json: serde_json::to_string(&state).map_err(|e| api_err(e.to_string()))?,
+        config_hash: origin.map(|o| o.config_hash.clone()),
+        config_snapshot_json: origin.map(|o| o.config_snapshot_json.clone()),
+        instance_node_id: origin.and_then(|o| o.instance_node_id.clone()),
+        board_id: origin.and_then(|o| o.board_id.clone()),
+        task_node_id: origin.and_then(|o| o.task_node_id.clone()),
+        context_json: origin.and_then(|o| o.context_json.clone()),
         created_at: ts,
         started_at: None,
         finished_at: None,
@@ -1084,6 +1535,7 @@ fn run_start_stage(run: &FactoryRunRow) -> Option<String> {
 }
 
 pub fn run_start(db_path: &Path, args: &Value) -> Result<Value, ApiError> {
+    ensure_engine(db_path);
     let factory_id = args.get("factoryId").and_then(|v| v.as_str()).unwrap_or("");
     if factory_id.is_empty() {
         return Err(ApiError::new("invalid", "fábrica obrigatória"));
@@ -1153,6 +1605,46 @@ pub fn run_start(db_path: &Path, args: &Value) -> Result<Value, ApiError> {
             ));
         }
     }
+    let line_path = line_root(&reg, &line.path);
+    let line_cfg = load_line(&line_path).config;
+    let (config_hash, config_snapshot_json) =
+        config_hash_and_snapshot(&line_cfg).map_err(api_err)?;
+    let instance_node_id = args
+        .get("instanceNodeId")
+        .and_then(|v| v.as_str())
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(str::to_string);
+    let board_id = args
+        .get("boardId")
+        .and_then(|v| v.as_str())
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(str::to_string);
+    let task_node_id = args
+        .get("taskNodeId")
+        .and_then(|v| v.as_str())
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(str::to_string);
+    let context_json = args
+        .get("contextNodeIds")
+        .and_then(|v| v.as_array())
+        .map(|arr| {
+            arr.iter()
+                .filter_map(|v| v.as_str().map(str::to_string))
+                .collect::<Vec<_>>()
+        })
+        .filter(|list| !list.is_empty())
+        .map(|list| serde_json::to_string(&list).unwrap_or_else(|_| "[]".into()));
+    let origin = RunOrigin {
+        config_hash,
+        config_snapshot_json,
+        instance_node_id,
+        board_id,
+        task_node_id,
+        context_json,
+    };
     let run = create_run_row(
         &conn,
         &reg.id,
@@ -1161,6 +1653,7 @@ pub fn run_start(db_path: &Path, args: &Value) -> Result<Value, ApiError> {
         "manual",
         prompt_text,
         start_stage,
+        Some(&origin),
     )?;
     run_detail(&conn, &run)
 }
@@ -1171,7 +1664,7 @@ pub fn run_cancel(db_path: &Path, args: &Value) -> Result<Value, ApiError> {
         return Err(ApiError::new("invalid", "execução obrigatória"));
     }
     let conn = polv_store::open(db_path).map_err(|e| api_err(e.to_string()))?;
-    let mut run = get_factory_run(&conn, run_id)
+    let run = get_factory_run(&conn, run_id)
         .map_err(|e| api_err(e.to_string()))?
         .ok_or_else(|| ApiError::new("not_found", "execução não encontrada"))?;
     if matches!(run.status.as_str(), "succeeded" | "failed" | "cancelled") {
@@ -1186,6 +1679,13 @@ pub fn run_cancel(db_path: &Path, args: &Value) -> Result<Value, ApiError> {
                 }
             }
         }
+    }
+    let _guard = runtime_lock();
+    let mut run = get_factory_run(&conn, run_id)
+        .map_err(|e| api_err(e.to_string()))?
+        .ok_or_else(|| ApiError::new("not_found", "execução não encontrada"))?;
+    if matches!(run.status.as_str(), "succeeded" | "failed" | "cancelled") {
+        return run_detail(&conn, &run);
     }
     let mut state = parse_state(&run)?;
     finish_run(&conn, cfg.as_ref(), &mut run, &mut state, "cancelled", None)?;
@@ -1319,12 +1819,20 @@ fn run_detail(conn: &Connection, run: &FactoryRunRow) -> Result<Value, ApiError>
     let attempts = list_factory_attempts(conn, &run.id).map_err(|e| api_err(e.to_string()))?;
     let gates = list_run_gates(conn, &run.id).map_err(|e| api_err(e.to_string()))?;
     let events = list_factory_events(conn, &run.id).map_err(|e| api_err(e.to_string()))?;
+    let transitions = list_run_transitions(conn, &run.id).map_err(|e| api_err(e.to_string()))?;
+    let decisions = list_run_decisions(conn, &run.id).map_err(|e| api_err(e.to_string()))?;
+    let scopes = list_run_scopes(conn, &run.id).map_err(|e| api_err(e.to_string()))?;
+    let position = compute_position(conn, run)?;
     Ok(json!({
         "run": run,
         "stages": stages,
         "attempts": attempts,
         "gates": gates,
         "events": events,
+        "transitions": transitions,
+        "decisions": decisions,
+        "scopes": scopes,
+        "position": position,
     }))
 }
 
@@ -1444,6 +1952,16 @@ fn process_schedules(conn: &Connection, factory_id: Option<&str>) -> Result<(), 
                     if !should_fire {
                         continue;
                     }
+                    let (config_hash, config_snapshot_json) =
+                        config_hash_and_snapshot(&data.config).map_err(api_err)?;
+                    let origin = RunOrigin {
+                        config_hash,
+                        config_snapshot_json,
+                        instance_node_id: None,
+                        board_id: None,
+                        task_node_id: None,
+                        context_json: None,
+                    };
                     let _ = create_run_row(
                         conn,
                         &reg.id,
@@ -1452,6 +1970,7 @@ fn process_schedules(conn: &Connection, factory_id: Option<&str>) -> Result<(), 
                         &format!("schedule:{}", auto.name),
                         &auto.body,
                         auto.stage.clone(),
+                        Some(&origin),
                     )?;
                     let _ = set_schedule_last_fired(
                         conn,
@@ -1472,12 +1991,7 @@ fn process_schedules(conn: &Connection, factory_id: Option<&str>) -> Result<(), 
     Ok(())
 }
 
-pub fn reconcile(db_path: &Path, args: &Value) -> Result<Value, ApiError> {
-    let factory_id = args
-        .get("factoryId")
-        .and_then(|v| v.as_str())
-        .map(str::trim)
-        .filter(|s| !s.is_empty());
+fn advance_runs(db_path: &Path, factory_id: Option<&str>) -> Result<(), ApiError> {
     let conn = polv_store::open(db_path).map_err(|e| api_err(e.to_string()))?;
     process_schedules(&conn, factory_id)?;
     let cfg = discover_config();
@@ -1489,7 +2003,7 @@ pub fn reconcile(db_path: &Path, args: &Value) -> Result<Value, ApiError> {
         .max(1);
 
     let runs = list_step_runs(&conn, factory_id).map_err(|e| api_err(e.to_string()))?;
-    let mut running: Vec<FactoryRunRow> = runs
+    let running: Vec<FactoryRunRow> = runs
         .iter()
         .filter(|r| r.status == "running")
         .cloned()
@@ -1500,7 +2014,7 @@ pub fn reconcile(db_path: &Path, args: &Value) -> Result<Value, ApiError> {
         .cloned()
         .collect();
 
-    for mut run in running.drain(..) {
+    for mut run in running {
         step_one(&conn, &mut run, cfg.as_ref())?;
     }
 
@@ -1530,7 +2044,17 @@ pub fn reconcile(db_path: &Path, args: &Value) -> Result<Value, ApiError> {
         )?;
         step_one(&conn, &mut run, Some(cfg))?;
     }
+    Ok(())
+}
 
+pub fn reconcile(db_path: &Path, args: &Value) -> Result<Value, ApiError> {
+    ensure_engine(db_path);
+    let factory_id = args
+        .get("factoryId")
+        .and_then(|v| v.as_str())
+        .map(str::trim)
+        .filter(|s| !s.is_empty());
+    let conn = polv_store::open(db_path).map_err(|e| api_err(e.to_string()))?;
     let runs = list_factory_runs(&conn, factory_id, 40).map_err(|e| api_err(e.to_string()))?;
     let mut details = Vec::new();
     for run in &runs {
@@ -1538,6 +2062,36 @@ pub fn reconcile(db_path: &Path, args: &Value) -> Result<Value, ApiError> {
     }
     let pending = list_pending_gates(&conn, factory_id).map_err(|e| api_err(e.to_string()))?;
     Ok(json!({ "runs": details, "pendingGates": pending }))
+}
+
+pub fn engine_tick(db_path: &Path) {
+    let _guard = runtime_lock();
+    let _ = advance_runs(db_path, None);
+}
+
+pub fn ensure_engine(db_path: &Path) {
+    static STARTED: OnceLock<()> = OnceLock::new();
+    let path: PathBuf = db_path.to_path_buf();
+    let _ = STARTED.get_or_init(|| {
+        std::thread::spawn(move || loop {
+            std::thread::sleep(Duration::from_millis(900));
+            engine_tick(&path);
+        });
+    });
+}
+
+pub fn events_since(db_path: &Path, args: &Value) -> Result<Value, ApiError> {
+    let since = args.get("sinceId").and_then(|v| v.as_i64()).unwrap_or(0);
+    let limit = args
+        .get("limit")
+        .and_then(|v| v.as_i64())
+        .unwrap_or(200)
+        .clamp(1, 500);
+    let conn = polv_store::open(db_path).map_err(|e| api_err(e.to_string()))?;
+    let events =
+        list_factory_events_since(&conn, since, limit).map_err(|e| api_err(e.to_string()))?;
+    let last_id = events.last().map(|e| e.id).unwrap_or(since);
+    Ok(json!({ "events": events, "lastId": last_id }))
 }
 
 fn step_one(
@@ -1575,6 +2129,18 @@ fn step_one(
             return Ok(());
         }
     };
+    if let Err(err) = ensure_root_scope(conn, run, &line_cfg) {
+        let mut state = parse_state(run).unwrap_or_default();
+        finish_run(
+            conn,
+            Some(cfg),
+            run,
+            &mut state,
+            "failed",
+            Some(&err.message),
+        )?;
+        return Ok(());
+    }
     if let Err(err) = step_run(conn, cfg, run, &line_cfg) {
         let fresh = get_factory_run(conn, &run.id)
             .ok()
