@@ -58,11 +58,13 @@ também podem criar, conectar e atualizar nodes dentro de permissões explícita
 A posição no canvas não é um workflow: conexões representam relações de
 conhecimento e trabalho, não obrigatoriamente etapas executáveis.
 
-A **Factory** é um produto separado: um motor de execução autônoma de processos
-de software baseado na OFS da Warp. A Polv oferece o ambiente em que o humano
-pensa, especifica, delega, acompanha e decide; a Factory executa. As duas devem
-funcionar de forma independente — a Factory por CLI/API sem a Polv, e a Polv
-com agentes e outras integrações sem a Factory.
+A **Fábrica** é um módulo de execução de processos de software baseado na Open
+Factory Spec (OFS) da Warp, com múltiplas linhas de produção, gates humanos e
+métricas reais. A Polv oferece o ambiente em que o humano pensa, especifica,
+delega, acompanha e decide; a Fábrica executa. Os arquivos OFS v0.2.0 continuam
+a fonte de verdade e independentes do app — a Fábrica pode ser operada por
+CLI/API sem a Polv, e a Polv segue útil com agentes e outras integrações sem a
+Fábrica (AD-020).
 
 ## Problema e oportunidade
 
@@ -137,9 +139,10 @@ O núcleo inicial de nodes é:
 | **Artifact / File** | Arquivo ou resultado produzido por uma pessoa ou agente, com prévia quando possível. |
 | **Kanban** | Container no canvas com colunas configuráveis; cada card é uma referência a um node existente do board, sem duplicar entidade. |
 | **Lista** | Container no canvas com itens ordenáveis; cada item guarda checkbox próprio (estado do item, não da Task) e link opcional para um node do board. |
+| **Factory** | Âncora de uma fábrica registrada no workspace; abre a área dedicada “Fábrica” com linhas OFS, grafo, execuções, gates e métricas (ver `.specs/features/software-factory/plan.md`). |
 
 **Depois do primeiro protótipo:** Terminal, Browser, Repository, Image/Video
-dedicados, Factory e Integration nodes, além de um Integration SDK para registrar
+dedicados e Integration nodes, além de um Integration SDK para registrar
 novos tipos. O protótipo mantém um registro de tipos de node (rótulo, ícone,
 tamanho padrão e capacidades) para acomodar novos tipos sem CSS ad hoc.
 
@@ -408,9 +411,10 @@ O template inicial **Roadmap de integrações** organiza fases em sequência:
 ## Cortes do MVP
 
 - Executor próprio e runtime universal.
-- Terminal, Browser, Repository, Factory e Integration SDK no primeiro recorte
+- Terminal, Browser, Repository e Integration SDK no primeiro recorte de execução
   (ficam para a fatia seguinte; o Rune já prevê `terminal-grid` e o terminal
-  usará PTY nativo em Rust).
+  usará PTY nativo em Rust). O módulo Fábrica/OFS foi entregue na feature
+  `.specs/features/software-factory/plan.md`.
 - Editor de código próprio, CRM, gerenciador completo de projetos, workflow
   builder, marketplace de integrações.
 - Colaboração multiplayer complexa e papéis avançados.
@@ -503,4 +507,4 @@ terminal ou Factory real é executado.
    busca/Memória, Sala da task, OpenCode real, Configurações/CLI e entrega
    Linux) com testes, snapshots e acessibilidade por fatia.
 5. Validar sessões reais, permissões, snapshots de contexto e integração com a
-   Factory/OFS em etapas posteriores.
+   Fábrica/OFS conforme `.specs/features/software-factory/plan.md`.
