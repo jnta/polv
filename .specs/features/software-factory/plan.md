@@ -52,6 +52,17 @@ execução real dos estágios, gates humanos, métricas e integração com os bo
     quando executados.
 17. AD-020 em `.specs/STATE.md` e atualização de PRD/arquitetura.
 
+## Design no OpenDesign
+
+- Fonte visual do módulo criada no OpenDesign, projeto `Polv · Design do produto`
+  (`c88ae36b-ef08-4a79-b9a6-c8a7a79d4cc3`), arquivo `Factory.html` (versão 3 no histórico do
+  arquivo), usando tokens e primitivas do Design System `ds-liquen` e o shell do `Workspace.html`.
+- Composição aprovada para implementação: cabeçalho operacional sem kicker, índice de fábricas
+  com limite global e nota de fonte de verdade; sheet da linha com resumo, executar, grafo,
+  workers e automações; sheet de execuções/métricas com abas, gate humano, histórico real e
+  métricas em faixa de estatísticas + tabelas (sem grade de cartões).
+- Verificado renderizado em 1440×900, 390×844 e 320×720 sem overflow horizontal.
+
 ## Subconjunto executável localmente (fatia 2)
 
 - Factory sem `extends`, sem imports/shared components, sem `hooks`, `mcpServers`, `secrets`,

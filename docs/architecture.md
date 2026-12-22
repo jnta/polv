@@ -140,7 +140,9 @@ local e em arquivos sob o diretório de dados do usuário.
   `factory_create`, `factory_detail`, `factory_unregister`), grafo do blueprint em
   React Flow, diagnósticos, formulário de execução, fila de gates, detalhe de runs e
   métricas. Nos boards, node type `factory` (`factoryId`) é apenas uma âncora que abre
-  a área da fábrica. `polv-workspace` v1 não muda.
+  a área da fábrica. `polv-workspace` v1 não muda. O desenho da área nasce no OpenDesign
+  (`Polv · Design do produto` → `Factory.html`), com a mesma composição, tokens e
+  primitivas do `ds-liquen`/`Workspace.html`.
 
 ## Qualidade e empacotamento
 

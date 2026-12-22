@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
 test.beforeEach(async ({ request }) => {
@@ -16,7 +17,9 @@ test("S11 factory module creates a line, runs it with real OpenCode adapter, gat
   await page.getByRole("button", { name: "Nova fábrica" }).click();
   await page.getByLabel("Nome da fábrica").fill("Fábrica E2E");
   await page.getByRole("button", { name: "Criar fábrica" }).click();
-  await expect(page.getByRole("heading", { name: "Fábrica E2E", level: 2 })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Fábrica E2E", exact: true, level: 2 }),
+  ).toBeVisible();
   await expect(page.getByText("Executável localmente").first()).toBeVisible();
   await expect(page.locator(".react-flow__node", { hasText: "Construir" }).first()).toBeVisible();
 
@@ -31,6 +34,24 @@ test("S11 factory module creates a line, runs it with real OpenCode adapter, gat
   await expect(
     page.getByText("Indisponível — o OpenCode não expõe tokens/custo").first(),
   ).toBeVisible();
+
+  const axe = await new AxeBuilder({ page }).analyze();
+  const serious = axe.violations.filter(
+    (violation) => violation.impact === "serious" || violation.impact === "critical",
+  );
+  expect(
+    serious.map((violation) => ({
+      id: violation.id,
+      nodes: violation.nodes.map((node) => node.target),
+    })),
+  ).toEqual([]);
+
+  await page.setViewportSize({ width: 320, height: 720 });
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(0);
+  await page.setViewportSize({ width: 1440, height: 900 });
 
   await page.getByRole("button", { name: "Fixar em um board" }).click();
   await expect(page.getByText(/Nó de fábrica criado no board/)).toBeVisible();
