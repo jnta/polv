@@ -456,14 +456,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-.facLineMeta .dot {
-  width: 3px;
-  height: 3px;
-  border-radius: 50%;
-  background: var(--lq-border-control);
-  display: inline-block;
-}
-
 .facNotice {
   display: flex;
   align-items: flex-start;
@@ -1224,14 +1216,6 @@
   color: var(--lq-text-muted);
   max-width: 44ch;
   margin: 0;
-}
-
-.facEmptyActions {
-  display: flex;
-  gap: var(--lq-space-8);
-  flex-wrap: wrap;
-  justify-content: center;
-  margin-top: var(--lq-space-4);
 }
 
 .facErrorBox {
