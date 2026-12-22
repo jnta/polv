@@ -19,6 +19,7 @@ export default function App() {
   const setLocalError = useWorkspace((s) => s.setLocalError);
   const offline = useWorkspace((s) => s.offline);
   const sessionReconcile = useWorkspace((s) => s.sessionReconcile);
+  const pollFactory = useWorkspace((s) => s.pollFactory);
   const retryRef = useRef<HTMLButtonElement>(null);
   const reconcileBusy = useRef(false);
   const hasTypingSession = Boolean(
@@ -123,6 +124,27 @@ export default function App() {
       window.clearInterval(timer);
     };
   }, [onboarded, offline, hasTypingSession, sessionReconcile]);
+
+  useEffect(() => {
+    if (!onboarded || offline) return;
+    let cancelled = false;
+    let busy = false;
+    const tick = async () => {
+      if (cancelled || busy) return;
+      busy = true;
+      try {
+        await pollFactory();
+      } finally {
+        busy = false;
+      }
+    };
+    void tick();
+    const timer = window.setInterval(() => void tick(), 1500);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [onboarded, offline, pollFactory]);
 
   useEffect(() => {
     if (loadError && !snapshot) retryRef.current?.focus();

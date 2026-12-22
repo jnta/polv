@@ -3,6 +3,9 @@ import { t } from "../i18n/ptBR";
 import { invoke } from "../lib/ipc";
 import type {
   Edge,
+  FactoryGate,
+  FactoryRunDetail,
+  FactoryRunsResponse,
   PolvNode,
   RelationType,
   WorkspaceExport,
@@ -64,6 +67,9 @@ export interface WorkspaceStore {
   toast: ToastState | null;
   confirm: ConfirmState | null;
   pendingFocusNode: string | null;
+  factoryRuns: FactoryRunDetail[];
+  factoryPendingGates: FactoryGate[];
+  pollFactory: () => Promise<void>;
   load: () => Promise<void>;
   refresh: () => Promise<void>;
   exportWorkspace: () => Promise<WorkspaceExport>;
@@ -84,6 +90,7 @@ export interface WorkspaceStore {
     y: number;
     w: number;
     h: number;
+    factoryId?: string;
   }) => Promise<string>;
   updateNode: (id: string, patch: Record<string, unknown>, bumpVersion?: boolean) => Promise<void>;
   deleteNode: (id: string) => Promise<void>;
@@ -198,8 +205,19 @@ export const useWorkspace = create<WorkspaceStore>((set, get) => ({
   toast: null,
   confirm: null,
   pendingFocusNode: null,
+  factoryRuns: [],
+  factoryPendingGates: [],
 
   patchSnapshot: (snapshot) => set({ snapshot }),
+
+  pollFactory: async () => {
+    try {
+      const res = await invoke<FactoryRunsResponse>("factory_reconcile", {});
+      set({ factoryRuns: res.runs, factoryPendingGates: res.pendingGates });
+    } catch {
+      // sem fábricas registradas ou OpenCode indisponível: o próximo ciclo tenta de novo
+    }
+  },
 
   load: async () => {
     set({ loading: true, loadError: null });

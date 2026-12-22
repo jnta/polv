@@ -8,7 +8,8 @@ export type NodeType =
   | "approval"
   | "artifact"
   | "kanban"
-  | "list";
+  | "list"
+  | "factory";
 
 export type RelationType =
   "context" | "reference" | "depends" | "produces" | "evaluates" | "related";
@@ -127,6 +128,7 @@ export interface PolvNode {
   requester?: string;
   columns?: KanbanColumn[];
   items?: ListItem[];
+  factoryId?: string;
   pendingAsks?: PendingAsk[];
   [key: string]: unknown;
 }
@@ -157,6 +159,274 @@ export interface Edge {
   from: string;
   to: string;
   type: RelationType;
+}
+
+export interface FactoryIssue {
+  severity: "error" | "warning" | string;
+  code: string;
+  path: string;
+  message: string;
+  blocksRun: boolean;
+}
+
+export interface FactoryOverview {
+  id: string;
+  name: string;
+  path: string;
+  updatedAt: number;
+  exists: boolean;
+  kind: string | null;
+  lineCount: number;
+  valid: boolean;
+  errorCount: number;
+  warningCount: number;
+  error?: string;
+}
+
+export interface FactoryRegistration {
+  id: string;
+  name: string;
+  path: string;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface FactoryGateInfo {
+  name: string;
+  prompt: string;
+  outputs: string;
+  when?: string | null;
+}
+
+export interface FactoryTransitionInfo {
+  to: string;
+  when?: string | null;
+}
+
+export interface FactoryStageInfo {
+  name: string;
+  displayName?: string | null;
+  description?: string | null;
+  worker?: string | null;
+  promptPreview: string;
+  promptFile?: string | null;
+  inputs?: string | null;
+  outputs?: string | null;
+  gates: FactoryGateInfo[];
+  transitions: FactoryTransitionInfo[];
+  nested: boolean;
+  imported: boolean;
+}
+
+export interface FactoryGraphEdge {
+  id: string;
+  from: string;
+  to: string;
+  when?: string | null;
+}
+
+export interface FactoryWorkerInfo {
+  name: string;
+  role: string;
+  description?: string | null;
+  model?: string | null;
+  harness: boolean;
+  runner?: string | null;
+  bodyPreview: string;
+  spawnableBy?: string[] | null;
+  extends: boolean;
+}
+
+export interface FactoryTriggerInfo {
+  provider: string;
+  event: string;
+  filter?: unknown;
+  cron?: string | null;
+  scheduleName?: string | null;
+}
+
+export interface FactoryAutomationInfo {
+  name: string;
+  displayName?: string | null;
+  enabled: boolean;
+  worker?: string | null;
+  stage?: string | null;
+  triggers: FactoryTriggerInfo[];
+  bodyPreview: string;
+}
+
+export interface FactoryNamedSummary {
+  name: string;
+  description?: string | null;
+}
+
+export interface FactoryLineView {
+  id: string;
+  name: string;
+  path: string;
+  valid: boolean;
+  diagnostics: FactoryIssue[];
+  factory: {
+    name: string;
+    description?: string | null;
+    schemaVersion?: string | null;
+    foreman?: string | null;
+    repositories: number;
+  };
+  graph: {
+    stages: FactoryStageInfo[];
+    edges: FactoryGraphEdge[];
+  };
+  workers: FactoryWorkerInfo[];
+  automations: FactoryAutomationInfo[];
+  runners: FactoryNamedSummary[];
+  webhooks: FactoryNamedSummary[];
+  scorers: FactoryNamedSummary[];
+  benchmarks: FactoryNamedSummary[];
+  imports: string[];
+  runSupport: { supported: boolean; blockers: string[] };
+}
+
+export interface FactoryView {
+  name: string;
+  path: string;
+  kind: string;
+  lines: FactoryLineView[];
+  diagnostics: FactoryIssue[];
+}
+
+export interface FactoryDetail {
+  registration: FactoryRegistration;
+  exists: boolean;
+  view: FactoryView | null;
+  overview: FactoryOverview;
+  error?: string;
+}
+
+export interface FactoryListResponse {
+  factories: FactoryOverview[];
+}
+
+export interface FactoryRun {
+  id: string;
+  factoryId: string;
+  lineId: string;
+  linePath: string;
+  trigger: string;
+  prompt: string;
+  status: "queued" | "running" | "waiting_gate" | "succeeded" | "failed" | "cancelled" | string;
+  error?: string | null;
+  stateJson: string;
+  createdAt: number;
+  startedAt?: number | null;
+  finishedAt?: number | null;
+  updatedAt: number;
+}
+
+export interface FactoryStageRun {
+  id: string;
+  runId: string;
+  stage: string;
+  worker: string;
+  ordinal: number;
+  status: string;
+  output?: string | null;
+  error?: string | null;
+  createdAt: number;
+  startedAt?: number | null;
+  finishedAt?: number | null;
+}
+
+export interface FactoryAttempt {
+  id: string;
+  stageRunId: string;
+  runId: string;
+  attempt: number;
+  status: string;
+  sessionId: string;
+  messageId: string;
+  prompt: string;
+  output?: string | null;
+  error?: string | null;
+  inputTokens?: number | null;
+  outputTokens?: number | null;
+  costUsd?: number | null;
+  createdAt: number;
+  startedAt?: number | null;
+  finishedAt?: number | null;
+}
+
+export interface FactoryGate {
+  id: string;
+  runId: string;
+  stageRunId: string;
+  stage: string;
+  gate: string;
+  prompt: string;
+  outputs: string;
+  status: string;
+  answer?: string | null;
+  createdAt: number;
+  answeredAt?: number | null;
+}
+
+export interface FactoryEvent {
+  id: number;
+  runId: string;
+  factoryId: string;
+  lineId: string;
+  kind: string;
+  payloadJson: string;
+  createdAt: number;
+}
+
+export interface FactoryRunDetail {
+  run: FactoryRun;
+  stages: FactoryStageRun[];
+  attempts: FactoryAttempt[];
+  gates: FactoryGate[];
+  events: FactoryEvent[];
+}
+
+export interface FactoryRunsResponse {
+  runs: FactoryRunDetail[];
+  pendingGates: FactoryGate[];
+}
+
+export interface FactoryStageMetric {
+  stage: string;
+  runs: number;
+  succeeded: number;
+  failed: number;
+  attempts: number;
+  retries: number;
+  avgDurationMs?: number | null;
+}
+
+export interface FactoryMetrics {
+  runsTotal: number;
+  succeeded: number;
+  failed: number;
+  cancelled: number;
+  queued: number;
+  running: number;
+  waitingGate: number;
+  avgQueueMs?: number | null;
+  avgDurationMs?: number | null;
+  avgGateWaitMs?: number | null;
+  gatesAnswered: number;
+  pendingGates: number;
+  attemptsTotal: number;
+  retriesTotal: number;
+  successRate?: number | null;
+  stageRunsTotal: number;
+  stageSuccessRate?: number | null;
+  usageAvailable: boolean;
+  tokensInput?: number | null;
+  tokensOutput?: number | null;
+  costUsd?: number | null;
+  throughput: { date: string; total: number; succeeded: number; failed: number }[];
+  stages: FactoryStageMetric[];
 }
 
 export interface HarnessStatus {
@@ -203,6 +473,7 @@ export const NODE_LABEL: Record<NodeType, string> = {
   artifact: t("nodeType.artifact"),
   kanban: t("onboarding.template.kanban"),
   list: t("canvas.newList"),
+  factory: t("nodeType.factory"),
 };
 
 export const NODE_ICON: Record<NodeType, string> = {
@@ -215,6 +486,7 @@ export const NODE_ICON: Record<NodeType, string> = {
   artifact: "layers",
   kanban: "kanban",
   list: "listCheck",
+  factory: "layers",
 };
 
 export const REL_LABEL: Record<RelationType, string> = {

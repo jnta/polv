@@ -4,8 +4,9 @@ cd "$(dirname "$0")/.."
 export PATH="$HOME/.cargo/bin:$PATH"
 DB="${POLV_E2E_DB:-/tmp/polv-e2e.sqlite}"
 rm -f "$DB" "$DB-wal" "$DB-shm"
-rm -rf /tmp/polv-e2e-sandboxes
+rm -rf /tmp/polv-e2e-sandboxes /tmp/polv-e2e-factories
 export POLV_DB="$DB"
+export POLV_FACTORIES_ROOT="/tmp/polv-e2e-factories"
 export MOCK_OPENCODE_PORT="${MOCK_OPENCODE_PORT:-4199}"
 export POLV_OPENCODE_URL="http://127.0.0.1:${MOCK_OPENCODE_PORT}"
 export POLV_OPENCODE_PASSWORD="mock-password"

@@ -1,3 +1,4 @@
+// biome-ignore-all lint/a11y/noNoninteractiveTabindex: canvas nodes receive focus after creation and open on Enter
 import type { Edge, EdgeProps, NodeProps } from "@xyflow/react";
 import {
   BaseEdge,
@@ -58,6 +59,7 @@ export type PhaseNodeData = {
 export type PolvNodeData = {
   node: PolvNode;
   lookup: NodeLookup;
+  inGlobal?: boolean;
   onOpen: (node: PolvNode, event?: React.MouseEvent) => void;
   onOpenNode: (id: string) => void;
   onResize: (id: string, w: number, h: number) => void;
@@ -341,12 +343,30 @@ function ArtifactBody({ node }: { node: PolvNode }) {
   );
 }
 
+function FactoryBody({ node }: { node: PolvNode }) {
+  return (
+    <>
+      <div className="polvNodeTop">
+        <TypeKicker node={node} />
+      </div>
+      <div className="polvNodeTitle" title={node.title}>
+        {node.title}
+      </div>
+      <div className="polvNodeBody clamp3">
+        {node.factoryId ? t("factory.nodeOpen") : t("factory.notLinked")}
+      </div>
+      <TagsPreview tags={node.tags ?? []} />
+    </>
+  );
+}
+
 export function PolvNodeView({ data, selected }: NodeProps) {
-  const { node, lookup, onOpen, onOpenNode, onResize } = data as unknown as PolvNodeData;
+  const { node, lookup, inGlobal, onOpen, onOpenNode, onResize } = data as unknown as PolvNodeData;
   const stateClass = [
     selected ? "selected" : "",
     node.state === "done" ? "done" : "",
     node.needs && node.state !== "done" ? "needs" : "",
+    inGlobal ? "is-global" : "",
   ]
     .filter(Boolean)
     .join(" ");
@@ -360,6 +380,7 @@ export function PolvNodeView({ data, selected }: NodeProps) {
       className={styleClass}
       data-node-id={node.id}
       style={{ width: "100%", height: "100%" }}
+      tabIndex={0}
       onClick={(e) => {
         e.stopPropagation();
         onOpen(node, e);
@@ -377,7 +398,7 @@ export function PolvNodeView({ data, selected }: NodeProps) {
       role="group"
       aria-label={`${t(`nodeType.${node.type}` as Parameters<typeof t>[0])}: ${node.title}`}
     >
-      {node.type === "kanban" || node.type === "list" ? (
+      {!inGlobal && (node.type === "kanban" || node.type === "list") ? (
         <NodeResizer
           minWidth={node.type === "kanban" ? 360 : 260}
           minHeight={node.type === "kanban" ? 260 : 220}
@@ -418,19 +439,36 @@ export function PolvNodeView({ data, selected }: NodeProps) {
         isConnectable={false}
       />
       <div className="polvNodeInner">
-        {node.type === "note" ? <NoteBody node={node} /> : null}
-        {node.type === "document" ? <DocumentBody node={node} /> : null}
-        {node.type === "context" ? <ContextBody node={node} lookup={lookup} /> : null}
-        {node.type === "session" ? <SessionBody node={node} /> : null}
-        {node.type === "task" ? <TaskBody node={node} /> : null}
-        {node.type === "approval" ? <ApprovalBody node={node} /> : null}
-        {node.type === "artifact" ? <ArtifactBody node={node} /> : null}
-        {node.type === "kanban" ? (
-          <KanbanContainer node={node} lookup={lookup} onOpenNode={onOpenNode} />
-        ) : null}
-        {node.type === "list" ? (
-          <ListContainer node={node} lookup={lookup} onOpenNode={onOpenNode} />
-        ) : null}
+        {inGlobal ? (
+          <>
+            <div className="polvNodeTop">
+              <TypeKicker node={node} />
+            </div>
+            <div className="polvNodeTitle">{node.title}</div>
+            {node.type === "task" || node.type === "session" || node.type === "approval" ? (
+              <div className="polvNodeGlobalStatus">
+                <StatusBadge node={node} />
+              </div>
+            ) : null}
+          </>
+        ) : (
+          <>
+            {node.type === "note" ? <NoteBody node={node} /> : null}
+            {node.type === "document" ? <DocumentBody node={node} /> : null}
+            {node.type === "context" ? <ContextBody node={node} lookup={lookup} /> : null}
+            {node.type === "session" ? <SessionBody node={node} /> : null}
+            {node.type === "task" ? <TaskBody node={node} /> : null}
+            {node.type === "approval" ? <ApprovalBody node={node} /> : null}
+            {node.type === "artifact" ? <ArtifactBody node={node} /> : null}
+            {node.type === "factory" ? <FactoryBody node={node} /> : null}
+            {node.type === "kanban" ? (
+              <KanbanContainer node={node} lookup={lookup} onOpenNode={onOpenNode} />
+            ) : null}
+            {node.type === "list" ? (
+              <ListContainer node={node} lookup={lookup} onOpenNode={onOpenNode} />
+            ) : null}
+          </>
+        )}
       </div>
       <button
         type="button"

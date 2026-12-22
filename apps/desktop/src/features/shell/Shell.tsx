@@ -7,6 +7,7 @@ import { SystemBanners } from "../../components/SystemBanners";
 import { t } from "../../i18n/ptBR";
 import { useWorkspace } from "../../store/workspace";
 import { CanvasView } from "../canvas/CanvasView";
+import { FactoryPage } from "../factory/FactoryPage";
 import { MemoryPage } from "../memory/MemoryPage";
 import { SettingsPage } from "../settings/SettingsPage";
 import styles from "./Shell.module.css";
@@ -45,10 +46,14 @@ export function Shell() {
   const activePhase = view.startsWith("phase:")
     ? boards.flatMap((b) => b.phases ?? []).find((p) => p.id === view.slice(6))
     : null;
+  const isFactory = view === "factory" || view.startsWith("factory:");
 
   const selectView = (next: string) => {
     setView(next);
     setRailOpen(false);
+    requestAnimationFrame(() => {
+      document.getElementById("stage")?.focus({ preventScroll: true });
+    });
   };
 
   return (
@@ -95,6 +100,18 @@ export function Shell() {
           >
             <Icon name="search" size={18} />
             <span className={styles.railText}>{t("shell.search")}</span>
+          </button>
+          <button
+            type="button"
+            data-nav="factory"
+            className={`${styles.railBtn} ${isFactory ? styles.active : ""}`}
+            title={t("shell.factory")}
+            aria-label={t("shell.factory")}
+            aria-current={isFactory ? "page" : undefined}
+            onClick={() => selectView("factory")}
+          >
+            <Icon name="layers" size={18} />
+            <span className={styles.railText}>{t("shell.factory")}</span>
           </button>
           <button
             type="button"
@@ -188,7 +205,7 @@ export function Shell() {
       ) : null}
 
       <div className={styles.main}>
-        {view !== "memory" && view !== "settings" ? (
+        {view !== "memory" && view !== "settings" && !isFactory ? (
           <h1 className="srOnly">{t("shell.appTitle")}</h1>
         ) : null}
         <div className={styles.mobileTopbar}>
@@ -204,17 +221,21 @@ export function Shell() {
           <span className={styles.mobileTitle}>
             {activeBoard?.name ??
               activePhase?.name ??
-              (view === "memory"
-                ? t("ui.memoria")
-                : view === "settings"
-                  ? t("shell.settings")
-                  : t("shell.global"))}
+              (isFactory
+                ? t("shell.factory")
+                : view === "memory"
+                  ? t("ui.memoria")
+                  : view === "settings"
+                    ? t("shell.settings")
+                    : t("shell.global"))}
           </span>
         </div>
 
         <SystemBanners />
 
-        {view === "memory" ? (
+        {isFactory ? (
+          <FactoryPage />
+        ) : view === "memory" ? (
           <MemoryPage />
         ) : view === "settings" ? (
           <SettingsPage

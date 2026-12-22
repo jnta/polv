@@ -12,14 +12,15 @@ import { KanbanContainer, ListContainer } from "../containers/Containers";
 import styles from "./FocusDialog.module.css";
 
 const NODE_WIDTH: Record<string, string> = {
-  note: "min(36rem, 94vw)",
-  document: "min(46rem, 94vw)",
-  context: "min(36rem, 94vw)",
-  session: "min(60rem, 94vw)",
-  approval: "min(34rem, 94vw)",
-  artifact: "min(50rem, 94vw)",
-  kanban: "min(64rem, 96vw)",
-  list: "min(60rem, 96vw)",
+  note: "min(30rem, 93vw)",
+  document: "min(40rem, 94vw)",
+  context: "min(30rem, 93vw)",
+  session: "min(54rem, 95vw)",
+  approval: "min(28rem, 93vw)",
+  artifact: "min(44rem, 94vw)",
+  kanban: "min(56rem, 96vw)",
+  list: "min(50rem, 95vw)",
+  factory: "min(36rem, 94vw)",
 };
 
 const DELETE_COPY: Record<string, { art: string; label: string; noun: string; desc: string }> = {
@@ -77,6 +78,12 @@ const DELETE_COPY: Record<string, { art: string; label: string; noun: string; de
     noun: t("ui.lista-excluida"),
     desc: t("ui.a-lista-sai-do-board-os-nodes-referencia"),
   },
+  factory: {
+    art: t("nodeType.factory"),
+    label: t("nodeType.factory"),
+    noun: t("factory.nodeRemoved"),
+    desc: t("factory.nodeRemovedDesc"),
+  },
 };
 
 const DELETE_TYPE_LABEL: Record<string, string> = {
@@ -89,6 +96,7 @@ const DELETE_TYPE_LABEL: Record<string, string> = {
   artifact: "artefato",
   kanban: "kanban",
   list: "lista",
+  factory: t("nodeType.factory"),
 };
 
 function useAutosize(value: string) {
@@ -98,9 +106,9 @@ function useAutosize(value: string) {
     const el = ref.current;
     if (!el) return;
     el.style.height = "auto";
-    const next = Math.min(el.scrollHeight, 320);
+    const next = Math.min(el.scrollHeight, 180);
     el.style.height = `${next}px`;
-    el.style.overflowY = el.scrollHeight > 320 ? "auto" : "hidden";
+    el.style.overflowY = el.scrollHeight > 180 ? "auto" : "hidden";
   }, [value]);
   return ref;
 }
@@ -989,6 +997,11 @@ export function FocusDialog() {
             {node.type === "artifact" ? <ArtifactScreen node={node} /> : null}
             {node.type === "kanban" ? <ContainerScreen node={node} kind="kanban" /> : null}
             {node.type === "list" ? <ContainerScreen node={node} kind="list" /> : null}
+            {node.type === "factory" ? (
+              <div className={styles.noteField}>
+                <p>{node.factoryId ? t("factory.nodeOpen") : t("factory.notLinked")}</p>
+              </div>
+            ) : null}
           </div>
         </Dialog.Content>
       </Dialog.Portal>

@@ -148,12 +148,14 @@ function BoardCanvasInner({ onOpenRail }: { onOpenRail?: () => void }) {
 
   const [rfNodes, setRfNodes] = useState<FlowNode[]>([]);
   const [busy, setBusy] = useState(false);
+  const [spaceHeld, setSpaceHeld] = useState(false);
   const [relationOpen, setRelationOpen] = useState(false);
   const [fitReady, setFitReady] = useState(0);
   const canvasAreaRef = useRef<HTMLDivElement>(null);
   const { zoomIn, zoomOut, fitView, zoomTo, screenToFlowPosition, setViewport } = useReactFlow();
   const viewport = useViewport();
 
+  const activeTool = spaceHeld ? "hand" : tool;
   const boards = useMemo(
     () => Object.values(snapshot.boards).sort((a, b) => a.y - b.y || a.x - b.x),
     [snapshot.boards],
@@ -219,10 +221,13 @@ function BoardCanvasInner({ onOpenRail }: { onOpenRail?: () => void }) {
         return;
       }
       selectNodes([node.id]);
-      if (node.type === "task") setRoomTaskId(node.id);
+      if (node.type === "factory") {
+        const factoryId = typeof node.factoryId === "string" ? node.factoryId : "";
+        setView(factoryId ? `factory:${factoryId}` : "factory");
+      } else if (node.type === "task") setRoomTaskId(node.id);
       else setFocusId(node.id);
     },
-    [selectNodes, setFocusId, setRoomTaskId],
+    [selectNodes, setFocusId, setRoomTaskId, setView],
   );
 
   const handleOpenNodeById = useCallback(
@@ -230,10 +235,13 @@ function BoardCanvasInner({ onOpenRail }: { onOpenRail?: () => void }) {
       const target = lookup[id];
       if (!target) return;
       selectNodes([id]);
-      if (target.type === "task") setRoomTaskId(id);
+      if (target.type === "factory") {
+        const factoryId = typeof target.factoryId === "string" ? target.factoryId : "";
+        setView(factoryId ? `factory:${factoryId}` : "factory");
+      } else if (target.type === "task") setRoomTaskId(id);
       else setFocusId(id);
     },
-    [lookup, selectNodes, setFocusId, setRoomTaskId],
+    [lookup, selectNodes, setFocusId, setRoomTaskId, setView],
   );
 
   const updateNode = useWorkspace((s) => s.updateNode);
@@ -387,6 +395,7 @@ function BoardCanvasInner({ onOpenRail }: { onOpenRail?: () => void }) {
     const makeNodeData = (node: PolvNode): PolvNodeData => ({
       node,
       lookup,
+      inGlobal: isGlobal,
       onOpen: handleOpenNode,
       onOpenNode: handleOpenNodeById,
       onResize: handleResizeNode,
@@ -461,7 +470,7 @@ function BoardCanvasInner({ onOpenRail }: { onOpenRail?: () => void }) {
           height: n.h,
           data: makeNodeData(n) as unknown as Record<string, unknown>,
           selected: selected.includes(n.id),
-          draggable: tool === "select",
+          draggable: activeTool === "select",
           zIndex: 2,
         });
       }
@@ -524,7 +533,7 @@ function BoardCanvasInner({ onOpenRail }: { onOpenRail?: () => void }) {
             height: n.h,
             data: makeNodeData(n) as unknown as Record<string, unknown>,
             selected: selected.includes(n.id),
-            draggable: tool === "select",
+            draggable: activeTool === "select",
             zIndex: 2,
           });
         }
@@ -551,7 +560,7 @@ function BoardCanvasInner({ onOpenRail }: { onOpenRail?: () => void }) {
           height: n.h,
           data: makeNodeData(n) as unknown as Record<string, unknown>,
           selected: selected.includes(n.id),
-          draggable: tool === "select",
+          draggable: activeTool === "select",
           zIndex: 2,
         });
       }
@@ -566,7 +575,7 @@ function BoardCanvasInner({ onOpenRail }: { onOpenRail?: () => void }) {
     filteredNodes,
     filteredIds,
     selected,
-    tool,
+    activeTool,
     isGlobal,
     activeBoard,
     phaseParent,
@@ -618,9 +627,42 @@ function BoardCanvasInner({ onOpenRail }: { onOpenRail?: () => void }) {
     return list;
   }, [snapshot.edges, rfNodes, relationFilter, view, boards, isPhase, phaseId, activeBoard]);
 
-  const onNodesChange = useCallback((changes: NodeChange[]) => {
-    setRfNodes((nds) => applyNodeChanges(changes, nds));
-  }, []);
+  const onNodesChange = useCallback(
+    (changes: NodeChange[]) => {
+      const clamped = changes.map((change) => {
+        if (change.type !== "position" || !change.position) return change;
+        const orig = lookup[change.id];
+        if (!orig) return change;
+        let minX: number;
+        let minY: number;
+        let maxX: number;
+        let maxY: number;
+        if (orig.board === "phase") {
+          minX = 8;
+          minY = 8;
+          maxX = Math.max(8, 1120 - orig.w - 8);
+          maxY = Math.max(8, 650 - orig.h - 8);
+        } else {
+          const b = snapshot.boards[orig.board];
+          const bx = b?.x ?? 0;
+          const by = b?.y ?? 0;
+          minX = bx + 8;
+          minY = by + 96;
+          maxX = bx + Math.max(8, (b?.w ?? 1160) - orig.w - 8);
+          maxY = by + Math.max(100, (b?.h ?? 720) - orig.h - 8);
+        }
+        return {
+          ...change,
+          position: {
+            x: Math.min(maxX, Math.max(minX, change.position.x)),
+            y: Math.min(maxY, Math.max(minY, change.position.y)),
+          },
+        };
+      });
+      setRfNodes((nds) => applyNodeChanges(clamped, nds));
+    },
+    [lookup, snapshot.boards],
+  );
 
   const onNodeDragStop = useCallback(
     async (_event: unknown, _node: FlowNode, dragged: FlowNode[]) => {
@@ -659,14 +701,17 @@ function BoardCanvasInner({ onOpenRail }: { onOpenRail?: () => void }) {
   );
 
   const createAtCenter = useCallback(
-    async (kind: "note" | "list" | "kanban") => {
+    async (kind: "note" | "task" | "list" | "kanban") => {
       if (busy) return;
-      const targetBoard = activeBoard ?? boards.find((b) => b.layout !== "roadmap");
+      const targetBoard =
+        (activeBoard && activeBoard.layout !== "roadmap" ? activeBoard : null) ??
+        boards.find((b) => b.layout !== "roadmap");
       if (!targetBoard) return;
       setBusy(true);
       try {
         const defaults: Record<string, { title: string; w: number; h: number }> = {
           note: { title: t("ui.nova-nota"), w: 240, h: 180 },
+          task: { title: t("ui.nova-task"), w: 330, h: 236 },
           list: { title: t("ui.nova-lista"), w: 340, h: 360 },
           kanban: { title: t("ui.novo-quadro-kanban"), w: 560, h: 380 },
         };
@@ -700,35 +745,59 @@ function BoardCanvasInner({ onOpenRail }: { onOpenRail?: () => void }) {
               py + def.h + margin <= n.y ||
               n.y + n.h + margin <= py,
           );
-        let placed = false;
-        let fx = x;
-        let fy = y;
-        if (fits(fx, fy)) {
-          placed = true;
-        } else {
-          for (let ring = 1; ring <= 8 && !placed; ring++) {
-            const offsets = [
-              [ring * 32, 0],
-              [-ring * 32, 0],
-              [0, ring * 32],
-              [0, -ring * 32],
-            ];
-            for (const [dx, dy] of offsets) {
-              if (fits(x + dx, y + dy)) {
-                fx = x + dx;
-                fy = y + dy;
-                placed = true;
-                break;
+        const bounds = activePhase
+          ? { minX: 16, minY: 32, maxX: 1120 - def.w - 16, maxY: 650 - def.h - 16 }
+          : {
+              minX: 16,
+              minY: 112,
+              maxX: targetBoard.w - def.w - 16,
+              maxY: targetBoard.h - def.h - 16,
+            };
+        const clampX = (value: number) =>
+          Math.min(Math.max(bounds.minX, value), Math.max(bounds.minX, bounds.maxX));
+        const clampY = (value: number) =>
+          Math.min(Math.max(bounds.minY, value), Math.max(bounds.minY, bounds.maxY));
+        let fx = Math.round(clampX(x));
+        let fy = Math.round(clampY(y));
+        if (!fits(fx, fy)) {
+          const step = 16;
+          let best: [number, number] | null = null;
+          let bestDistance = Number.POSITIVE_INFINITY;
+          for (let px = bounds.minX; px <= bounds.maxX; px += step) {
+            for (let py = bounds.minY; py <= bounds.maxY; py += step) {
+              if (!fits(px, py)) continue;
+              const distance = (px - x) ** 2 + (py - y) ** 2;
+              if (distance < bestDistance) {
+                bestDistance = distance;
+                best = [px, py];
               }
             }
           }
-        }
-        if (!placed) {
-          fx = Math.min(
-            Math.max(24, siblings.length * 24 + 24),
-            Math.max(24, targetBoard.w - def.w - 16),
-          );
-          fy = 150 + (siblings.length % 5) * 40;
+          if (best) {
+            fx = best[0];
+            fy = best[1];
+          } else {
+            let leastOverlap: [number, number] | null = null;
+            let leastArea = Number.POSITIVE_INFINITY;
+            for (let px = bounds.minX; px <= bounds.maxX; px += step) {
+              for (let py = bounds.minY; py <= bounds.maxY; py += step) {
+                let area = 0;
+                for (const n of siblings) {
+                  const ox = Math.min(px + def.w, n.x + n.w) - Math.max(px, n.x);
+                  const oy = Math.min(py + def.h, n.y + n.h) - Math.max(py, n.y);
+                  if (ox > 0 && oy > 0) area += ox * oy;
+                }
+                if (area < leastArea) {
+                  leastArea = area;
+                  leastOverlap = [px, py];
+                }
+              }
+            }
+            if (leastOverlap) {
+              fx = leastOverlap[0];
+              fy = leastOverlap[1];
+            }
+          }
         }
         const nodeId = await createNode({
           kind,
@@ -740,10 +809,28 @@ function BoardCanvasInner({ onOpenRail }: { onOpenRail?: () => void }) {
           w: def.w,
           h: def.h,
         });
-        if (kind === "note") showToast(t("toast.noteCreated"));
-        if (kind === "list") showToast(t("toast.listCreated"));
-        if (kind === "kanban") showToast(t("toast.kanbanCreated"));
-        setPendingFocusNode(nodeId);
+        if (kind === "task") {
+          await useWorkspace.getState().updateNode(
+            nodeId,
+            {
+              state: "plan",
+              needs: false,
+              impediment: null,
+              goal: t("ui.descreva-o-resultado-esperado-em-uma-fra"),
+              criteria: [{ text: t("ui.definir-o-primeiro-criterio-de-aceite"), checked: false }],
+              tags: [],
+            },
+            false,
+          );
+          showToast(t("toast.taskCreated"));
+          setPendingFocusNode(null);
+          setRoomTaskId(nodeId);
+        } else {
+          if (kind === "note") showToast(t("toast.noteCreated"));
+          if (kind === "list") showToast(t("toast.listCreated"));
+          if (kind === "kanban") showToast(t("toast.kanbanCreated"));
+          setPendingFocusNode(nodeId);
+        }
       } catch (err) {
         showToast(err instanceof Error ? err.message : t("error.generic"));
       } finally {
@@ -760,6 +847,7 @@ function BoardCanvasInner({ onOpenRail }: { onOpenRail?: () => void }) {
       showToast,
       screenToFlowPosition,
       setPendingFocusNode,
+      setRoomTaskId,
     ],
   );
 
@@ -789,11 +877,16 @@ function BoardCanvasInner({ onOpenRail }: { onOpenRail?: () => void }) {
       ) {
         return;
       }
+      if (document.querySelector('[role="dialog"]')) return;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       if (e.key === "v" || e.key === "V") {
         setTool("select");
       } else if (e.key === "h" || e.key === "H") {
         setTool("hand");
+      } else if (e.key === "n" || e.key === "N") {
+        void createAtCenter("note");
+      } else if (e.key === "t" || e.key === "T") {
+        void createAtCenter("task");
       } else if (e.key === "+" || e.key === "=") {
         void zoomIn({ duration: 0 });
       } else if (e.key === "-") {
@@ -806,7 +899,40 @@ function BoardCanvasInner({ onOpenRail }: { onOpenRail?: () => void }) {
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [setTool, zoomIn, zoomOut, zoomTo, clearSelection]);
+  }, [setTool, zoomIn, zoomOut, zoomTo, clearSelection, createAtCenter]);
+
+  useEffect(() => {
+    function canPanWithSpace(target: EventTarget | null): boolean {
+      const el = target as HTMLElement | null;
+      if (!el?.closest) return true;
+      if (el.closest('[role="dialog"]')) return false;
+      return !el.closest(
+        'input, textarea, select, button, a, [contenteditable="true"], [role="textbox"], [role="menuitem"], [role="option"]',
+      );
+    }
+    function onKeyDown(e: KeyboardEvent) {
+      if ((e.code !== "Space" && e.key !== " ") || e.repeat) return;
+      if (!canPanWithSpace(e.target)) return;
+      e.preventDefault();
+      setSpaceHeld(true);
+    }
+    function onKeyUp(e: KeyboardEvent) {
+      if (e.code === "Space" || e.key === " ") {
+        setSpaceHeld(false);
+      }
+    }
+    function onBlur() {
+      setSpaceHeld(false);
+    }
+    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("keyup", onKeyUp);
+    window.addEventListener("blur", onBlur);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("keyup", onKeyUp);
+      window.removeEventListener("blur", onBlur);
+    };
+  }, []);
 
   const applyCanvasFit = useCallback(() => {
     const el = canvasAreaRef.current;
@@ -959,7 +1085,7 @@ function BoardCanvasInner({ onOpenRail }: { onOpenRail?: () => void }) {
 
       <div
         ref={canvasAreaRef}
-        className={`${styles.canvasArea} ${tool === "hand" ? styles.hand : ""}`}
+        className={`${styles.canvasArea} ${activeTool === "hand" ? styles.hand : ""}`}
         data-view={view}
       >
         <ReactFlow
@@ -973,8 +1099,8 @@ function BoardCanvasInner({ onOpenRail }: { onOpenRail?: () => void }) {
           onPaneClick={() => clearSelection()}
           nodesConnectable={false}
           elementsSelectable={false}
-          nodesDraggable={tool === "select"}
-          panOnDrag={tool === "hand" ? true : [1, 2]}
+          nodesDraggable={activeTool === "select"}
+          panOnDrag={activeTool === "hand" ? true : [1, 2]}
           selectionOnDrag={false}
           zoomOnDoubleClick={false}
           minZoom={0.15}
@@ -1005,15 +1131,27 @@ function BoardCanvasInner({ onOpenRail }: { onOpenRail?: () => void }) {
               </span>
               <h2>{t("onboarding.emptyBoardTitle")}</h2>
               <p>{t("onboarding.emptyBoardBody")}</p>
-              <button
-                type="button"
-                className="btn primary"
-                onClick={() => {
-                  void firstNote(activeBoard.id).then(() => showToast(t("toast.firstNoteCreated")));
-                }}
-              >
-                {t("onboarding.firstNote")}
-              </button>
+              <div className="formActions" style={{ justifyContent: "center", marginTop: 12 }}>
+                <button
+                  type="button"
+                  className="btn primary"
+                  onClick={() => {
+                    void firstNote(activeBoard.id).then(() =>
+                      showToast(t("toast.firstNoteCreated")),
+                    );
+                  }}
+                >
+                  {t("onboarding.firstNote")}
+                </button>
+                <button
+                  type="button"
+                  className="btn secondary"
+                  onClick={() => void createAtCenter("task")}
+                >
+                  <Icon name="checkSquare" size={14} />
+                  {t("canvas.newTask")}
+                </button>
+              </div>
             </div>
           </div>
         ) : null}
@@ -1021,7 +1159,9 @@ function BoardCanvasInner({ onOpenRail }: { onOpenRail?: () => void }) {
         {selected.length > 0 && !focusId && !roomTaskId ? (
           <div className={styles.selectionBar} role="toolbar" aria-label={t("ui.selecao")}>
             <span className={styles.selectionCount}>
-              {t("selection.count", { count: selected.length })}
+              {selected.length === 1
+                ? t("selection.countOne", { count: selected.length })
+                : t("selection.count", { count: selected.length })}
             </span>
             <button
               type="button"
@@ -1043,6 +1183,7 @@ function BoardCanvasInner({ onOpenRail }: { onOpenRail?: () => void }) {
               type="button"
               className="btn secondary sm"
               disabled={selectedNodes.length < 2}
+              title={selectedNodes.length < 2 ? t("ui.selecione-pelo-menos-2-nodes") : undefined}
               onClick={() => setRelationOpen(true)}
             >
               <Icon name="link" size={13} />
@@ -1096,15 +1237,18 @@ function BoardCanvasInner({ onOpenRail }: { onOpenRail?: () => void }) {
               className={styles.toolBtn}
               aria-label={t("canvas.select")}
               aria-pressed={tool === "select"}
+              onMouseDown={(e) => e.preventDefault()}
               onClick={() => setTool("select")}
             >
               <Icon name="cursor" size={17} />
             </button>
             <button
               type="button"
-              className={styles.toolBtn}
+              className={`${styles.toolBtn} ${spaceHeld ? styles.toolBtnTemp : ""}`}
               aria-label={t("canvas.hand")}
-              aria-pressed={tool === "hand"}
+              aria-pressed={activeTool === "hand"}
+              title={t("canvas.handHint")}
+              onMouseDown={(e) => e.preventDefault()}
               onClick={() => setTool("hand")}
             >
               <Icon name="hand" size={17} />
@@ -1115,6 +1259,7 @@ function BoardCanvasInner({ onOpenRail }: { onOpenRail?: () => void }) {
                   type="button"
                   className={`${styles.toolBtn} ${styles.newMenuTrigger}`}
                   aria-label={t("canvas.newNode")}
+                  onMouseDown={(e) => e.preventDefault()}
                 >
                   <Icon name="plus" size={17} />
                 </button>
@@ -1132,6 +1277,14 @@ function BoardCanvasInner({ onOpenRail }: { onOpenRail?: () => void }) {
                     <Icon name="note" size={15} />
                     {t("canvas.newNote")}
                   </DropdownMenu.Item>
+                  <DropdownMenu.Item
+                    className={`${styles.newMenuItem} ${styles.newMenuAccent}`}
+                    onSelect={() => void createAtCenter("task")}
+                  >
+                    <Icon name="checkSquare" size={15} />
+                    {t("canvas.newTask")}
+                  </DropdownMenu.Item>
+                  <DropdownMenu.Separator className={styles.newMenuSeparator} />
                   <DropdownMenu.Item
                     className={styles.newMenuItem}
                     onSelect={() => void createAtCenter("list")}
@@ -1156,6 +1309,7 @@ function BoardCanvasInner({ onOpenRail }: { onOpenRail?: () => void }) {
               type="button"
               className={styles.toolBtn}
               aria-label={t("canvas.zoomOut")}
+              onMouseDown={(e) => e.preventDefault()}
               onClick={() => void zoomOut({ duration: 0 })}
             >
               <Icon name="minus" size={15} />
@@ -1167,6 +1321,7 @@ function BoardCanvasInner({ onOpenRail }: { onOpenRail?: () => void }) {
               type="button"
               className={styles.toolBtn}
               aria-label={t("canvas.zoomIn")}
+              onMouseDown={(e) => e.preventDefault()}
               onClick={() => void zoomIn({ duration: 0 })}
             >
               <Icon name="plus" size={15} />
@@ -1175,6 +1330,7 @@ function BoardCanvasInner({ onOpenRail }: { onOpenRail?: () => void }) {
               type="button"
               className={styles.toolBtn}
               aria-label={t("canvas.fit")}
+              onMouseDown={(e) => e.preventDefault()}
               onClick={() => applyCanvasFit()}
             >
               <Icon name="fit" size={16} />

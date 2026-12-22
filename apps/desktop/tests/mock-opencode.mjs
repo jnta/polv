@@ -140,10 +140,19 @@ function respondCurrentPrompt(session, text) {
   const latest = session.prompts[session.prompts.length - 1];
   if (!latest) return;
   latest.responded = true;
+  let reply = text ?? `Resposta mock: ${shortPrompt(latest.text)}`;
+  if (latest.text.includes("Responda somente com um objeto JSON válido")) {
+    const match = latest.text.match(/Destinos permitidos[^:]*:\s*([^.\n]+)\./);
+    const allowed = match
+      ? match[1].split(",").map((item) => item.trim()).filter(Boolean)
+      : ["end"];
+    const next = allowed.includes("end") ? "end" : (allowed[0] ?? "end");
+    reply = JSON.stringify({ next, reason: "decisão do mock" });
+  }
   session.assistantMessages.push({
     id: latest.responseId,
     type: "assistant",
-    text: text ?? `Resposta mock: ${shortPrompt(latest.text)}`,
+    text: reply,
     createdAt: Date.now(),
   });
 }
