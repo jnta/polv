@@ -5,6 +5,8 @@ use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
 
 pub mod commands;
+pub mod factory;
+pub mod factory_runtime;
 mod session;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -99,6 +101,7 @@ pub fn dispatch(db_path: &Path, command: &str, args: Value) -> Result<Value, Api
         }
         "workspace_load_example" => {
             session::cleanup_remote_sessions(db_path);
+            factory_runtime::cleanup_all_sessions(db_path);
             let snap = update_snapshot(db_path, |s| {
                 *s = polv_core::example_snapshot();
                 Ok(())
@@ -162,6 +165,7 @@ pub fn dispatch(db_path: &Path, command: &str, args: Value) -> Result<Value, Api
         }
         "workspace_reset" => {
             session::cleanup_remote_sessions(db_path);
+            factory_runtime::cleanup_all_sessions(db_path);
             let snap = polv_store::reset_snapshot(db_path)?;
             Ok(serde_json::to_value(snap).map_err(|e| ApiError::new("json", e.to_string()))?)
         }
@@ -261,6 +265,14 @@ pub fn dispatch(db_path: &Path, command: &str, args: Value) -> Result<Value, Api
                             ]),
                         );
                         node.tags = vec!["kanban".into()];
+                    }
+                    "factory" => {
+                        if let Some(factory_id) = args.get("factoryId").and_then(|v| v.as_str()) {
+                            if !factory_id.is_empty() {
+                                node.set("factoryId", serde_json::json!(factory_id));
+                            }
+                        }
+                        node.tags = vec!["fábrica".into()];
                     }
                     _ => {}
                 }
@@ -368,6 +380,19 @@ pub fn dispatch(db_path: &Path, command: &str, args: Value) -> Result<Value, Api
             })?;
             Ok(json!({ "snapshot": snap, "nodeId": node_id }))
         }
+        "factory_list" => factory::list(db_path),
+        "factory_register" => factory::register(db_path, &args),
+        "factory_create" => factory::create(db_path, &args),
+        "factory_detail" => factory::detail(db_path, &args),
+        "factory_unregister" => factory::unregister(db_path, &args),
+        "factory_run_start" => factory_runtime::run_start(db_path, &args),
+        "factory_runs_list" => factory_runtime::runs_list(db_path, &args),
+        "factory_run_get" => factory_runtime::run_get(db_path, &args),
+        "factory_run_cancel" => factory_runtime::run_cancel(db_path, &args),
+        "factory_run_retry" => factory_runtime::run_retry(db_path, &args),
+        "factory_gate_answer" => factory_runtime::gate_answer(db_path, &args),
+        "factory_reconcile" => factory_runtime::reconcile(db_path, &args),
+        "factory_metrics" => factory_runtime::metrics(db_path, &args),
         _ => Err(ApiError::new(
             "unknown_command",
             format!("Comando desconhecido: {command}"),
@@ -410,6 +435,19 @@ pub fn run() {
             commands::session_cancel,
             commands::session_permission_reply,
             commands::session_form_reply,
+            commands::factory_list,
+            commands::factory_register,
+            commands::factory_create,
+            commands::factory_detail,
+            commands::factory_unregister,
+            commands::factory_run_start,
+            commands::factory_runs_list,
+            commands::factory_run_get,
+            commands::factory_run_cancel,
+            commands::factory_run_retry,
+            commands::factory_gate_answer,
+            commands::factory_reconcile,
+            commands::factory_metrics,
         ])
         .run(tauri::generate_context!())
         .expect("erro ao iniciar Polv");

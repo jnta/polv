@@ -26,3 +26,5 @@ serde_json.workspace = true
 polv-core = { path = "../../../crates/polv-core" }
 polv-store = { path = "../../../crates/polv-store" }
 polv-agents = { path = "../../../crates/polv-agents" }
+polv-factory = { path = "../../../crates/polv-factory" }
+chrono.workspace = true

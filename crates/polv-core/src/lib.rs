@@ -4,8 +4,9 @@ use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 pub const WORKSPACE_DEFAULT_NAME: &str = "Workspace local";
-pub const NODE_TYPES: [&str; 9] = [
+pub const NODE_TYPES: [&str; 10] = [
     "note", "document", "context", "session", "task", "approval", "artifact", "kanban", "list",
+    "factory",
 ];
 pub const REL_TYPES: [&str; 6] = [
     "reference",

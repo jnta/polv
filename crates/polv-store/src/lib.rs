@@ -7,7 +7,10 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-pub const SCHEMA_VERSION: i64 = 1;
+pub mod factory;
+pub use factory::*;
+
+pub const SCHEMA_VERSION: i64 = 2;
 
 #[derive(Debug, thiserror::Error)]
 pub enum StoreError {
@@ -435,6 +438,113 @@ fn migrate(conn: &Connection) -> StoreResult<()> {
              COMMIT;",
         )?;
     }
+    let version: i64 = conn.query_row("PRAGMA user_version", [], |r| r.get(0))?;
+    if version < 2 {
+        conn.execute_batch(
+            "BEGIN;
+             CREATE TABLE IF NOT EXISTS factories (
+               id TEXT PRIMARY KEY,
+               name TEXT NOT NULL,
+               path TEXT NOT NULL UNIQUE,
+               created_at INTEGER NOT NULL,
+               updated_at INTEGER NOT NULL
+             );
+             CREATE TABLE IF NOT EXISTS factory_runs (
+               id TEXT PRIMARY KEY,
+               factory_id TEXT NOT NULL,
+               line_id TEXT NOT NULL,
+               line_path TEXT NOT NULL,
+               trigger TEXT NOT NULL,
+               prompt TEXT NOT NULL,
+               status TEXT NOT NULL,
+               error TEXT,
+               state_json TEXT NOT NULL,
+               created_at INTEGER NOT NULL,
+               started_at INTEGER,
+               finished_at INTEGER,
+               updated_at INTEGER NOT NULL
+             );
+             CREATE INDEX IF NOT EXISTS idx_factory_runs_factory ON factory_runs(factory_id, created_at DESC);
+             CREATE INDEX IF NOT EXISTS idx_factory_runs_status ON factory_runs(status);
+             CREATE TABLE IF NOT EXISTS factory_stage_runs (
+               id TEXT PRIMARY KEY,
+               run_id TEXT NOT NULL,
+               stage TEXT NOT NULL,
+               worker TEXT NOT NULL,
+               ordinal INTEGER NOT NULL,
+               status TEXT NOT NULL,
+               output TEXT,
+               error TEXT,
+               created_at INTEGER NOT NULL,
+               started_at INTEGER,
+               finished_at INTEGER
+             );
+             CREATE INDEX IF NOT EXISTS idx_factory_stage_runs_run ON factory_stage_runs(run_id, ordinal);
+             CREATE TABLE IF NOT EXISTS factory_attempts (
+               id TEXT PRIMARY KEY,
+               stage_run_id TEXT NOT NULL,
+               run_id TEXT NOT NULL,
+               attempt INTEGER NOT NULL,
+               status TEXT NOT NULL,
+               session_id TEXT NOT NULL DEFAULT '',
+               message_id TEXT NOT NULL DEFAULT '',
+               prompt TEXT NOT NULL,
+               output TEXT,
+               error TEXT,
+               input_tokens INTEGER,
+               output_tokens INTEGER,
+               cost_usd REAL,
+               created_at INTEGER NOT NULL,
+               started_at INTEGER,
+               finished_at INTEGER
+             );
+             CREATE INDEX IF NOT EXISTS idx_factory_attempts_run ON factory_attempts(run_id, created_at);
+             CREATE INDEX IF NOT EXISTS idx_factory_attempts_stage ON factory_attempts(stage_run_id, attempt);
+             CREATE TABLE IF NOT EXISTS factory_gates (
+               id TEXT PRIMARY KEY,
+               run_id TEXT NOT NULL,
+               stage_run_id TEXT NOT NULL,
+               stage TEXT NOT NULL,
+               gate TEXT NOT NULL,
+               prompt TEXT NOT NULL,
+               outputs TEXT NOT NULL,
+               status TEXT NOT NULL,
+               answer TEXT,
+               created_at INTEGER NOT NULL,
+               answered_at INTEGER
+             );
+             CREATE INDEX IF NOT EXISTS idx_factory_gates_run ON factory_gates(run_id);
+             CREATE INDEX IF NOT EXISTS idx_factory_gates_status ON factory_gates(status);
+             CREATE TABLE IF NOT EXISTS factory_events (
+               id INTEGER PRIMARY KEY AUTOINCREMENT,
+               run_id TEXT NOT NULL,
+               factory_id TEXT NOT NULL,
+               line_id TEXT NOT NULL,
+               kind TEXT NOT NULL,
+               payload_json TEXT NOT NULL,
+               created_at INTEGER NOT NULL
+             );
+             CREATE INDEX IF NOT EXISTS idx_factory_events_run ON factory_events(run_id, id);
+             CREATE TABLE IF NOT EXISTS factory_sessions (
+               run_id TEXT NOT NULL,
+               worker_key TEXT NOT NULL,
+               remote_session_id TEXT NOT NULL,
+               sandbox_dir TEXT NOT NULL,
+               created_at INTEGER NOT NULL,
+               PRIMARY KEY(run_id, worker_key)
+             );
+             CREATE TABLE IF NOT EXISTS factory_schedules (
+               factory_id TEXT NOT NULL,
+               line_id TEXT NOT NULL,
+               automation TEXT NOT NULL,
+               schedule_name TEXT NOT NULL,
+               last_fired_ms INTEGER NOT NULL,
+               PRIMARY KEY(factory_id, line_id, automation, schedule_name)
+             );
+             PRAGMA user_version=2;
+             COMMIT;",
+        )?;
+    }
     Ok(())
 }
 
@@ -565,6 +675,14 @@ pub fn reset_snapshot(path: &Path) -> StoreResult<WorkspaceSnapshot> {
     tx.execute("DELETE FROM cli_bindings", [])?;
     tx.execute("DELETE FROM cli_sections", [])?;
     tx.execute("DELETE FROM cli_evidence", [])?;
+    tx.execute("DELETE FROM factory_sessions", [])?;
+    tx.execute("DELETE FROM factory_events", [])?;
+    tx.execute("DELETE FROM factory_gates", [])?;
+    tx.execute("DELETE FROM factory_attempts", [])?;
+    tx.execute("DELETE FROM factory_stage_runs", [])?;
+    tx.execute("DELETE FROM factory_runs", [])?;
+    tx.execute("DELETE FROM factory_schedules", [])?;
+    tx.execute("DELETE FROM factories", [])?;
     tx.commit()?;
     let snapshot = WorkspaceSnapshot::default();
     save_on_conn(&mut conn, &snapshot)?;
@@ -989,5 +1107,81 @@ mod tests {
         let loaded = load_snapshot(&path).unwrap();
         assert_eq!(loaded.boards.len(), 3);
         assert_eq!(loaded.nodes.len(), 24);
+    }
+    #[test]
+    fn factory_registration_and_run_rows_roundtrip() {
+        let dir = tempdir().unwrap();
+        let path = dir.path().join("polv.sqlite");
+        let conn = open(&path).unwrap();
+        let now = current_time_ms();
+        let reg = FactoryRegistration {
+            id: "factory-1".into(),
+            name: "Minha Fábrica".into(),
+            path: "/tmp/factory".into(),
+            created_at: now,
+            updated_at: now,
+        };
+        save_factory(&conn, &reg).unwrap();
+        assert_eq!(list_factories(&conn).unwrap().len(), 1);
+        assert_eq!(
+            find_factory_by_path(&conn, "/tmp/factory")
+                .unwrap()
+                .unwrap()
+                .id,
+            "factory-1"
+        );
+        let run = FactoryRunRow {
+            id: "run-1".into(),
+            factory_id: "factory-1".into(),
+            line_id: "default".into(),
+            line_path: "lines/default".into(),
+            trigger: "manual".into(),
+            prompt: "Faça algo".into(),
+            status: "queued".into(),
+            error: None,
+            state_json: "{}".into(),
+            created_at: now,
+            started_at: None,
+            finished_at: None,
+            updated_at: now,
+        };
+        save_factory_run(&conn, &run).unwrap();
+        assert_eq!(list_step_runs(&conn, Some("factory-1")).unwrap().len(), 1);
+        let stage = FactoryStageRunRow {
+            id: "stage-1".into(),
+            run_id: "run-1".into(),
+            stage: "build".into(),
+            worker: "foreman".into(),
+            ordinal: 0,
+            status: "running".into(),
+            output: None,
+            error: None,
+            created_at: now,
+            started_at: Some(now),
+            finished_at: None,
+        };
+        save_factory_stage_run(&conn, &stage).unwrap();
+        assert_eq!(list_factory_stage_runs(&conn, "run-1").unwrap().len(), 1);
+        let gate = FactoryGateRow {
+            id: "gate-1".into(),
+            run_id: "run-1".into(),
+            stage_run_id: "stage-1".into(),
+            stage: "build".into(),
+            gate: "review".into(),
+            prompt: "Aprovar?".into(),
+            outputs: "Sim ou não".into(),
+            status: "pending".into(),
+            answer: None,
+            created_at: now,
+            answered_at: None,
+        };
+        save_factory_gate(&conn, &gate).unwrap();
+        assert_eq!(
+            list_pending_gates(&conn, Some("factory-1")).unwrap().len(),
+            1
+        );
+        delete_factory(&conn, "factory-1").unwrap();
+        assert!(list_factories(&conn).unwrap().is_empty());
+        assert!(list_factory_runs(&conn, None, 10).unwrap().is_empty());
     }
 }
