@@ -279,19 +279,18 @@ export function KanbanContainer({
                         }
                       }}
                     >
-                      <strong>{ref?.title ?? refId}</strong>
-                      <span className="kCardMetaRow">
-                        <span className="polvKanbanCardCheck" aria-hidden="true">
-                          <Icon name="checkSquare" size={12} />
-                        </span>
-                        <small className="kCardType">
-                          {ref ? NODE_LABEL[ref.type] : t("ui.node")}
-                        </small>
+                      <span className="kCardType">
+                        <Icon
+                          name={ref?.type === "task" ? "flag" : NODE_ICON[ref?.type ?? "note"]}
+                          size={12}
+                        />
+                        {ref ? NODE_LABEL[ref.type] : t("ui.node")}
                       </span>
+                      <strong>{ref?.title ?? refId}</strong>
                       {impediment ? (
-                        <small className="kCardWarn">
-                          <Icon name="alert" size={10} /> {t("task.blocked")}
-                        </small>
+                        <span className="kCardFlag">
+                          <Icon name="alert" size={11} /> {t("task.blocked")}
+                        </span>
                       ) : null}
                     </button>
                     <button
@@ -503,18 +502,14 @@ export function ListContainer({
         {items.map((item, index) => {
           const linked = item.nodeId ? lookup[item.nodeId] : null;
           return (
-            <li className="polvListRow" key={item.id}>
-              {/* biome-ignore lint/a11y/useSemanticElements: custom checkbox preserves design-system styling */}
-              <button
-                type="button"
-                role="checkbox"
-                aria-checked={item.checked}
+            <li className={`polvListRow ${item.checked ? "isDone" : ""}`} key={item.id}>
+              <input
+                type="checkbox"
+                checked={item.checked}
                 aria-label={t("ui.marcar-item-v0", { v0: item.text || linked?.title || "item" })}
-                className={t("ui.polvcheckbox-nodrag-v0", { v0: item.checked ? "checked" : "" })}
-                onClick={() => void toggleItem(index)}
-              >
-                {item.checked ? <Icon name="check" size={10} /> : null}
-              </button>
+                className="polvListCheck nodrag"
+                onChange={() => void toggleItem(index)}
+              />
               {linked ? (
                 <span className="polvListIcon" aria-hidden="true">
                   <Icon name={NODE_ICON[linked.type]} size={13} />

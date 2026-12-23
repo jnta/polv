@@ -48,9 +48,9 @@ test("S9 wizard lists real runtime models, blocks unavailable runtime and retrie
   await expect(page.getByRole("button", { name: "Nova sessão", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Nova sessão", exact: true }).click();
   let wizard = page.getByRole("dialog", { name: "Nova sessão" });
-  await wizard.getByRole("button", { name: "Continuar" }).click();
-  await wizard.getByRole("button", { name: "Continuar" }).click();
-  await expect(wizard.getByText(/Passo 3 de 3 · Agente e nome/)).toBeVisible();
+  await expect(wizard.getByRole("heading", { name: "Destino" })).toBeVisible();
+  await expect(wizard.getByRole("heading", { name: "Contexto" })).toBeVisible();
+  await expect(wizard.getByRole("heading", { name: "Agente e modelo" })).toBeVisible();
   const group = wizard.getByRole("radiogroup", { name: "Agente e modelo" });
   await expect(group).toBeVisible();
   await expect(group.getByRole("radio", { name: /OpenCode · Mock Model A/ })).toBeChecked();
@@ -77,8 +77,6 @@ test("S9 wizard lists real runtime models, blocks unavailable runtime and retrie
   await configureMock(request, { unavailable: true });
   await page.getByRole("button", { name: "Nova sessão", exact: true }).click();
   wizard = page.getByRole("dialog", { name: "Nova sessão" });
-  await wizard.getByRole("button", { name: "Continuar" }).click();
-  await wizard.getByRole("button", { name: "Continuar" }).click();
   await expect(wizard.getByRole("radio", { name: /OpenCode · não encontrado/ })).toBeDisabled();
   await expect(wizard.getByText(/OpenCode parado|não encontrado/).first()).toBeVisible();
   await wizard.getByLabel("Nome da sessão").fill("Sessão bloqueada");
@@ -181,6 +179,8 @@ test("S9 context change creates new remote session and removes previous best-eff
 
   await page.getByRole("button", { name: "Abrir detalhes: Sessão · Ideação de checkout" }).click();
   const sessionDialog = page.getByRole("dialog", { name: "Sessão · Ideação de checkout" });
+  await expect(sessionDialog.getByText(/Snapshot ativo/)).toHaveCount(0);
+  await sessionDialog.getByRole("button", { name: /Contexto · 2 fontes/ }).click();
   await expect(sessionDialog.getByText(/1 fonte mudou desde o último envio/)).toBeVisible();
   await sessionDialog.getByRole("button", { name: "Enviar atualização ao agente" }).click();
   await expect(

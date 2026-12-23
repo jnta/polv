@@ -107,7 +107,7 @@ test("S6 kanban drag between columns changes only references", async ({ page, re
   await page.getByRole("button", { name: "Abrir board Organização", exact: true }).click();
   await page.getByRole("button", { name: "Expandir quadro Kanban: Fluxo de entregas" }).click();
   const dialog = page.getByRole("dialog");
-  const card = dialog.getByRole("button", { name: "Observabilidade de filas Task", exact: true });
+  const card = dialog.getByRole("button", { name: "Task Observabilidade de filas", exact: true });
   const targetCol = dialog.getByRole("region", { name: "Coluna Em andamento" });
   await card.dragTo(targetCol);
   await expect(
@@ -269,7 +269,20 @@ test("S6 extreme content scrolls internally and never overflows at 320px", async
   await page.locator('.polvNode[data-node-id="doc-prd"]').click();
   const docRegion = dialog.getByRole("region", { name: "Conteúdo do documento" });
   await expect(docRegion).toHaveAttribute("tabindex", "0");
-  const docScrolls = await docRegion.evaluate((el) => el.scrollHeight > el.clientHeight);
+  const docScrolls = await docRegion.evaluate((el) => {
+    let parent = el.parentElement;
+    while (parent) {
+      const style = getComputedStyle(parent);
+      if (
+        (style.overflowY === "auto" || style.overflowY === "scroll") &&
+        parent.scrollHeight > parent.clientHeight + 1
+      ) {
+        return true;
+      }
+      parent = parent.parentElement;
+    }
+    return false;
+  });
   expect(docScrolls).toBe(true);
   await expect(dialog.getByText("Seção 12")).toBeVisible();
   await noOverflow();

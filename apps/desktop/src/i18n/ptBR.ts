@@ -1006,6 +1006,7 @@ export const ptBR = {
   "ui.remover-criterio-v0": "Remover critério: {v0}",
   "ui.remover-v0-da-lista": "Remover {v0} da lista",
   "ui.remover-v0-do-contexto": "Remover {v0} do contexto",
+  "ui.remover-do-contexto": "Remover do contexto",
   "ui.remover-v0-do-contexto-desta-conversa": "Remover {v0} do contexto desta conversa",
   "ui.remover-v0-do-quadro": "Remover {v0} do quadro",
   "ui.renomear-coluna": "Renomear coluna",
@@ -1164,6 +1165,12 @@ export const ptBR = {
   "canvas.filterTag": "Filtrar por tag",
   "canvas.filterType": "Filtrar por tipo de node",
   "canvas.filterPhase": "Filtrar por fase",
+  "context.help":
+    "Referências, não cópias. Selecione este Context no canvas para levá-lo inteiro a uma sessão; cada envio fixa as versões.",
+  "context.foot": "Estimativa informativa · o tamanho é aproximado.",
+  "session.contextToggle": "Contexto · {count} {sources}",
+  "session.contextTokens": "≈ {tokens} tk",
+  "focus.untitled": "Sem título",
 } as const;
 
 export type MessageKey = keyof typeof ptBR;

@@ -12,14 +12,14 @@ import { KanbanContainer, ListContainer } from "../containers/Containers";
 import styles from "./FocusDialog.module.css";
 
 const NODE_WIDTH: Record<string, string> = {
-  note: "min(30rem, 93vw)",
-  document: "min(40rem, 94vw)",
-  context: "min(30rem, 93vw)",
-  session: "min(54rem, 95vw)",
-  approval: "min(28rem, 93vw)",
-  artifact: "min(44rem, 94vw)",
-  kanban: "min(56rem, 96vw)",
-  list: "min(50rem, 95vw)",
+  note: "min(38rem, 94vw)",
+  document: "min(46rem, 94vw)",
+  context: "min(36rem, 94vw)",
+  session: "min(60rem, 95vw)",
+  approval: "min(35rem, 94vw)",
+  artifact: "min(56rem, 94vw)",
+  kanban: "min(66rem, 96vw)",
+  list: "min(66rem, 96vw)",
   factory: "min(36rem, 94vw)",
 };
 
@@ -217,20 +217,19 @@ function NoteScreen({ node }: { node: PolvNode }) {
         onChange={(e) => setText(e.target.value)}
         onBlur={() => void commitText()}
       />
-      <TagsEditor
-        tags={node.tags ?? []}
-        onChange={async (next) => {
-          await updateNode(node.id, { tags: next }, true);
-          showToast(t("ui.nota-atualizado-versao-v0", { v0: node.version + 1 }));
-        }}
-      />
       <div className={styles.noteMetaRow}>
+        <TagsEditor
+          tags={node.tags ?? []}
+          onChange={async (next) => {
+            await updateNode(node.id, { tags: next }, true);
+            showToast(t("ui.nota-atualizado-versao-v0", { v0: node.version + 1 }));
+          }}
+        />
         <small className={styles.screenStat}>
           ≈ {node.tokens} {t("ui.tokens-versao")} {node.version} ·{" "}
           {node.source || t("canvas.newNote")}
         </small>
       </div>
-      <p className={styles.screenNote}>{t("ui.as-edicoes-sao-salvas-ao-sair-do-campo-s")}</p>
     </div>
   );
 }
@@ -262,7 +261,9 @@ function DocumentScreen({ node }: { node: PolvNode }) {
           {node.body || node.excerpt || ""}
         </ReactMarkdown>
       </section>
-      <TagRow tags={node.tags ?? []} />
+      <div className={styles.docScreenTags}>
+        <TagRow tags={node.tags ?? []} />
+      </div>
     </div>
   );
 }
@@ -299,52 +300,53 @@ function ContextScreen({ node }: { node: PolvNode }) {
   }
 
   return (
-    <div className={styles.nodeScreen}>
-      <div className={styles.screenHead}>
-        <h2 id="focusTitle" className={styles.screenTitle}>
+    <div className={styles.contextScreen}>
+      <div className={styles.ctxHero}>
+        <h2 id="focusTitle" className={styles.contextTitle}>
           {node.title}
         </h2>
-        <span className={styles.screenStat}>
-          {items.length} {items.length === 1 ? t("ui.fonte") : t("ui.fontes")} · ≈ {tokens}{" "}
-          {t("ui.tokens")}
-        </span>
+        <div className={styles.ctxMetrics}>
+          <span className={styles.ctxMetric}>
+            <strong>{items.length}</strong> {items.length === 1 ? t("ui.fonte") : t("ui.fontes")}
+          </span>
+          <span className={styles.ctxMetric}>
+            ≈ <strong>{tokens}</strong> {t("ui.tokens")}
+          </span>
+        </div>
       </div>
-      <p className={styles.screenNote}>{t("ui.este-context-guarda-referencias-nao-copi")}</p>
-      <div className={styles.refList}>
+      <p className={styles.ctxHelp}>{t("context.help")}</p>
+      <ul className={styles.ctxSourceStack} aria-label={t("ui.fontes")}>
         {items.length === 0 ? (
-          <div className={styles.refRow}>
-            <span className={styles.refRowMeta}>{t("ui.nenhuma-fonte-neste-contexto")}</span>
-          </div>
+          <li className={styles.emptyList}>{t("ui.nenhuma-fonte-neste-contexto")}</li>
         ) : (
           items.map((item, index) => (
-            <div className={styles.refRow} key={item.id}>
-              <Icon name={NODE_ICON[item.type]} size={14} />
-              <button
-                type="button"
-                className={styles.refRowTitle}
-                style={{ border: 0, background: "transparent", textAlign: "left", padding: 0 }}
-                onClick={() => openTarget(item.id)}
-              >
-                {item.title}
-              </button>
-              <span className={styles.refRowMeta}>
-                {NODE_LABEL[item.type].toLowerCase()} · ≈ {item.tokens || 0} {t("ui.tokens")}
+            <li className={styles.ctxSourceItem} key={item.id}>
+              <span className={styles.ctxSourceIcon} aria-hidden="true">
+                <Icon name={NODE_ICON[item.type]} size={16} />
               </span>
+              <div className={styles.ctxSourceTxt}>
+                <strong>{item.title}</strong>
+                <small>
+                  {NODE_LABEL[item.type]} · {item.tokens || 0} {t("ui.tokens")} · v{item.version}
+                </small>
+              </div>
               <button
                 type="button"
-                className="iconBtn"
+                className={styles.ctxRemove}
                 aria-label={t("ui.remover-v0-do-contexto", { v0: item.title })}
+                title={t("ui.remover-do-contexto")}
                 onClick={() => void removeRef(item.id, index)}
               >
                 <Icon name="close" size={14} />
               </button>
-            </div>
+            </li>
           ))
         )}
-      </div>
+      </ul>
       <TagRow tags={node.tags ?? []} />
-      <p className={styles.screenNote} style={{ display: "flex", alignItems: "center", gap: 6 }}>
-        <Icon name="context" size={14} /> {t("ui.estimativa-informativa-o-tamanho-e-aprox")}
+      <p className={styles.ctxFoot}>
+        <Icon name="context" size={13} />
+        <span>{t("context.foot")}</span>
       </p>
     </div>
   );
@@ -361,6 +363,11 @@ function SessionScreen({ node }: { node: PolvNode }) {
   const sessionCancel = useWorkspace((s) => s.sessionCancel);
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
+  const [ctxOpen, setCtxOpen] = useState(false);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: reset the context panel when another session is focused
+  useEffect(() => {
+    setCtxOpen(false);
+  }, [node.id]);
   const messages = node.messages ?? [];
   const pendingAsks = node.pendingAsks ?? [];
   const chatLogLabel = t("ui.historico-da-conversa");
@@ -459,19 +466,37 @@ function SessionScreen({ node }: { node: PolvNode }) {
           : t("ui.ao-vivo");
 
   return (
-    <div className={styles.sessionFocus}>
+    <div className={`${styles.sessionFocus} ${ctxOpen ? styles.hasContext : ""}`}>
       <div className={styles.chatCol}>
         <div className={styles.sessionTop}>
-          <div className={styles.sessionTitleRow}>
-            <h2 id="focusTitle" className={styles.sessionTitle}>
-              {node.title}
-            </h2>
-            <span className="polvBadge session">
-              <span className="liveDot" aria-hidden="true" />
-              {statusLabel}
-            </span>
+          <div className={styles.sessionTopRow}>
+            <div className={styles.sessionTitleRow}>
+              <h2 id="focusTitle" className={styles.sessionTitle}>
+                {node.title}
+              </h2>
+              <span className="polvBadge session">
+                <span className="liveDot" aria-hidden="true" />
+                {statusLabel}
+              </span>
+            </div>
+            <button
+              type="button"
+              className={`${styles.sessionCtxToggle} ${ctxOpen ? styles.isOpen : ""}`}
+              aria-expanded={ctxOpen}
+              aria-controls="sessionContextPanel"
+              onClick={() => setCtxOpen((open) => !open)}
+            >
+              <Icon name="context" size={13} />
+              <span>
+                {t("session.contextToggle", {
+                  count: items.length,
+                  sources: items.length === 1 ? t("ui.fonte") : t("ui.fontes"),
+                })}
+              </span>
+              <small>{t("session.contextTokens", { tokens })}</small>
+              <Icon name={ctxOpen ? "chevronDown" : "chevronUp"} size={13} />
+            </button>
           </div>
-          <TagRow tags={node.tags ?? []} />
         </div>
         {/* biome-ignore lint/a11y/noNoninteractiveTabindex: conversation log must be keyboard scrollable */}
         <div className={styles.chatLog} role="log" aria-label={chatLogLabel} tabIndex={0}>
@@ -577,67 +602,82 @@ function SessionScreen({ node }: { node: PolvNode }) {
           </form>
         </div>
       </div>
-      <aside className={styles.contextSide} aria-label={t("ui.contexto-da-sessao")}>
-        <div className={styles.contextSideHead}>
-          <h3>
-            <Icon name="context" size={14} /> {t("ui.contexto-da-sessao")}
-          </h3>
-          <span className={styles.screenStat}>
-            {items.length} {items.length === 1 ? t("ui.fonte") : t("ui.fontes")} · ≈ {tokens}{" "}
-            {t("ui.tokens")}
-          </span>
-        </div>
-        <p className={styles.sideHelp}>{t("ui.o-agente-le-apenas-o-que-esta-aqui-o-sna")}</p>
-        <div className={styles.refList}>
-          {items.map((item) => (
-            <div className={styles.refRow} key={item.id}>
-              <Icon name={NODE_ICON[item.type]} size={14} />
-              <span className={styles.refRowTitle}>{item.title}</span>
-              <span className={styles.refRowMeta}>
-                {NODE_LABEL[item.type].toLowerCase()} · ≈ {item.tokens || 0} {t("ui.tokens")}
-              </span>
-              <button
-                type="button"
-                className="iconBtn"
-                aria-label={t("ui.remover-v0-do-contexto", { v0: item.title })}
-                onClick={() => void removeContext(item.id)}
-              >
-                <Icon name="close" size={14} />
+      {ctxOpen ? (
+        <aside
+          className={styles.contextSide}
+          id="sessionContextPanel"
+          aria-label={t("ui.contexto-da-sessao")}
+        >
+          <div className={styles.contextSideHead}>
+            <h3>
+              <Icon name="context" size={14} /> {t("ui.contexto-da-sessao")}
+            </h3>
+            <span className={styles.screenStat}>
+              <strong>
+                {items.length} {items.length === 1 ? t("ui.fonte") : t("ui.fontes")}
+              </strong>{" "}
+              · ≈ {tokens} {t("ui.tokens")}
+            </span>
+          </div>
+          <p className={styles.sideHelp}>{t("ui.o-agente-le-apenas-o-que-esta-aqui-o-sna")}</p>
+          <div className={styles.refList}>
+            {items.length === 0 ? (
+              <div className={styles.emptyList}>{t("ui.nenhuma-fonte-neste-contexto")}</div>
+            ) : (
+              items.map((item) => (
+                <div className={styles.ctxTrayItem} key={item.id}>
+                  <span className={styles.ctxDot} aria-hidden="true" />
+                  <div className={styles.ctxTxt}>
+                    <strong>{item.title}</strong>
+                    <small>
+                      {NODE_LABEL[item.type].toLowerCase()} · ≈ {item.tokens || 0} {t("ui.tokens")}
+                    </small>
+                  </div>
+                  <button
+                    type="button"
+                    className={styles.ctxRemoveBtn}
+                    aria-label={t("ui.remover-v0-do-contexto", { v0: item.title })}
+                    title={t("ui.remover-do-contexto")}
+                    onClick={() => void removeContext(item.id)}
+                  >
+                    <Icon name="close" size={14} />
+                  </button>
+                </div>
+              ))
+            )}
+          </div>
+          <div className={styles.snapshotBox}>
+            <strong>
+              <Icon name="shield" size={13} />
+              {node.snapshot
+                ? t("ui.snapshot-ativo-v0-tokens", { v0: tokens })
+                : t("ui.snapshot-ainda-nao-enviado")}
+            </strong>
+            <span>
+              {node.snapshot
+                ? t("ui.versoes-fixadas-no-ultimo-envio-v0-v1", {
+                    v0: Object.keys(node.snapshot).length,
+                    v1: Object.keys(node.snapshot).length === 1 ? "item" : "itens",
+                  })
+                : t("ui.o-proximo-envio-fixa-as-versoes-atuais-d")}
+            </span>
+          </div>
+          {dirty.length ? (
+            <div className={styles.dirtyBox}>
+              <strong>
+                {dirty.length === 1
+                  ? t("ui.1-fonte-mudou")
+                  : t("ui.v0-fontes-mudaram", { v0: dirty.length })}{" "}
+                {t("ui.desde-o-ultimo-envio")}
+              </strong>
+              <span>{dirty.map((d) => d.title).join(", ")}</span>
+              <button type="button" className="btn sm" onClick={() => void sendUpdate()}>
+                <Icon name="refresh" size={13} /> {t("ui.enviar-atualizacao-ao-agente")}
               </button>
             </div>
-          ))}
-        </div>
-        <div className={styles.snapshotBox}>
-          <strong>
-            <Icon name="shield" size={13} />
-            {node.snapshot
-              ? t("ui.snapshot-ativo-v0-tokens", { v0: tokens })
-              : t("ui.snapshot-ainda-nao-enviado")}
-          </strong>
-          <span>
-            {node.snapshot
-              ? t("ui.versoes-fixadas-no-ultimo-envio-v0-v1", {
-                  v0: Object.keys(node.snapshot).length,
-                  v1: Object.keys(node.snapshot).length === 1 ? "item" : "itens",
-                })
-              : t("ui.o-proximo-envio-fixa-as-versoes-atuais-d")}
-          </span>
-        </div>
-        {dirty.length ? (
-          <div className={styles.dirtyBox}>
-            <strong>
-              {dirty.length === 1
-                ? t("ui.1-fonte-mudou")
-                : t("ui.v0-fontes-mudaram", { v0: dirty.length })}{" "}
-              {t("ui.desde-o-ultimo-envio")}
-            </strong>
-            <span>{dirty.map((d) => d.title).join(", ")}</span>
-            <button type="button" className="btn sm" onClick={() => void sendUpdate()}>
-              <Icon name="refresh" size={13} /> {t("ui.enviar-atualizacao-ao-agente")}
-            </button>
-          </div>
-        ) : null}
-      </aside>
+          ) : null}
+        </aside>
+      ) : null}
     </div>
   );
 }
@@ -683,7 +723,6 @@ function ApprovalScreen({ node }: { node: PolvNode }) {
           ≈ {node.tokens} {t("ui.tokens")}
         </span>
       </div>
-      <TagRow tags={node.tags ?? []} />
       {state === "pending" ? (
         <div className={styles.approvalActions}>
           <button type="button" className="btn secondary" onClick={() => void decide("rejected")}>
@@ -759,7 +798,11 @@ function ArtifactScreen({ node }: { node: PolvNode }) {
           </div>
         </dl>
         {linked ? (
-          <button type="button" className="btn primary" onClick={() => openTarget(linked.id)}>
+          <button
+            type="button"
+            className={`btn primary ${styles.artifactLinkBtn}`}
+            onClick={() => openTarget(linked.id)}
+          >
             <Icon name="shield" size={15} /> {t("ui.abrir-aprovacao-vinculada")}
           </button>
         ) : null}
@@ -844,20 +887,6 @@ function ContainerScreen({ node, kind }: { node: PolvNode; kind: "kanban" | "lis
             </span>
           )}
         </div>
-        <div className={styles.containerTags}>
-          <TagsEditor
-            tags={node.tags ?? []}
-            onChange={async (next) => {
-              await updateNode(node.id, { tags: next }, true);
-              showToast(
-                t("ui.v0-atualizado-versao-v1", {
-                  v0: kind === "kanban" ? "Quadro" : "Lista",
-                  v1: node.version + 1,
-                }),
-              );
-            }}
-          />
-        </div>
       </div>
       {kind === "kanban" ? (
         <KanbanContainer node={node} lookup={lookup} onOpenNode={openTarget} />
@@ -878,6 +907,7 @@ export function FocusDialog() {
   const setRoomReturnTaskId = useWorkspace((s) => s.setRoomReturnTaskId);
   const openConfirm = useWorkspace((s) => s.openConfirm);
   const showToast = useWorkspace((s) => s.showToast);
+  const contentRef = useRef<HTMLDivElement>(null);
   const node = focusId ? snapshot?.nodes.find((n) => n.id === focusId) : null;
 
   function restoreFocus(id: string) {
@@ -948,10 +978,17 @@ export function FocusDialog() {
       <Dialog.Portal>
         <Dialog.Overlay className="dialogOverlay" />
         <Dialog.Content
+          ref={contentRef}
           className={`${styles.dialog} ${node.type === "note" ? styles.dialog_note : ""}`}
           style={{ width }}
+          data-focus-type={node.type}
+          tabIndex={-1}
           aria-labelledby="focusTitle"
           aria-describedby={undefined}
+          onOpenAutoFocus={(event) => {
+            event.preventDefault();
+            contentRef.current?.focus({ preventScroll: true });
+          }}
           onInteractOutside={(event) => event.preventDefault()}
         >
           <div className={styles.header}>
@@ -969,19 +1006,24 @@ export function FocusDialog() {
               ) : null}
               <button
                 type="button"
-                className="btn ghost sm"
+                className={`iconBtn ${styles.focusDeleteBtn}`}
                 aria-label={t("focus.delete", {
+                  v0: DELETE_TYPE_LABEL[node.type] ?? node.type,
+                  v1: node.title,
+                })}
+                title={t("focus.delete", {
                   v0: DELETE_TYPE_LABEL[node.type] ?? node.type,
                   v1: node.title,
                 })}
                 onClick={requestDelete}
               >
-                <Icon name="trash" size={13} /> {t("common.delete")}
+                <Icon name="trash" size={15} />
               </button>
               <button
                 type="button"
-                className="iconBtn"
+                className={`iconBtn ${styles.closeBtn}`}
                 aria-label={t("common.close")}
+                title={t("common.close")}
                 onClick={closeDialog}
               >
                 <Icon name="close" size={16} />
