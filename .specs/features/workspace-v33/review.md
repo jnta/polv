@@ -1,4 +1,5 @@
 verified_sha: 40815abf42c2dee35040c240631879d5713ffb21
+fix_pass_sha: 475723e65b5e021858795d7bb81b700ea453d0d0
 
 # Review — Workspace v33 e Arquivos OFS reais (plan `.specs/features/workspace-v33/plan.md`)
 
