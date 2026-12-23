@@ -198,7 +198,7 @@ test("S7 memory new session wizard opens on step 2 prefilled, creates session an
     dialog.getByRole("button", { name: "Remover Pesquisa de checkout do contexto" }),
   ).toHaveCount(0);
   await expect(dialog.getByLabel("Nome da sessão")).toBeHidden();
-  await dialog.locator("summary").click();
+  await dialog.getByRole("button", { name: /Agente e nome/ }).click();
   const title = dialog.getByLabel("Nome da sessão");
   await expect(title).toHaveValue("Sessão · Redesenho do checkout");
   await title.fill("");

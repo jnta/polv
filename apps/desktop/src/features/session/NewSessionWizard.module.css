@@ -614,16 +614,16 @@
   display: flex;
   align-items: center;
   gap: 8px;
+  width: 100%;
   min-height: 42px;
   padding: 10px 14px;
+  margin: 0;
+  border: 0;
+  background: transparent;
   cursor: pointer;
-  list-style: none;
+  text-align: left;
   font: 600 12.5px / 1.3 var(--lq-font-sans);
   color: var(--lq-text);
-}
-
-.advancedSummary::-webkit-details-marker {
-  display: none;
 }
 
 .advancedSummary:focus-visible {
@@ -652,11 +652,11 @@
   flex: none;
 }
 
-.advanced[open] .advancedIcon {
+.advanced[data-open="true"] .advancedIcon {
   transform: rotate(45deg);
 }
 
-.advanced[open] .advancedSummary {
+.advanced[data-open="true"] .advancedSummary {
   border-bottom: 1px solid var(--lq-border);
 }
 

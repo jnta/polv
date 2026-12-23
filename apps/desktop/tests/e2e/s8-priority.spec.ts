@@ -146,7 +146,7 @@ test("S8 nova sessão em tela única com avançado recolhido, validação e mobi
   const dialog = page.getByRole("dialog", { name: "Nova sessão" });
   await expect(dialog).toBeVisible();
   await expect(
-    dialog.getByText("Escolha destino e contexto. Modelo e nome ficam como padrão até você mudar."),
+    dialog.getByText("Escolha destino e contexto. Agente e nome ficam como padrão até você mudar."),
   ).toBeVisible();
   await expect(dialog.getByRole("heading", { name: "Destino", level: 3 })).toBeVisible();
   await expect(dialog.getByRole("combobox", { name: "Board ou fase de destino" })).toBeVisible();
@@ -157,21 +157,25 @@ test("S8 nova sessão em tela única com avançado recolhido, validação e mobi
   await expect(dialog.getByText("Adicionar contexto")).toBeVisible();
   await expect(dialog.getByRole("combobox", { name: "Adicionar node ao contexto" })).toBeVisible();
 
-  const summary = dialog.locator("summary");
-  await expect(summary).toContainText("Modelo e nome");
-  await expect(summary).toContainText(/OpenCode · Mock Model/);
-  await expect(dialog.getByRole("heading", { name: "Agente e modelo" })).toBeHidden();
+  const summary = dialog.getByRole("button", { name: /Agente e nome/ });
+  await expect(summary).toContainText("Agente e nome");
+  await expect(summary).toContainText("OpenCode");
+  await expect(summary).not.toContainText("Mock Model");
+  await expect(dialog.getByRole("heading", { name: "Agente" })).toBeHidden();
   await expect(dialog.getByLabel("Nome da sessão")).toBeHidden();
   await expect(dialog.getByRole("button", { name: "Cancelar" })).toBeVisible();
   await expect(dialog.getByRole("button", { name: "Criar sessão" })).toBeVisible();
-  await expect(dialog.locator("details")).not.toHaveAttribute("open", "");
+  await expect(summary).toHaveAttribute("aria-expanded", "false");
 
   await summary.click();
-  await expect(dialog.locator("details")).toHaveAttribute("open", "");
-  await expect(dialog.getByRole("heading", { name: "Agente e modelo" })).toBeVisible();
-  await expect(
-    dialog.getByRole("radiogroup", { name: "Agente e modelo" }).getByRole("radio"),
-  ).toHaveCount(4);
+  await expect(summary).toHaveAttribute("aria-expanded", "true");
+  await expect(dialog.getByRole("heading", { name: "Agente" })).toBeVisible();
+  const providers = dialog.getByRole("radiogroup", { name: "Agente" });
+  await expect(providers.getByRole("radio")).toHaveCount(3);
+  await expect(providers.getByRole("radio", { name: /OpenCode/ })).toBeChecked();
+  await expect(providers.getByRole("radio", { name: /Claude Code/ })).toBeDisabled();
+  await expect(providers.getByRole("radio", { name: /Codex/ })).toBeDisabled();
+  await expect(dialog.getByText(/Mock Model/)).toHaveCount(0);
   await expect(dialog.getByRole("heading", { name: "Nome", level: 3 })).toBeVisible();
   const title = dialog.getByLabel("Nome da sessão");
   await expect(title).toHaveAttribute("required", "");
@@ -186,7 +190,9 @@ test("S8 nova sessão em tela única com avançado recolhido, validação e mobi
   await page.getByRole("button", { name: "Nova sessão", exact: true }).last().click();
   const mobile = page.getByRole("dialog", { name: "Nova sessão" });
   await expect(mobile).toBeVisible();
-  await expect(mobile.locator("summary")).toContainText("Modelo e nome");
+  await expect(mobile.getByRole("button", { name: /Agente e nome/ })).toContainText(
+    "Agente e nome",
+  );
   await expect(mobile.getByRole("button", { name: "Criar sessão" })).toBeVisible();
   await expect(mobile.getByRole("button", { name: "Cancelar" })).toBeVisible();
   await noOverflow(page);

@@ -459,7 +459,6 @@ export const ptBR = {
   "ui.adicionar-conversa": "Adicionar conversa",
   "ui.adicionar-criterio-de-aceite": "Adicionar critério de aceite…",
   "ui.adicionar-item-a-lista": "Adicionar item à lista",
-  "ui.agente-e-modelo": "Agente e modelo",
   "ui.aguardando-sua-resposta": "Aguardando sua resposta",
   "ui.ainda-sem-conexao-verifique-a-rede-e-ten":
     "Ainda sem conexão. Verifique a rede e tente novamente.",
@@ -1130,15 +1129,16 @@ export const ptBR = {
   "ui.criando": "Criando…",
   "ui.nova-task": "Nova task",
   "session.dialogDesc":
-    "Escolha destino e contexto. Modelo e nome ficam como padrão até você mudar.",
+    "Escolha destino e contexto. Agente e nome ficam como padrão até você mudar.",
   "session.destinationHint":
     "A sessão nasce no centro da tela. Se já houver algo ali, procura o espaço livre mais próximo.",
   "session.contextEmpty": "Sem contexto por enquanto. Você pode adicionar nodes agora ou depois.",
   "session.contextHint":
     "O agente lê apenas o que está aqui. As versões atuais são fixadas em um snapshot.",
-  "session.advancedSummary": "Modelo e nome",
+  "session.advancedSummary": "Agente e nome",
+  "session.agentSection": "Agente",
   "session.runtimeUnavailableSummary": "Runtime local indisponível",
-  "session.runtimeChecking": "Consultando o OpenCode local…",
+  "session.runtimeChecking": "Consultando runtimes locais…",
   "session.runtimeFound": "OpenCode {v} disponível neste dispositivo.",
   "session.nameError": "Dê um nome à sessão.",
   "session.nameSection": "Nome",

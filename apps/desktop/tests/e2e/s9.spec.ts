@@ -40,7 +40,7 @@ test.beforeEach(async ({ request }) => {
   await seedExample(request);
 });
 
-test("S9 wizard lists real runtime models, blocks unavailable runtime and retries focusing create", async ({
+test("S9 wizard lists runtime providers only, blocks unavailable runtime and retries focusing create", async ({
   page,
   request,
 }) => {
@@ -52,20 +52,26 @@ test("S9 wizard lists real runtime models, blocks unavailable runtime and retrie
   let wizard = page.getByRole("dialog", { name: "Nova sessão" });
   await expect(wizard.getByRole("heading", { name: "Destino" })).toBeVisible();
   await expect(wizard.getByRole("heading", { name: "Contexto" })).toBeVisible();
-  await expect(wizard.locator("summary")).toContainText("Modelo e nome");
-  await expect(wizard.getByRole("heading", { name: "Agente e modelo" })).toBeHidden();
-  await wizard.locator("summary").click();
-  await expect(wizard.getByRole("heading", { name: "Agente e modelo" })).toBeVisible();
-  const group = wizard.getByRole("radiogroup", { name: "Agente e modelo" });
+  await expect(wizard.getByRole("button", { name: /Agente e nome/ })).toContainText(
+    "Agente e nome",
+  );
+  await expect(wizard.getByRole("button", { name: /Agente e nome/ })).toContainText("OpenCode");
+  await expect(wizard.getByRole("button", { name: /Agente e nome/ })).not.toContainText(
+    "Mock Model",
+  );
+  await expect(wizard.getByRole("heading", { name: "Agente" })).toBeHidden();
+  await wizard.getByRole("button", { name: /Agente e nome/ }).click();
+  await expect(wizard.getByRole("heading", { name: "Agente" })).toBeVisible();
+  const group = wizard.getByRole("radiogroup", { name: "Agente" });
   await expect(group).toBeVisible();
-  await expect(group.getByRole("radio", { name: /OpenCode · Mock Model A/ })).toBeChecked();
-  await expect(group.getByRole("radio", { name: /OpenCode · Mock Model B/ })).toBeEnabled();
-  await expect(group.getByRole("radio", { name: /Claude Code · Modelo padrão/ })).toBeDisabled();
-  await expect(group.getByRole("radio", { name: /Codex · Modelo padrão/ })).toBeDisabled();
+  await expect(group.getByRole("radio")).toHaveCount(3);
+  await expect(group.getByRole("radio", { name: /OpenCode/ })).toBeChecked();
+  await expect(group.getByRole("radio", { name: /Claude Code/ })).toBeDisabled();
+  await expect(group.getByRole("radio", { name: /Codex/ })).toBeDisabled();
   await expect(group.getByText("não encontrado").first()).toBeVisible();
   await expect(wizard.getByRole("status").filter({ hasText: "OpenCode 2.6.4" })).toBeVisible();
+  await expect(wizard.getByText(/Mock Model/)).toHaveCount(0);
 
-  await group.getByRole("radio", { name: /OpenCode · Mock Model B/ }).check();
   await wizard.getByLabel("Nome da sessão").fill("Sessão wizard S9");
   await wizard.getByRole("button", { name: "Criar sessão" }).click();
   await expect(page.getByText("Nova sessão criada.")).toBeVisible();
@@ -78,23 +84,23 @@ test("S9 wizard lists real runtime models, blocks unavailable runtime and retrie
   const data = await loadData(request);
   const created = data.nodes.find((n: { title: string }) => n.title === "Sessão wizard S9");
   expect(created.type).toBe("session");
-  expect(created.modelProvider).toBe("mock");
-  expect(created.model).toBe("mock-model-b");
+  expect(created.modelProvider).toBeUndefined();
+  expect(created.model).toBeUndefined();
   expect(created.board).toBe("checkout");
   await page.keyboard.press("Escape");
 
   await configureMock(request, { unavailable: true });
   await page.getByRole("button", { name: "Nova sessão", exact: true }).first().click();
   wizard = page.getByRole("dialog", { name: "Nova sessão" });
-  await wizard.locator("summary").click();
-  await expect(wizard.getByRole("radio", { name: /OpenCode · não encontrado/ })).toBeDisabled();
+  await wizard.getByRole("button", { name: /Agente e nome/ }).click();
+  await expect(wizard.getByRole("radio", { name: /OpenCode/ })).toBeDisabled();
   await expect(wizard.getByText(/OpenCode parado|não encontrado/).first()).toBeVisible();
   await wizard.getByLabel("Nome da sessão").fill("Sessão bloqueada");
   await wizard.getByRole("button", { name: "Criar sessão" }).click();
   await expect(wizard.getByRole("alert")).toContainText("não foi encontrado neste dispositivo");
   await configureMock(request, { unavailable: false });
   await wizard.getByRole("button", { name: "Tentar de novo" }).click();
-  await expect(group.getByRole("radio", { name: /OpenCode · Mock Model A/ })).toBeVisible();
+  await expect(group.getByRole("radio", { name: /OpenCode/ })).toBeVisible();
   await expect(wizard.getByRole("button", { name: "Criar sessão" })).toBeFocused();
 });
 
