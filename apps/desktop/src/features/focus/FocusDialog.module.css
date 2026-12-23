@@ -1119,7 +1119,7 @@
     min-height: 0;
   }
   .chatLog {
-    max-height: 46dvh;
+    max-height: none;
   }
   .contextSide {
     border-top: 1px solid var(--lq-border);
@@ -1255,6 +1255,8 @@
 
 .dialog[data-focus-type="session"] {
   background: var(--lq-surface);
+  height: min(42rem, calc(92dvh - 3.25rem));
+  max-height: 92dvh;
 }
 
 .header {
@@ -1608,7 +1610,8 @@
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  height: min(42rem, calc(92dvh - 3.25rem));
+  flex: 1;
+  min-height: 0;
   max-height: none;
 }
 

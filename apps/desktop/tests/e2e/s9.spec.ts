@@ -71,6 +71,10 @@ test("S9 wizard lists real runtime models, blocks unavailable runtime and retrie
   await expect(page.getByText("Nova sessão criada.")).toBeVisible();
   const sessionDialog = page.getByRole("dialog", { name: "Sessão wizard S9" });
   await expect(sessionDialog).toBeVisible();
+  const dialogBox = await sessionDialog.boundingBox();
+  expect(dialogBox?.height ?? 0).toBeGreaterThan(400);
+  const logBox = await sessionDialog.getByRole("log").boundingBox();
+  expect(logBox?.height ?? 0).toBeGreaterThan(200);
   const data = await loadData(request);
   const created = data.nodes.find((n: { title: string }) => n.title === "Sessão wizard S9");
   expect(created.type).toBe("session");
