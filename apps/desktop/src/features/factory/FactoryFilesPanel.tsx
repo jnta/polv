@@ -452,286 +452,289 @@ export function FactoryFilesPanel({
       ? t("factory.fileStatusDirty")
       : t("factory.fileStatusClean");
 
-  return (
-    <main className={styles.filesPage} aria-label={t("factory.title")}>
-      <Dialog.Root open={treeOpen} onOpenChange={setTreeOpen} modal={false}>
-        <header className={styles.filesBar}>
-          <button
-            type="button"
-            className={styles.filesBack}
-            aria-label={t("factory.focusBackAria")}
-            onClick={onBack}
-          >
-            <Icon name="arrowLeft" size={16} />
-            <span className={styles.filesBackText}>{t("factory.focusBackText")}</span>
-          </button>
-          <span className={styles.filesBackSlash} aria-hidden="true">
-            /
-          </span>
-          <Dialog.Trigger asChild>
+  function selectEntry(path: string) {
+    onSelectPath(path);
+    setTreeOpen(false);
+  }
+
+  const treeContent = (
+    <>
+      {entriesLoading ? <p className={styles.filesMuted}>{t("factory.loading")}</p> : null}
+      {entriesError ? (
+        <p className={styles.filesInlineError} role="alert">
+          <Icon name="alert" size={13} />
+          {entriesError}
+        </p>
+      ) : null}
+      {!entriesLoading && !entriesError && !visibleEntries.length ? (
+        <p className={styles.filesMuted}>{t("factory.fileEmptyBody")}</p>
+      ) : null}
+      {Array.from(grouped.entries()).map(([group, list]) => {
+        const flat = group === "manifest" || group === "exports" || group === "line";
+        const content = list.map((entry) => {
+          const entryDraft = drafts[factoryFileDraftKey(factoryId, entry.path)];
+          const entryDirty = Boolean(entryDraft && entryDraft.content !== entryDraft.baseContent);
+          const active = entry.path === selectedPath;
+          return (
             <button
+              key={entry.path}
               type="button"
-              className={styles.filesPicker}
-              disabled={entriesLoading || !entries.length}
-              aria-label={displayName || t("factory.fileTreeTitle")}
+              className={`${styles.filesTreeItem} ${active ? styles.filesTreeItemActive : ""}`}
+              aria-current={active ? "true" : undefined}
+              title={entry.displayPath}
+              data-dirty={entryDirty ? "true" : "false"}
+              onClick={() => selectEntry(entry.path)}
             >
-              <Icon name="file" size={14} />
-              <span className={styles.filesPickerText}>{displayName || "—"}</span>
-              <Icon name="chevronDown" size={13} />
+              {group !== "line" && !flat ? (
+                <Icon name={groupIcon(group)} size={13} />
+              ) : (
+                <Icon name="file" size={13} />
+              )}
+              <span className={styles.filesTreeItemLabel}>{entry.label}</span>
+              {entryDirty ? (
+                <span
+                  className={styles.filesTreeDirty}
+                  title={t("factory.fileDirtyDot", { name: entry.label })}
+                  aria-hidden="true"
+                />
+              ) : null}
             </button>
-          </Dialog.Trigger>
-          <span className={styles.filesContext}>
-            {detail.registration.name}
-            {activeLine ? ` · ${activeLine.name}` : ""}
-          </span>
-          <span className={styles.filesBarSpacer} />
-          <span
-            className={`${styles.filesStatus} ${dirty ? styles.filesStatusDirty : ""}`}
-            role="status"
-            aria-live="polite"
-          >
-            <span className={styles.filesStatusDot} aria-hidden="true" />
-            <span className={styles.filesStatusText}>{statusText}</span>
-          </span>
-          <button
-            type="button"
-            className={styles.filesDiscardBtn}
-            aria-label={t("factory.fileDiscardAria")}
-            disabled={!dirty || saving}
-            onClick={() => void handleDiscard()}
-          >
-            <Icon name="close" size={13} />
-            <span className={styles.filesDiscardText}>{t("factory.fileDiscard")}</span>
-          </button>
-          <button
-            type="button"
-            className="btn primary sm"
-            aria-label={t("factory.fileSaveAria")}
-            disabled={!dirty || saving}
-            onClick={() => void handleSave()}
-          >
-            <Icon name="check" size={13} />
-            {t("factory.fileSave")}
-          </button>
-          <DropdownMenu.Root>
-            <DropdownMenu.Trigger asChild>
+          );
+        });
+        if (!flat) {
+          return (
+            <div key={group} className={styles.filesTreeGroup}>
+              <div className={styles.filesTreeGroupLabel}>{groupLabel(group)}</div>
+              {content}
+            </div>
+          );
+        }
+        return (
+          <div key={group} className={styles.filesTreeFlat}>
+            {content}
+          </div>
+        );
+      })}
+    </>
+  );
+
+  return (
+    <section className={styles.filesPanel} aria-label={t("factory.filesPanelAria")}>
+      <aside className={styles.filesSidebar} aria-label={t("factory.fileTreeTitle")}>
+        <div className={styles.filesTreeHead}>
+          <strong>{t("factory.fileTreeTitle")}</strong>
+        </div>
+        <div className={styles.filesTreeBody}>{treeContent}</div>
+        <div className={styles.filesTreeFooter} title={detail.registration.path}>
+          {detail.registration.path}
+        </div>
+      </aside>
+
+      <div className={styles.filesMain}>
+        <Dialog.Root open={treeOpen} onOpenChange={setTreeOpen} modal={false}>
+          <header className={styles.filesBar}>
+            <Dialog.Trigger asChild>
               <button
                 type="button"
-                className={styles.filesMoreBtn}
-                aria-label={t("factory.fileMoreActions")}
+                className={styles.filesPicker}
+                disabled={entriesLoading || !entries.length}
+                aria-label={displayName || t("factory.fileTreeTitle")}
               >
-                <span aria-hidden="true">⋯</span>
+                <Icon name="file" size={14} />
+                <span className={styles.filesPickerText}>{displayName || "—"}</span>
+                <Icon name="chevronDown" size={13} />
               </button>
-            </DropdownMenu.Trigger>
-            <DropdownMenu.Portal>
-              <DropdownMenu.Content
-                className={styles.filesMoreMenu}
-                align="end"
-                sideOffset={6}
-                aria-label={t("factory.fileMoreActions")}
-              >
-                <DropdownMenu.Item
-                  className={styles.filesMenuItem}
-                  onSelect={() => void openFolder()}
-                >
-                  <Icon name="folder" size={14} />
-                  {t("factory.fileOpenFolder")}
-                </DropdownMenu.Item>
-                <DropdownMenu.Item className={styles.filesMenuItem} onSelect={onBack}>
-                  <Icon name="layers" size={14} />
-                  {t("factory.fileViewBlueprint")}
-                </DropdownMenu.Item>
-                <DropdownMenu.Item
-                  className={styles.filesMenuItem}
-                  onSelect={() => setHelpOpen(true)}
-                >
-                  <Icon name="book" size={14} />
-                  {t("factory.fileHowEditsWork")}
-                </DropdownMenu.Item>
-              </DropdownMenu.Content>
-            </DropdownMenu.Portal>
-          </DropdownMenu.Root>
-        </header>
-
-        <Dialog.Content
-          className={styles.filesTreePanel}
-          aria-label={t("factory.fileTreeTitle")}
-          aria-describedby={undefined}
-        >
-          <div className={styles.filesTreeHead}>
-            <Dialog.Title asChild>
-              <strong>{t("factory.fileTreeTitle")}</strong>
-            </Dialog.Title>
-            <Dialog.Close asChild>
-              <button type="button" className="iconBtn" aria-label={t("factory.fileTreeClose")}>
-                <Icon name="close" size={16} />
-              </button>
-            </Dialog.Close>
-          </div>
-          <div className={styles.filesTreeBody}>
-            {entriesLoading ? <p className={styles.filesMuted}>{t("factory.loading")}</p> : null}
-            {entriesError ? (
-              <p className={styles.filesInlineError} role="alert">
-                <Icon name="alert" size={13} />
-                {entriesError}
-              </p>
-            ) : null}
-            {!entriesLoading && !entriesError && !visibleEntries.length ? (
-              <p className={styles.filesMuted}>{t("factory.fileEmptyBody")}</p>
-            ) : null}
-            {Array.from(grouped.entries()).map(([group, list]) => {
-              const flat = group === "manifest" || group === "exports" || group === "line";
-              const content = list.map((entry) => {
-                const entryDraft = drafts[factoryFileDraftKey(factoryId, entry.path)];
-                const entryDirty = Boolean(
-                  entryDraft && entryDraft.content !== entryDraft.baseContent,
-                );
-                const active = entry.path === selectedPath;
-                return (
-                  <button
-                    key={entry.path}
-                    type="button"
-                    className={`${styles.filesTreeItem} ${active ? styles.filesTreeItemActive : ""}`}
-                    aria-current={active ? "true" : undefined}
-                    title={entry.displayPath}
-                    data-dirty={entryDirty ? "true" : "false"}
-                    onClick={() => {
-                      onSelectPath(entry.path);
-                      setTreeOpen(false);
-                    }}
-                  >
-                    {group !== "line" && !flat ? (
-                      <Icon name={groupIcon(group)} size={13} />
-                    ) : (
-                      <Icon name="file" size={13} />
-                    )}
-                    <span className={styles.filesTreeItemLabel}>{entry.label}</span>
-                    {entryDirty ? (
-                      <span
-                        className={styles.filesTreeDirty}
-                        title={t("factory.fileDirtyDot", { name: entry.label })}
-                        aria-hidden="true"
-                      />
-                    ) : null}
-                  </button>
-                );
-              });
-              if (!flat) {
-                return (
-                  <div key={group} className={styles.filesTreeGroup}>
-                    <div className={styles.filesTreeGroupLabel}>{groupLabel(group)}</div>
-                    {content}
-                  </div>
-                );
-              }
-              return (
-                <div key={group} className={styles.filesTreeFlat}>
-                  {content}
-                </div>
-              );
-            })}
-          </div>
-          <div className={styles.filesTreeFooter} title={detail.registration.path}>
-            {detail.registration.path}
-          </div>
-        </Dialog.Content>
-      </Dialog.Root>
-
-      {conflict ? (
-        <div className={styles.filesConflict} role="alert">
-          <div className={styles.filesConflictCopy}>
-            <strong>{t("factory.fileConflictTitle")}</strong>
-            <span>{t("factory.fileConflictBody")}</span>
-          </div>
-          <div className={styles.filesConflictActions}>
+            </Dialog.Trigger>
+            <span className={styles.filesContext} title={displayName || undefined}>
+              {displayName || t("factory.fileTreeTitle")}
+            </span>
+            <span className={styles.filesBarSpacer} />
+            <span
+              className={`${styles.filesStatus} ${dirty ? styles.filesStatusDirty : ""}`}
+              role="status"
+              aria-live="polite"
+            >
+              <span className={styles.filesStatusDot} aria-hidden="true" />
+              <span className={styles.filesStatusText}>{statusText}</span>
+            </span>
             <button
               type="button"
-              className="btn secondary sm"
-              disabled={saving}
-              onClick={requestReloadFromDisk}
+              className={styles.filesDiscardBtn}
+              aria-label={t("factory.fileDiscardAria")}
+              disabled={!dirty || saving}
+              onClick={() => void handleDiscard()}
             >
-              {t("factory.fileReloadDisk")}
+              <Icon name="close" size={13} />
+              <span className={styles.filesDiscardText}>{t("factory.fileDiscard")}</span>
             </button>
             <button
               type="button"
               className="btn primary sm"
-              disabled={saving}
-              onClick={() => void handleOverwrite()}
+              aria-label={t("factory.fileSaveAria")}
+              disabled={!dirty || saving}
+              onClick={() => void handleSave()}
             >
-              {t("factory.fileOverwrite")}
+              <Icon name="check" size={13} />
+              {t("factory.fileSave")}
             </button>
-          </div>
-        </div>
-      ) : null}
+            <DropdownMenu.Root>
+              <DropdownMenu.Trigger asChild>
+                <button
+                  type="button"
+                  className={styles.filesMoreBtn}
+                  aria-label={t("factory.fileMoreActions")}
+                >
+                  <Icon name="dots" size={16} />
+                </button>
+              </DropdownMenu.Trigger>
+              <DropdownMenu.Portal>
+                <DropdownMenu.Content
+                  className={styles.filesMoreMenu}
+                  align="end"
+                  sideOffset={6}
+                  aria-label={t("factory.fileMoreActions")}
+                >
+                  <DropdownMenu.Item
+                    className={styles.filesMenuItem}
+                    onSelect={() => void openFolder()}
+                  >
+                    <Icon name="folder" size={14} />
+                    {t("factory.fileOpenFolder")}
+                  </DropdownMenu.Item>
+                  <DropdownMenu.Item className={styles.filesMenuItem} onSelect={onBack}>
+                    <Icon name="layers" size={14} />
+                    {t("factory.fileViewBlueprint")}
+                  </DropdownMenu.Item>
+                  <DropdownMenu.Item
+                    className={styles.filesMenuItem}
+                    onSelect={() => setHelpOpen(true)}
+                  >
+                    <Icon name="book" size={14} />
+                    {t("factory.fileHowEditsWork")}
+                  </DropdownMenu.Item>
+                </DropdownMenu.Content>
+              </DropdownMenu.Portal>
+            </DropdownMenu.Root>
+          </header>
 
-      {error ? (
-        <p className={styles.filesBannerError} role="alert">
-          <Icon name="alert" size={14} />
-          {error}
-        </p>
-      ) : null}
-      {folderError ? (
-        <p className={styles.filesBannerError} role="alert">
-          <Icon name="alert" size={14} />
-          {folderError}
-        </p>
-      ) : null}
-      {lineDiagnostics.length ? (
-        <div className={styles.filesDiagnostics} role="alert">
-          <strong>
-            <Icon name="alert" size={14} />
-            {t("factory.fileDiagnosticsTitle")}
-          </strong>
-          <ul>
-            {lineDiagnostics.map((issue) => (
-              <li key={`${issue.path}-${issue.code}-${issue.message}`}>
-                <code>{issue.path}</code> — {issue.message}
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
-
-      <div className={styles.filesEditorArea}>
-        {entriesLoading || loadingFile ? (
-          <p className={styles.filesMuted}>
-            {entriesLoading ? t("factory.loading") : t("factory.fileLoading")}
-          </p>
-        ) : !entries.length && !entriesError ? (
-          <div className={styles.filesEmpty}>
-            <h2>{t("factory.fileEmptyTitle")}</h2>
-            <p>{t("factory.fileEmptyBody")}</p>
-          </div>
-        ) : selectedPath && draft ? (
-          <div className={styles.filesEditorWrap}>
-            <div ref={gutterRef} className={styles.filesGutter} aria-hidden="true">
-              {lineNumbers.map((lineNumber) => (
-                <div key={lineNumber} className={styles.filesGutterLine}>
-                  {lineNumber}
-                </div>
-              ))}
+          <Dialog.Content
+            className={styles.filesTreePanel}
+            aria-label={t("factory.fileTreeTitle")}
+            aria-describedby={undefined}
+          >
+            <div className={styles.filesTreeHead}>
+              <Dialog.Title asChild>
+                <strong>{t("factory.fileTreeTitle")}</strong>
+              </Dialog.Title>
+              <Dialog.Close asChild>
+                <button type="button" className="iconBtn" aria-label={t("factory.fileTreeClose")}>
+                  <Icon name="close" size={16} />
+                </button>
+              </Dialog.Close>
             </div>
-            <textarea
-              ref={textareaRef}
-              className={styles.filesTextarea}
-              aria-label={t("factory.fileEditorLabel", { name: displayName })}
-              spellCheck={false}
-              autoCapitalize="off"
-              autoCorrect="off"
-              wrap="off"
-              value={draft.content}
-              onChange={(event) => {
-                if (!selectedPath) return;
-                editDraft(factoryId, selectedPath, event.target.value);
-              }}
-              onScroll={syncGutter}
-            />
+            <div className={styles.filesTreeBody}>{treeContent}</div>
+            <div className={styles.filesTreeFooter} title={detail.registration.path}>
+              {detail.registration.path}
+            </div>
+          </Dialog.Content>
+        </Dialog.Root>
+
+        {conflict ? (
+          <div className={styles.filesConflict} role="alert">
+            <div className={styles.filesConflictCopy}>
+              <strong>{t("factory.fileConflictTitle")}</strong>
+              <span>{t("factory.fileConflictBody")}</span>
+            </div>
+            <div className={styles.filesConflictActions}>
+              <button
+                type="button"
+                className="btn secondary sm"
+                disabled={saving}
+                onClick={requestReloadFromDisk}
+              >
+                {t("factory.fileReloadDisk")}
+              </button>
+              <button
+                type="button"
+                className="btn primary sm"
+                disabled={saving}
+                onClick={() => void handleOverwrite()}
+              >
+                {t("factory.fileOverwrite")}
+              </button>
+            </div>
           </div>
-        ) : (
-          <p className={styles.filesMuted}>
-            {entriesError ? entriesError : t("factory.fileEmptyBody")}
+        ) : null}
+
+        {error ? (
+          <p className={styles.filesBannerError} role="alert">
+            <Icon name="alert" size={14} />
+            {error}
           </p>
-        )}
+        ) : null}
+        {folderError ? (
+          <p className={styles.filesBannerError} role="alert">
+            <Icon name="alert" size={14} />
+            {folderError}
+          </p>
+        ) : null}
+        {lineDiagnostics.length ? (
+          <div className={styles.filesDiagnostics} role="alert">
+            <strong>
+              <Icon name="alert" size={14} />
+              {t("factory.fileDiagnosticsTitle")}
+            </strong>
+            <ul>
+              {lineDiagnostics.map((issue) => (
+                <li key={`${issue.path}-${issue.code}-${issue.message}`}>
+                  <code>{issue.path}</code> — {issue.message}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+
+        <div className={styles.filesEditorArea}>
+          {entriesLoading || loadingFile ? (
+            <p className={styles.filesMuted}>
+              {entriesLoading ? t("factory.loading") : t("factory.fileLoading")}
+            </p>
+          ) : !entries.length && !entriesError ? (
+            <div className={styles.filesEmpty}>
+              <h2>{t("factory.fileEmptyTitle")}</h2>
+              <p>{t("factory.fileEmptyBody")}</p>
+            </div>
+          ) : selectedPath && draft ? (
+            <div className={styles.filesEditorWrap}>
+              <div ref={gutterRef} className={styles.filesGutter} aria-hidden="true">
+                {lineNumbers.map((lineNumber) => (
+                  <div key={lineNumber} className={styles.filesGutterLine}>
+                    {lineNumber}
+                  </div>
+                ))}
+              </div>
+              <textarea
+                ref={textareaRef}
+                className={styles.filesTextarea}
+                aria-label={t("factory.fileEditorLabel", { name: displayName })}
+                spellCheck={false}
+                autoCapitalize="off"
+                autoCorrect="off"
+                wrap="off"
+                value={draft.content}
+                onChange={(event) => {
+                  if (!selectedPath) return;
+                  editDraft(factoryId, selectedPath, event.target.value);
+                }}
+                onScroll={syncGutter}
+              />
+            </div>
+          ) : (
+            <p className={styles.filesMuted}>
+              {entriesError ? entriesError : t("factory.fileEmptyBody")}
+            </p>
+          )}
+        </div>
       </div>
 
       <Dialog.Root open={helpOpen} onOpenChange={setHelpOpen}>
@@ -775,6 +778,6 @@ export function FactoryFilesPanel({
           </Dialog.Content>
         </Dialog.Portal>
       </Dialog.Root>
-    </main>
+    </section>
   );
 }

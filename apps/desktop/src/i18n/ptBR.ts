@@ -240,6 +240,8 @@ export const ptBR = {
   "factory.gateExpected": "Resposta esperada",
   "factory.durationMinSec": "{minutes}m {seconds}s",
   "factory.addInstanceToBoard": "Adicionar instância ao board",
+  "factory.moreActions": "Ações",
+  "factory.filesPanelAria": "Arquivos OFS",
   "factory.blueprintTitle": "Blueprint",
   "factory.configDrift": "config anterior",
   "factory.configHashMissing": "config —",

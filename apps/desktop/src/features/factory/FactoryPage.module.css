@@ -1034,25 +1034,50 @@
 }
 
 .facMetricsBar {
-  display: flex;
-  align-items: flex-end;
-  gap: 10px;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: minmax(180px, 1.5fr) repeat(2, minmax(140px, 1fr)) auto;
+  align-items: end;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--lq-border);
+  border-radius: var(--lq-radius-12);
+  background: var(--lq-surface-subtle);
 }
 
 .facMetricsBar .facField {
-  min-width: 120px;
-  flex: 1 1 140px;
+  display: grid;
+  gap: 6px;
+  min-width: 0;
 }
 
 .facMetricsBar .facField > span {
   font-size: var(--lq-font-caption);
-  font-weight: 500;
+  font-weight: 600;
   color: var(--lq-text-muted);
 }
 
+.facMetricsBar .facField input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--lq-border-control);
+  border-radius: var(--lq-radius-8);
+  background: var(--lq-surface);
+  color: var(--lq-text);
+  font: 400 13px / 1.4 var(--lq-font-sans);
+}
+
+.facMetricsBar .facField input:focus-visible {
+  outline: 2px solid var(--lq-focus);
+  outline-offset: 2px;
+  border-color: var(--lq-focus);
+}
+
 .facMetricsBar :global(.btn) {
-  min-height: 40px;
+  min-height: 44px;
+  padding: 0 16px;
+  gap: 6px;
+  font-size: 13px;
   flex: none;
 }
 
@@ -1062,21 +1087,22 @@
   min-inline-size: 0;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  border-top: 1px solid var(--lq-border);
-  border-bottom: 1px solid var(--lq-border);
+  border: 1px solid var(--lq-border);
+  border-radius: var(--lq-radius-12);
+  background: var(--lq-surface);
+  overflow: hidden;
 }
 
 .facStat {
-  padding: 14px 16px 15px;
+  padding: 16px 18px;
   border-left: 1px solid var(--lq-border);
   display: grid;
-  gap: 2px;
+  gap: 4px;
   min-width: 0;
 }
 
-.facStat:nth-child(4n + 1) {
+.facStat:first-child {
   border-left: 0;
-  padding-left: 2px;
 }
 
 .facStat span {
@@ -1085,7 +1111,7 @@
 }
 
 .facStat strong {
-  font: 600 var(--lq-font-h2) / 1.2 var(--lq-font-sans);
+  font: 600 var(--lq-font-h1) / 1.2 var(--lq-font-sans);
   color: var(--lq-text);
   letter-spacing: -0.01em;
   font-variant-numeric: tabular-nums;
@@ -1097,6 +1123,10 @@
   align-items: flex-start;
   gap: 8px;
   margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--lq-border);
+  border-radius: var(--lq-radius-8);
+  background: var(--lq-surface);
   font-size: var(--lq-font-caption);
   line-height: 1.5;
   color: var(--lq-text-muted);
@@ -1116,6 +1146,7 @@
   justify-content: space-between;
   gap: 8px;
   flex-wrap: wrap;
+  margin-top: 4px;
 }
 
 .facSubhead h3 {
@@ -1132,9 +1163,17 @@
 
 .facTableWrap {
   overflow-x: auto;
-  border-top: 1px solid var(--lq-border);
-  margin: 0 -4px;
-  padding: 0 4px;
+  border: 1px solid var(--lq-border);
+  border-radius: var(--lq-radius-12);
+  background: var(--lq-surface);
+  margin: 0;
+  padding: 0;
+  scrollbar-width: thin;
+}
+
+.facTableWrap:focus-visible {
+  outline: 2px solid var(--lq-focus);
+  outline-offset: 2px;
 }
 
 .facTable {
@@ -1144,21 +1183,39 @@
   color: var(--lq-text);
 }
 
+.facTableDaily {
+  min-width: 420px;
+}
+
+.facTableStages {
+  min-width: 680px;
+}
+
 .facTable th {
   text-align: left;
   font: 600 var(--lq-min-xs) / 1.4 var(--lq-font-sans);
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--lq-text-muted);
-  padding: 10px 12px 8px 0;
+  background: var(--lq-surface-subtle);
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--lq-border);
   white-space: nowrap;
 }
 
 .facTable td {
-  padding: 10px 12px 10px 0;
+  padding: 11px 12px;
   border-top: 1px solid var(--lq-border);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+.facTable tbody tr:first-child td {
+  border-top: 0;
+}
+
+.facTable tbody tr:hover td {
+  background: var(--lq-surface-subtle);
 }
 
 .facTable td:first-child {
@@ -1166,16 +1223,14 @@
   color: var(--lq-text);
 }
 
-.facTable th:last-child,
-.facTable td:last-child {
-  padding-right: 0;
+.facTable th:first-child,
+.facTable td:first-child {
+  padding-left: 14px;
 }
 
-.facMuted {
-  margin: 0;
-  color: var(--lq-text-muted);
-  font-size: var(--lq-font-caption);
-  line-height: 1.5;
+.facTable th:last-child,
+.facTable td:last-child {
+  padding-right: 14px;
 }
 
 .facEmptyState {
@@ -1250,18 +1305,31 @@
 }
 
 @media (max-width: 900px) {
+  .facMetricsBar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .facMetricsBar .facField:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .facMetricsBar :global(.btn) {
+    grid-column: 1 / -1;
+    width: 100%;
+    justify-content: center;
+  }
+
   .facStatStrip {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .facStat:nth-child(4n + 1) {
-    border-left: 1px solid var(--lq-border);
-    padding-left: 16px;
+  .facStat {
+    border-left: 0;
+    padding: 14px 12px;
   }
 
-  .facStat:nth-child(2n + 1) {
-    border-left: 0;
-    padding-left: 2px;
+  .facStat:nth-child(even) {
+    border-left: 1px solid var(--lq-border);
   }
 
   .facStat:nth-child(n + 3) {
@@ -1351,17 +1419,9 @@
     height: 260px;
   }
 
-  .facMetricsBar :global(.btn) {
-    width: 100%;
-    justify-content: center;
-  }
-
-  .facStat {
-    padding: 12px 10px;
-  }
-
-  .facStat:nth-child(2n + 1) {
-    padding-left: 2px;
+  .facMetricsBar {
+    padding: 12px;
+    gap: 10px;
   }
 
   .facStat strong {
@@ -1370,7 +1430,18 @@
 
   .facTable th,
   .facTable td {
-    padding-right: 16px;
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+
+  .facTable th:first-child,
+  .facTable td:first-child {
+    padding-left: 12px;
+  }
+
+  .facTable th:last-child,
+  .facTable td:last-child {
+    padding-right: 12px;
   }
 }
 
@@ -1541,6 +1612,22 @@
   min-width: 0;
 }
 
+.v33HeadActions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.v33HeadActions :global(.btn) {
+  min-height: 40px;
+  padding: 0 14px;
+  gap: 6px;
+  font-size: 13px;
+  border-radius: var(--lq-radius-8);
+}
+
 .v33Head h1 {
   font: 600 22px / 1.2 var(--lq-font-sans);
   letter-spacing: -0.02em;
@@ -1571,7 +1658,7 @@
 }
 
 .v33SwitchTrigger:focus-visible,
-.v33MoreTrigger:focus-visible,
+.v33ActionsTrigger:focus-visible,
 .v33WarningsBtn:focus-visible,
 .v33InstancesBtn:focus-visible,
 .v33LinkBtn:focus-visible {
@@ -1607,23 +1694,32 @@
   color: var(--lq-text-muted);
 }
 
-.v33MoreTrigger {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
+.v33ActionsTrigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 12px;
   border: 1px solid var(--lq-border);
+  border-radius: var(--lq-radius-8);
   background: var(--lq-surface);
   color: var(--lq-text);
-  display: grid;
-  place-items: center;
-  font-size: 18px;
-  line-height: 1;
+  font: 600 13px / 1.2 var(--lq-font-sans);
   cursor: pointer;
   flex: none;
+  transition:
+    background-color var(--lq-duration-fast) var(--lq-ease),
+    border-color var(--lq-duration-fast) var(--lq-ease);
 }
 
-.v33MoreTrigger:hover {
+.v33ActionsTrigger:hover {
+  border-color: var(--lq-border-control);
   background: var(--lq-surface-subtle);
+}
+
+.v33ActionsTrigger :global(svg) {
+  color: var(--lq-text-muted);
+  flex: none;
 }
 
 .v33Menu {
@@ -2047,11 +2143,6 @@
   min-width: 0;
 }
 
-.v33PanelBody .facMetricsBar {
-  padding: 0;
-  margin: 0;
-}
-
 .v33Blueprint {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 300px;
@@ -2362,12 +2453,22 @@
 @media (max-width: 640px) {
   .v33Head {
     gap: 8px;
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
   }
 
   .v33HeadLeft {
     gap: 8px;
+    flex: 1 1 100%;
+  }
+
+  .v33HeadActions {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .v33HeadActions :global(.btn) {
     flex: 1 1 auto;
+    justify-content: center;
   }
 
   .v33Head h1 {
@@ -2449,9 +2550,20 @@
     font-size: 18px;
   }
 
-  .v33MoreTrigger {
-    width: 32px;
-    height: 32px;
+  .v33HeadActions {
+    gap: 6px;
+  }
+
+  .v33HeadActions :global(.btn) {
+    min-height: 38px;
+    padding: 0 10px;
+    font-size: 12px;
+  }
+
+  .v33ActionsTrigger {
+    min-height: 38px;
+    padding: 0 10px;
+    font-size: 12px;
   }
 
   .v33SwitchTrigger {

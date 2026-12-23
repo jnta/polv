@@ -304,11 +304,23 @@ test("S5 definição OFS canvas-first, recursos, métricas reais e ações sem e
     ),
   ).toBeVisible();
   await expect(page.getByText("Sem dados no período selecionado.").first()).toBeVisible();
+  const metricsSheet = page.locator('section[aria-labelledby="factoryMetricsTitle"]');
+  const metricsSheetBox = await metricsSheet.boundingBox();
+  const metricsLineBox = await page
+    .getByRole("combobox", { name: "Linha", exact: true })
+    .boundingBox();
+  expect(metricsSheetBox && metricsLineBox?.x).toBeGreaterThan((metricsSheetBox?.x ?? 0) + 20);
+  expect(metricsSheetBox && metricsLineBox?.y).toBeGreaterThan((metricsSheetBox?.y ?? 0) + 20);
 
+  await expect(page.getByRole("button", { name: "Nova fábrica" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Abrir pasta" })).toBeVisible();
   await page.getByRole("button", { name: "Ações da fábrica" }).click();
   const actions = page.getByRole("menu", { name: "Ações da fábrica" });
-  await expect(actions.getByRole("menuitem", { name: "Nova fábrica" })).toBeVisible();
-  await expect(actions.getByRole("menuitem", { name: "Abrir pasta" })).toBeVisible();
+  await expect(actions.getByRole("menuitem", { name: "Nova fábrica" })).toHaveCount(0);
+  await expect(actions.getByRole("menuitem", { name: "Abrir pasta" })).toHaveCount(0);
+  await expect(
+    actions.getByRole("menuitem", { name: "Adicionar instância ao board" }),
+  ).toBeVisible();
   await expect(actions.getByRole("menuitem", { name: "Remover vínculo" })).toBeVisible();
   const concurrency = actions.getByLabel("Execuções simultâneas (global)");
   await expect(concurrency).toHaveValue("1");
@@ -334,8 +346,7 @@ test("S5 definição OFS canvas-first, recursos, métricas reais e ações sem e
   await expect(item).toContainText("1 linha · válida · sem instância");
   await page.keyboard.press("Escape");
 
-  await page.getByRole("button", { name: "Ações da fábrica" }).click();
-  await page.getByRole("menuitem", { name: "Abrir pasta" }).click();
+  await page.getByRole("button", { name: "Abrir pasta" }).click();
   const openDialog = page.getByRole("dialog", { name: "Abrir pasta" });
   await expect(openDialog).toBeVisible();
   await expect(
@@ -358,8 +369,13 @@ test("S5 definição OFS canvas-first, recursos, métricas reais e ações sem e
   await page.getByRole("tab", { name: "Blueprint" }).click();
   await page.getByRole("button", { name: "Ver arquivo OFS" }).click();
   await expect(page.getByLabel("Conteúdo de factory.yaml")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Voltar ao blueprint" })).toBeVisible();
-  await page.getByRole("button", { name: "Voltar ao blueprint" }).click();
+  await expect(viewTabs.getByRole("tab", { name: "Blueprint" })).toBeVisible();
+  await expect(viewTabs.getByRole("tab", { name: "Métricas" })).toBeVisible();
+  await expect(viewTabs.getByRole("tab", { name: "Arquivos" })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await viewTabs.getByRole("tab", { name: "Blueprint" }).click();
   await expect(viewTabs.getByRole("tab", { name: "Blueprint" })).toHaveAttribute(
     "aria-selected",
     "true",
@@ -368,6 +384,17 @@ test("S5 definição OFS canvas-first, recursos, métricas reais e ações sem e
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole("tab", { name: "Blueprint" }).click();
   await noOverflow(page);
+  await page.getByRole("tab", { name: "Métricas" }).click();
+  await noOverflow(page);
+  const mobileMetricsSheetBox = await page
+    .locator('section[aria-labelledby="factoryMetricsTitle"]')
+    .boundingBox();
+  const mobileMetricsLineBox = await page
+    .getByRole("combobox", { name: "Linha", exact: true })
+    .boundingBox();
+  expect(mobileMetricsSheetBox && mobileMetricsLineBox?.x).toBeGreaterThan(
+    (mobileMetricsSheetBox?.x ?? 0) + 10,
+  );
   await page.setViewportSize({ width: 320, height: 720 });
   await noOverflow(page);
   await expect(page.getByRole("tab", { name: "Métricas" })).toBeVisible();
@@ -902,10 +929,15 @@ test("S7 Arquivos OFS modo foco, arvore, rascunho, salvar, descartar e diagnosti
     await registerPracticeFactory(page, root);
     await page.getByRole("tab", { name: "Arquivos" }).click();
     await expect(page.getByRole("main", { name: "Fábrica" })).toBeVisible();
-    await expect(page.getByRole("tab", { name: "Blueprint" })).toHaveCount(0);
-    await expect(page.getByRole("tab", { name: "Métricas" })).toHaveCount(0);
-    await expect(page.getByRole("button", { name: "Voltar ao blueprint" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "factory.yaml", exact: true })).toBeVisible();
+    await expect(page.getByRole("tab", { name: "Blueprint" })).toBeVisible();
+    await expect(page.getByRole("tab", { name: "Métricas" })).toBeVisible();
+    await expect(page.getByRole("tab", { name: "Arquivos" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    const sidebar = page.getByRole("complementary", { name: "Arquivos da linha" });
+    await expect(sidebar).toBeVisible();
+    await expect(sidebar.getByRole("button", { name: "factory.yaml", exact: true })).toBeVisible();
 
     const textarea = page.getByLabel("Conteúdo de factory.yaml");
     await expect(textarea).toBeVisible();
@@ -916,9 +948,7 @@ test("S7 Arquivos OFS modo foco, arvore, rascunho, salvar, descartar e diagnosti
     await expect(page.getByRole("button", { name: "Descartar alterações" })).toBeDisabled();
     await expect(page.getByRole("button", { name: "Mais ações do editor" })).toBeVisible();
 
-    await page.getByRole("button", { name: "factory.yaml", exact: true }).click();
-    const tree = page.getByRole("dialog", { name: "Arquivos da linha" });
-    await expect(tree).toBeVisible();
+    const tree = sidebar;
     await expect(tree.getByRole("button", { name: "polv-factory.yaml" })).toBeVisible();
     await expect(tree.getByRole("button", { name: "factory.yaml", exact: true })).toBeVisible();
     await expect(
@@ -941,7 +971,6 @@ test("S7 Arquivos OFS modo foco, arvore, rascunho, salvar, descartar e diagnosti
     await expect(tree.getByRole("button", { name: "Revisão diária" })).toBeVisible();
 
     await tree.getByRole("button", { name: "foreman" }).click();
-    await expect(tree).toHaveCount(0);
     const workerArea = page.getByLabel("Conteúdo de workers/foreman/worker.md");
     await expect(workerArea).toBeVisible();
     await expect(workerArea).toHaveValue(/Você coordena a linha A/);
@@ -953,9 +982,7 @@ test("S7 Arquivos OFS modo foco, arvore, rascunho, salvar, descartar e diagnosti
       ),
     ).toBe(true);
 
-    await page.getByRole("button", { name: "workers/foreman/worker.md", exact: true }).click();
-    const tree2 = page.getByRole("dialog", { name: "Arquivos da linha" });
-    await tree2.getByRole("button", { name: "factory.yaml", exact: true }).click();
+    await tree.getByRole("button", { name: "factory.yaml", exact: true }).click();
     const ta = page.getByLabel("Conteúdo de factory.yaml");
     const edited = `${original}\n# alteração local e2e\n`;
     await ta.fill(edited);
@@ -963,20 +990,14 @@ test("S7 Arquivos OFS modo foco, arvore, rascunho, salvar, descartar e diagnosti
     await expect(page.getByRole("button", { name: "Salvar arquivo" })).toBeEnabled();
     await expect(page.getByRole("button", { name: "Descartar alterações" })).toBeEnabled();
 
-    await page.getByRole("button", { name: "factory.yaml", exact: true }).click();
-    const tree3 = page.getByRole("dialog", { name: "Arquivos da linha" });
-    const dirtyItem = tree3.getByRole("button", { name: "factory.yaml", exact: true });
+    const dirtyItem = tree.getByRole("button", { name: "factory.yaml", exact: true });
     await expect(dirtyItem).toHaveAttribute("data-dirty", "true");
-    await tree3.getByRole("button", { name: "foreman" }).click();
+    await tree.getByRole("button", { name: "foreman" }).click();
     await expect(page.getByLabel("Conteúdo de workers/foreman/worker.md")).toBeVisible();
-    await page.getByRole("button", { name: "workers/foreman/worker.md", exact: true }).click();
-    await page
-      .getByRole("dialog", { name: "Arquivos da linha" })
-      .getByRole("button", { name: "factory.yaml", exact: true })
-      .click();
+    await tree.getByRole("button", { name: "factory.yaml", exact: true }).click();
     await expect(page.getByLabel("Conteúdo de factory.yaml")).toHaveValue(edited);
 
-    await page.getByRole("button", { name: "Voltar ao blueprint" }).click();
+    await page.getByRole("tab", { name: "Blueprint" }).click();
     await expect(page.getByRole("tab", { name: "Arquivos" })).toBeVisible();
     await page.getByRole("tab", { name: "Arquivos" }).click();
     await expect(page.getByLabel("Conteúdo de factory.yaml")).toHaveValue(edited);
@@ -1008,27 +1029,19 @@ test("S7 Arquivos OFS modo foco, arvore, rascunho, salvar, descartar e diagnosti
     ).toBe(true);
 
     // Salvar worker reflete em Recursos.
-    await page.getByRole("button", { name: "factory.yaml", exact: true }).click();
-    await page
-      .getByRole("dialog", { name: "Arquivos da linha" })
-      .getByRole("button", { name: "foreman" })
-      .click();
+    await tree.getByRole("button", { name: "foreman" }).click();
     const workerEdit = page.getByLabel("Conteúdo de workers/foreman/worker.md");
     const workerOriginal = await workerEdit.inputValue();
     await workerEdit.fill(`${workerOriginal}\nPrompt atualizado pelo editor e2e.\n`);
     await page.getByRole("button", { name: "Salvar arquivo" }).click();
     await expect(page.getByText("Arquivo salvo: workers/foreman/worker.md")).toBeVisible();
-    await page.getByRole("button", { name: "Voltar ao blueprint" }).click();
+    await page.getByRole("tab", { name: "Blueprint" }).click();
     await page.getByRole("tab", { name: "Recursos" }).click();
     await expect(page.getByText(/Prompt atualizado pelo editor e2e/)).toBeVisible();
 
     // Salvar factory.yaml reflete no Blueprint.
     await page.getByRole("tab", { name: "Arquivos" }).click();
-    await page.getByRole("button", { name: "workers/foreman/worker.md", exact: true }).click();
-    await page
-      .getByRole("dialog", { name: "Arquivos da linha" })
-      .getByRole("button", { name: "factory.yaml", exact: true })
-      .click();
+    await tree.getByRole("button", { name: "factory.yaml", exact: true }).click();
     const blueprintArea = page.getByLabel("Conteúdo de factory.yaml");
     const blueprintContent = await blueprintArea.inputValue();
     await blueprintArea.fill(
@@ -1036,7 +1049,7 @@ test("S7 Arquivos OFS modo foco, arvore, rascunho, salvar, descartar e diagnosti
     );
     await page.getByRole("button", { name: "Salvar arquivo" }).click();
     await expect(page.getByText("Arquivo salvo: factory.yaml")).toBeVisible();
-    await page.getByRole("button", { name: "Voltar ao blueprint" }).click();
+    await page.getByRole("tab", { name: "Blueprint" }).click();
     await expect(page.getByRole("button", { name: /Triagem E2E/ }).first()).toBeVisible();
 
     // YAML inválido é gravado, diagnosticado e bloqueia novas ordens.
@@ -1063,11 +1076,7 @@ test("S7 Arquivos OFS modo foco, arvore, rascunho, salvar, descartar e diagnosti
     expect((await runRes.json()).code).toBe("factory_invalid");
 
     // Manifesto inválido também é preservado, diagnosticado e reparável no editor.
-    await page.getByRole("button", { name: "factory.yaml", exact: true }).click();
-    await page
-      .getByRole("dialog", { name: "Arquivos da linha" })
-      .getByRole("button", { name: "polv-factory.yaml" })
-      .click();
+    await tree.getByRole("button", { name: "polv-factory.yaml" }).click();
     const manifestArea = page.getByLabel("Conteúdo de polv-factory.yaml");
     const originalManifest = await manifestArea.inputValue();
     const brokenManifest = "schemaVersion: 1\nlines: [\n";
@@ -1098,7 +1107,7 @@ test("S7 menu do editor, ajuda, abrir pasta, estagio no arquivo OFS e mobile", a
     await expect(area).toBeVisible();
     const original = await area.inputValue();
     await area.fill(`${original}\n# rascunho preservado\n`);
-    await page.getByRole("button", { name: "Voltar ao blueprint" }).click();
+    await page.getByRole("tab", { name: "Blueprint" }).click();
     await expect(page.getByRole("complementary", { name: /Detalhes do estágio/ })).toBeVisible();
     await page.getByRole("button", { name: "Abrir este estágio no arquivo OFS" }).click();
     const stageArea = page.getByLabel("Conteúdo de factory.yaml");

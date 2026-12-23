@@ -649,39 +649,43 @@ function MetricsPanel({
   const range = metrics ? formatMetricsRange(metrics.throughput) : null;
 
   return (
-    <section className={styles.v33Sheet} aria-labelledby="factoryMetricsTitle">
+    <section className={styles.v33Sheet} aria-labelledby="factoryMetricsTitle" aria-busy={loading}>
       <header className={styles.v33PanelHead}>
         <h2 id="factoryMetricsTitle">{t("factory.metricsTitle")}</h2>
         <p>{t("factory.metricsDesc")}</p>
       </header>
-      <div className={styles.facMetricsBar}>
-        <div className={styles.facField}>
-          <span>{t("factory.metricsLine")}</span>
-          <Select
-            label={t("factory.metricsLine")}
-            value={metricsLine}
-            onChange={setMetricsLine}
-            options={[
-              { value: "", label: t("factory.metricsAllLines") },
-              ...lines.map((line) => ({ value: line.id, label: line.name })),
-            ]}
-          />
-        </div>
-        <label className={styles.facField}>
-          <span>{t("factory.metricsFrom")}</span>
-          <input type="date" value={from} onChange={(event) => setFrom(event.target.value)} />
-        </label>
-        <label className={styles.facField}>
-          <span>{t("factory.metricsTo")}</span>
-          <input type="date" value={to} onChange={(event) => setTo(event.target.value)} />
-        </label>
-        <button type="button" className="btn secondary" onClick={() => void load()}>
-          <Icon name="refresh" size={14} />
-          {t("factory.metricsRefresh")}
-        </button>
-      </div>
       <div className={styles.v33PanelBody}>
-        {loading ? <p className={styles.facMuted}>{t("factory.metricsLoading")}</p> : null}
+        <div className={styles.facMetricsBar}>
+          <div className={styles.facField}>
+            <span>{t("factory.metricsLine")}</span>
+            <Select
+              label={t("factory.metricsLine")}
+              value={metricsLine}
+              onChange={setMetricsLine}
+              options={[
+                { value: "", label: t("factory.metricsAllLines") },
+                ...lines.map((line) => ({ value: line.id, label: line.name })),
+              ]}
+            />
+          </div>
+          <label className={styles.facField}>
+            <span>{t("factory.metricsFrom")}</span>
+            <input type="date" value={from} onChange={(event) => setFrom(event.target.value)} />
+          </label>
+          <label className={styles.facField}>
+            <span>{t("factory.metricsTo")}</span>
+            <input type="date" value={to} onChange={(event) => setTo(event.target.value)} />
+          </label>
+          <button type="button" className="btn secondary" onClick={() => void load()}>
+            <Icon name="refresh" size={14} />
+            {t("factory.metricsRefresh")}
+          </button>
+        </div>
+        {loading ? (
+          <p className={styles.facMuted} role="status">
+            {t("factory.metricsLoading")}
+          </p>
+        ) : null}
         {error ? (
           <p className={styles.facRunError} role="alert">
             <Icon name="alert" size={14} />
@@ -732,8 +736,11 @@ function MetricsPanel({
               </span>
             </div>
             {metrics.throughput.length ? (
-              <div className={styles.facTableWrap}>
-                <table className={styles.facTable}>
+              <section
+                className={styles.facTableWrap}
+                aria-label={t("factory.metricThroughputTitle")}
+              >
+                <table className={`${styles.facTable} ${styles.facTableDaily}`}>
                   <thead>
                     <tr>
                       <th>{t("factory.dayHeader")}</th>
@@ -753,7 +760,7 @@ function MetricsPanel({
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </section>
             ) : (
               <p className={styles.facMuted}>{t("factory.metricEmpty")}</p>
             )}
@@ -762,8 +769,8 @@ function MetricsPanel({
               <span>{lineCaption}</span>
             </div>
             {metrics.stages.length ? (
-              <div className={styles.facTableWrap}>
-                <table className={styles.facTable}>
+              <section className={styles.facTableWrap} aria-label={t("factory.metricStagesTitle")}>
+                <table className={`${styles.facTable} ${styles.facTableStages}`}>
                   <thead>
                     <tr>
                       <th>{t("factory.metricStageHeader")}</th>
@@ -796,7 +803,7 @@ function MetricsPanel({
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </section>
             ) : (
               <p className={styles.facMuted}>{t("factory.metricEmpty")}</p>
             )}
@@ -1131,22 +1138,6 @@ export function FactoryPage() {
     list.find((item) => item.id === selectedId)?.name ??
     t("factory.selectFactory");
 
-  if (detail && detailTab === "files") {
-    return (
-      <FactoryFilesPanel
-        detail={detail}
-        activeLine={activeLine}
-        factoryId={detail.registration.id}
-        selectedPath={fileSelectedPath}
-        onSelectPath={setFileSelectedPath}
-        pendingFile={pendingFile}
-        onPendingHandled={handlePendingHandled}
-        onBack={() => setDetailTab("blueprint")}
-        onDetailUpdated={handleDetailUpdated}
-      />
-    );
-  }
-
   function factorySummary(item: FactoryOverview): string {
     const parts: string[] = [
       t(item.lineCount === 1 ? "factory.lineCountOne" : "factory.lineCountMany", {
@@ -1175,7 +1166,7 @@ export function FactoryPage() {
   }
 
   return (
-    <main className={styles.factoryPage}>
+    <main className={styles.factoryPage} aria-label={t("factory.title")}>
       <div className={styles.factoryInner}>
         <header className={styles.v33Head}>
           <div className={styles.v33HeadLeft}>
@@ -1245,98 +1236,100 @@ export function FactoryPage() {
             </DropdownMenu.Root>
           </div>
 
-          {detail ? (
-            <DropdownMenu.Root>
-              <DropdownMenu.Trigger asChild>
-                <button
-                  type="button"
-                  className={styles.v33MoreTrigger}
-                  aria-label={t("factory.actionsLabel")}
-                >
-                  <span aria-hidden="true">⋯</span>
-                </button>
-              </DropdownMenu.Trigger>
-              <DropdownMenu.Portal>
-                <DropdownMenu.Content
-                  className={`${styles.v33Menu} ${styles.v33ActionsMenu}`}
-                  align="end"
-                  sideOffset={8}
-                  aria-label={t("factory.actionsLabel")}
-                >
-                  <DropdownMenu.Item
-                    className={styles.v33MenuItem}
-                    onSelect={() => setDialog("new")}
-                  >
-                    <Icon name="plus" size={14} />
-                    {t("factory.new")}
-                  </DropdownMenu.Item>
-                  <DropdownMenu.Item
-                    className={styles.v33MenuItem}
-                    onSelect={() => setDialog("open")}
-                  >
-                    <Icon name="folder" size={14} />
-                    {t("factory.openFolder")}
-                  </DropdownMenu.Item>
-                  <DropdownMenu.Item
-                    className={styles.v33MenuItem}
-                    disabled={!activeLine || boards.length === 0}
-                    title={
-                      boards.length === 0
-                        ? t("factory.pinNoBoard")
-                        : activeLine
-                          ? undefined
-                          : t("factory.definitionUnavailable")
-                    }
-                    onSelect={() => openInstanceDialog()}
-                  >
-                    <Icon name="layers" size={14} />
-                    {t("factory.addInstanceToBoard")}
-                  </DropdownMenu.Item>
-                  <DropdownMenu.Separator className={styles.v33MenuSep} />
-                  <div className={styles.v33Concurrency}>
-                    <label htmlFor="factoryMaxConcurrent">{t("factory.maxConcurrentLabel")}</label>
-                    <input
-                      id="factoryMaxConcurrent"
-                      className={styles.v33Num}
-                      type="number"
-                      min={1}
-                      max={8}
-                      step={1}
-                      value={maxConcurrent}
-                      aria-invalid={Boolean(maxError)}
-                      onKeyDown={(event) => {
-                        if (event.key !== "Escape") event.stopPropagation();
-                        if (event.key === "Enter") {
-                          event.preventDefault();
-                          void commitMaxConcurrent();
+          {list.length > 0 ? (
+            <div className={styles.v33HeadActions}>
+              <button type="button" className="btn primary" onClick={() => setDialog("new")}>
+                <Icon name="plus" size={14} />
+                {t("factory.new")}
+              </button>
+              <button type="button" className="btn secondary" onClick={() => setDialog("open")}>
+                <Icon name="folder" size={14} />
+                {t("factory.openFolder")}
+              </button>
+              {detail ? (
+                <DropdownMenu.Root>
+                  <DropdownMenu.Trigger asChild>
+                    <button
+                      type="button"
+                      className={styles.v33ActionsTrigger}
+                      aria-label={t("factory.actionsLabel")}
+                    >
+                      <Icon name="dots" size={16} />
+                      <span>{t("factory.moreActions")}</span>
+                      <Icon name="chevronDown" size={13} />
+                    </button>
+                  </DropdownMenu.Trigger>
+                  <DropdownMenu.Portal>
+                    <DropdownMenu.Content
+                      className={`${styles.v33Menu} ${styles.v33ActionsMenu}`}
+                      align="end"
+                      sideOffset={8}
+                      aria-label={t("factory.actionsLabel")}
+                    >
+                      <DropdownMenu.Item
+                        className={styles.v33MenuItem}
+                        disabled={!activeLine || boards.length === 0}
+                        title={
+                          boards.length === 0
+                            ? t("factory.pinNoBoard")
+                            : activeLine
+                              ? undefined
+                              : t("factory.definitionUnavailable")
                         }
-                      }}
-                      onChange={(event) => {
-                        setMaxConcurrent(event.target.value);
-                        if (maxError) setMaxError(null);
-                      }}
-                      onBlur={() => void commitMaxConcurrent()}
-                    />
-                    <span className={styles.v33Hint}>{t("factory.maxConcurrentHint")}</span>
-                    {maxError ? (
-                      <span className={styles.v33InlineError} role="alert">
-                        <Icon name="alert" size={12} />
-                        {maxError}
-                      </span>
-                    ) : null}
-                  </div>
-                  <DropdownMenu.Separator className={styles.v33MenuSep} />
-                  <DropdownMenu.Item
-                    className={`${styles.v33MenuItem} ${styles.v33MenuItemDanger}`}
-                    onSelect={() => requestUnlink()}
-                  >
-                    <Icon name="trash" size={14} />
-                    {t("factory.unlink")}
-                  </DropdownMenu.Item>
-                  <p className={styles.v33MenuNote}>{t("factory.unlinkDesc")}</p>
-                </DropdownMenu.Content>
-              </DropdownMenu.Portal>
-            </DropdownMenu.Root>
+                        onSelect={() => openInstanceDialog()}
+                      >
+                        <Icon name="layers" size={14} />
+                        {t("factory.addInstanceToBoard")}
+                      </DropdownMenu.Item>
+                      <DropdownMenu.Separator className={styles.v33MenuSep} />
+                      <div className={styles.v33Concurrency}>
+                        <label htmlFor="factoryMaxConcurrent">
+                          {t("factory.maxConcurrentLabel")}
+                        </label>
+                        <input
+                          id="factoryMaxConcurrent"
+                          className={styles.v33Num}
+                          type="number"
+                          min={1}
+                          max={8}
+                          step={1}
+                          value={maxConcurrent}
+                          aria-invalid={Boolean(maxError)}
+                          onKeyDown={(event) => {
+                            if (event.key !== "Escape") event.stopPropagation();
+                            if (event.key === "Enter") {
+                              event.preventDefault();
+                              void commitMaxConcurrent();
+                            }
+                          }}
+                          onChange={(event) => {
+                            setMaxConcurrent(event.target.value);
+                            if (maxError) setMaxError(null);
+                          }}
+                          onBlur={() => void commitMaxConcurrent()}
+                        />
+                        <span className={styles.v33Hint}>{t("factory.maxConcurrentHint")}</span>
+                        {maxError ? (
+                          <span className={styles.v33InlineError} role="alert">
+                            <Icon name="alert" size={12} />
+                            {maxError}
+                          </span>
+                        ) : null}
+                      </div>
+                      <DropdownMenu.Separator className={styles.v33MenuSep} />
+                      <DropdownMenu.Item
+                        className={`${styles.v33MenuItem} ${styles.v33MenuItemDanger}`}
+                        onSelect={() => requestUnlink()}
+                      >
+                        <Icon name="trash" size={14} />
+                        {t("factory.unlink")}
+                      </DropdownMenu.Item>
+                      <p className={styles.v33MenuNote}>{t("factory.unlinkDesc")}</p>
+                    </DropdownMenu.Content>
+                  </DropdownMenu.Portal>
+                </DropdownMenu.Root>
+              ) : null}
+            </div>
           ) : null}
         </header>
 
@@ -1381,7 +1374,52 @@ export function FactoryPage() {
               {detail.error ? <p className={styles.facMuted}>{detail.error}</p> : null}
             </div>
           ) : lines.length === 0 ? (
-            <p className={styles.facMuted}>{t("factory.noneSelected")}</p>
+            <>
+              <div className={styles.v33TabsRow}>
+                <div
+                  className={styles.v33ViewTabs}
+                  role="tablist"
+                  aria-label={t("factory.definitionTitle")}
+                >
+                  {(
+                    [
+                      ["blueprint", t("factory.tabBlueprint")],
+                      ["files", t("factory.tabFiles")],
+                      ["resources", t("factory.tabResources")],
+                      ["metrics", t("factory.metricsTitle")],
+                    ] as Array<[DetailTab, string]>
+                  ).map(([key, label]) => (
+                    <button
+                      key={key}
+                      type="button"
+                      role="tab"
+                      aria-selected={detailTab === key}
+                      className={`${styles.v33ViewTab} ${
+                        detailTab === key ? styles.v33ViewTabActive : ""
+                      }`}
+                      onClick={() => setDetailTab(key)}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              {detailTab === "files" ? (
+                <FactoryFilesPanel
+                  detail={detail}
+                  activeLine={null}
+                  factoryId={detail.registration.id}
+                  selectedPath={fileSelectedPath}
+                  onSelectPath={setFileSelectedPath}
+                  pendingFile={pendingFile}
+                  onPendingHandled={handlePendingHandled}
+                  onBack={() => setDetailTab("blueprint")}
+                  onDetailUpdated={handleDetailUpdated}
+                />
+              ) : (
+                <p className={styles.facMuted}>{t("factory.noneSelected")}</p>
+              )}
+            </>
           ) : activeLine ? (
             <>
               <div className={styles.v33TabsRow}>
@@ -1582,19 +1620,17 @@ export function FactoryPage() {
                   />
                 </section>
               ) : detailTab === "files" ? (
-                <section className={styles.v33Sheet} aria-label={t("factory.tabFiles")}>
-                  <header className={styles.v33PanelHead}>
-                    <h2>{t("factory.filesPlaceholderTitle")}</h2>
-                    <p>{t("factory.filesPlaceholderBody")}</p>
-                  </header>
-                  {pendingFile ? (
-                    <p className={styles.facMuted}>
-                      {pendingFile.kind === "stage" && pendingFile.stage
-                        ? `${pendingFile.stage} · ${pendingFile.linePath}`
-                        : pendingFile.linePath}
-                    </p>
-                  ) : null}
-                </section>
+                <FactoryFilesPanel
+                  detail={detail}
+                  activeLine={activeLine}
+                  factoryId={detail.registration.id}
+                  selectedPath={fileSelectedPath}
+                  onSelectPath={setFileSelectedPath}
+                  pendingFile={pendingFile}
+                  onPendingHandled={handlePendingHandled}
+                  onBack={() => setDetailTab("blueprint")}
+                  onDetailUpdated={handleDetailUpdated}
+                />
               ) : detailTab === "resources" ? (
                 <ResourcesPanel line={activeLine} warnings={allWarnings} />
               ) : (
