@@ -229,25 +229,25 @@
 }
 
 .canvasArea :global(.react-flow__pane.dragging) {
-  cursor: grabbing;
+  cursor: pointer;
 }
 
 .canvasArea.hand :global(.react-flow__pane) {
-  cursor: grab;
+  cursor: pointer;
 }
 
 .canvasArea.hand :global(.react-flow__pane.dragging) {
-  cursor: grabbing;
+  cursor: pointer;
 }
 
 .canvasArea.hand :global(.react-flow__node-polvNode),
 .canvasArea.hand .polvNode {
-  cursor: grab;
+  cursor: pointer;
 }
 
 .canvasArea.hand :global(.react-flow__node-polvNode):active,
 .canvasArea.hand .polvNode:active {
-  cursor: grabbing;
+  cursor: pointer;
 }
 
 .canvasBottom {
