@@ -22,8 +22,137 @@ async function noOverflow(page: import("@playwright/test").Page) {
 }
 
 test.beforeEach(async ({ request }) => {
+  await request.post("http://127.0.0.1:4199/__mock/reset", { data: {} }).catch(() => {});
   await seedExample(request);
 });
+
+async function writePracticeFactory(root: string) {
+  await mkdir(join(root, "lines", "a", "workers", "foreman"), { recursive: true });
+  await mkdir(join(root, "lines", "a", "automations", "revisao"), { recursive: true });
+  await mkdir(join(root, "lines", "b", "workers", "foreman"), { recursive: true });
+  await writeFile(
+    join(root, "polv-factory.yaml"),
+    [
+      "schemaVersion: 1",
+      'name: "Fábrica Prática"',
+      "lines:",
+      "  - id: linha-a",
+      '    name: "Linha A"',
+      "    path: lines/a",
+      "  - id: linha-b",
+      '    name: "Linha B"',
+      "    path: lines/b",
+      "",
+    ].join("\n"),
+  );
+  await writeFile(
+    join(root, "lines", "a", "factory.yaml"),
+    [
+      'schemaVersion: "0.2.0"',
+      'name: "Linha A"',
+      "description: Linha com gate real.",
+      "repositories: []",
+      "workerDefaults: {}",
+      "blueprint:",
+      "  worker: foreman",
+      "  start:",
+      "    to: triagem",
+      "  stages:",
+      "    triagem:",
+      "      displayName: Triagem",
+      "      description: Classifique a solicitação.",
+      "      worker: foreman",
+      "      prompt: |",
+      "        Classifique a solicitação recebida.",
+      "      to: build",
+      "    build:",
+      "      displayName: Construir",
+      "      description: Construa a entrega e pare no gate.",
+      "      worker: foreman",
+      "      prompt: |",
+      "        Construa a entrega solicitada.",
+      "      gates:",
+      "        Aprovar escopo:",
+      "          prompt: Aprovar o escopo proposto para a entrega?",
+      "          outputs: Sim ou não, com justificativa.",
+      "      to: end",
+      "",
+    ].join("\n"),
+  );
+  await writeFile(
+    join(root, "lines", "a", "workers", "foreman", "worker.md"),
+    [
+      "---",
+      "workerRole: foreman",
+      "description: Coordena a linha A",
+      "---",
+      "Você coordena a linha A e entrega o resultado.",
+      "",
+    ].join("\n"),
+  );
+  await writeFile(
+    join(root, "lines", "a", "automations", "revisao", "automation.md"),
+    [
+      "---",
+      "displayName: Revisão diária",
+      "enabled: true",
+      "stage: triagem",
+      "triggers:",
+      "  - provider: schedule",
+      "    event: cron_fired",
+      "    schedule:",
+      '      cron: "0 9 * * 1-5"',
+      "---",
+      "Revise as pendências abertas e prepare o resumo diário.",
+      "",
+    ].join("\n"),
+  );
+  await writeFile(
+    join(root, "lines", "b", "factory.yaml"),
+    [
+      'schemaVersion: "0.2.0"',
+      'name: "Linha B"',
+      "description: Linha alternativa.",
+      "repositories: []",
+      "workerDefaults: {}",
+      "blueprint:",
+      "  worker: foreman",
+      "  start:",
+      "    to: build",
+      "  stages:",
+      "    build:",
+      "      displayName: Entregar",
+      "      description: Entregue pela linha B.",
+      "      worker: foreman",
+      "      prompt: |",
+      "        Entregue o resultado pela linha B.",
+      "      to: end",
+      "",
+    ].join("\n"),
+  );
+  await writeFile(
+    join(root, "lines", "b", "workers", "foreman", "worker.md"),
+    [
+      "---",
+      "workerRole: foreman",
+      "description: Coordena a linha B",
+      "---",
+      "Você coordena a linha B e entrega o resultado.",
+      "",
+    ].join("\n"),
+  );
+}
+
+async function registerPracticeFactory(page: import("@playwright/test").Page, root: string) {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Fábrica", exact: true }).click();
+  await page.getByRole("button", { name: "Abrir pasta" }).click();
+  const dialog = page.getByRole("dialog", { name: "Abrir pasta" });
+  await dialog.getByLabel("Caminho da pasta").fill(root);
+  await dialog.getByRole("button", { name: "Vincular pasta" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Fábrica Prática", exact: true })).toBeVisible();
+}
 
 test("S5 definição OFS canvas-first, recursos, métricas reais e ações sem executar", async ({
   page,
@@ -337,6 +466,317 @@ test("S5 pasta registrada mostra avisos, bloqueios, automação real e layout mo
     await noOverflow(page);
     await page.getByRole("tab", { name: "Métricas" }).click();
     await noOverflow(page);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("S6 instância no board e Sala priorizam gate, ordem real, ajustes e vínculos", async ({
+  page,
+  request,
+}) => {
+  const root = await mkdtemp(join(tmpdir(), "polv-practice-"));
+  try {
+    await writePracticeFactory(root);
+    const snapshot = await loadWorkspace(request);
+    const boards = Object.values(snapshot.boards) as Array<{ id: string; name: string }>;
+    const checkout = boards.find((board) => board.name === "Checkout");
+    expect(checkout).toBeTruthy();
+    if (!checkout) return;
+
+    await registerPracticeFactory(page, root);
+    await page.getByRole("button", { name: "Ações da fábrica" }).click();
+    await page.getByRole("menuitem", { name: "Adicionar instância ao board" }).click();
+    const instanceDialog = page.getByRole("dialog", { name: "Adicionar instância ao board" });
+    await instanceDialog.locator("select").selectOption(checkout.id);
+    await instanceDialog.getByLabel("Nome da instância").fill("Operação Prática");
+    await instanceDialog.getByRole("button", { name: "Adicionar ao board" }).click();
+    await expect(page.getByText(/Instância “Operação Prática” adicionada ao board/)).toBeVisible();
+
+    const node = page.locator(".polvNode", { hasText: "Operação Prática" });
+    await expect(node).toBeVisible();
+    await expect(node.getByText("Operação Prática", { exact: true }).first()).toBeVisible();
+    await expect(node.getByRole("button", { name: "Linha A", exact: true })).toBeVisible();
+    await expect(node.getByText(/Fábrica Prática/)).toBeVisible();
+    await expect(node.getByText(/config [0-9a-f]{8}/)).toBeVisible();
+    await expect(node.getByRole("button", { name: "Abrir Sala", exact: true })).toBeVisible();
+    await expect(node.getByText("Fila", { exact: true }).first()).toBeVisible();
+    await expect(node.getByText("Triagem", { exact: true }).first()).toBeVisible();
+    await expect(node.getByText("Construir", { exact: true }).first()).toBeVisible();
+    await expect(node.getByText("Encerradas", { exact: true })).toBeVisible();
+    await expect(node.getByText("Concluídas: 0")).toBeVisible();
+    await expect(node.getByText("Canceladas: 0")).toBeVisible();
+
+    await node.getByRole("button", { name: "Abrir Sala", exact: true }).click();
+    const room = page.getByRole("dialog", { name: "Operação Prática" });
+    await expect(room).toBeVisible();
+    await expect(room.getByRole("button", { name: "Linha A", exact: true })).toBeVisible();
+    await expect(room.getByText(/Fábrica Prática/)).toBeVisible();
+    await expect(room.getByText(/config [0-9a-f]{8}/)).toBeVisible();
+    await expect(room.getByText("0 ativas")).toBeVisible();
+    await expect(room.getByRole("button", { name: "Nova ordem" }).first()).toBeEnabled();
+    await expect(room.getByRole("button", { name: "Fechar Sala da Fábrica" })).toBeVisible();
+    await expect(room.getByRole("tab", { name: "Estações" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    await expect(room.getByRole("tab", { name: "Ajustes da instância" })).toBeVisible();
+    await expect(room.getByRole("complementary", { name: "Ordem selecionada" })).toBeVisible();
+    await expect(room.getByRole("heading", { name: "Nenhuma ordem", level: 3 })).toBeVisible();
+    await expect(room.getByText("Fila vazia")).toBeVisible();
+    await expect(room.getByText("Sem ordens").first()).toBeVisible();
+
+    await room.getByRole("button", { name: "Nova ordem" }).first().click();
+    await room.getByLabel("Solicitação da execução").fill("Criar entrega com gate");
+    await room
+      .getByLabel("Task vinculada (opcional)")
+      .selectOption({ label: "Checkout em uma etapa" });
+    await room.getByRole("button", { name: "Criar ordem" }).click();
+    await expect(page.getByText("Ordem criada.")).toBeVisible();
+    await expect(room.getByText("Aguardando seu gate · Aprovar escopo").first()).toBeVisible({
+      timeout: 15_000,
+    });
+    const inspector = room.getByRole("complementary", { name: "Ordem selecionada" });
+    await expect(inspector.getByText("Aguardando gate")).toBeVisible();
+    await expect(inspector.getByText("Aprovar escopo", { exact: true })).toBeVisible();
+    await expect(inspector.getByText("Aprovar o escopo proposto para a entrega?")).toBeVisible();
+    await expect(
+      inspector.getByText("Resposta esperada: Sim ou não, com justificativa."),
+    ).toBeVisible();
+    await expect(
+      inspector.getByText("Resposta esperada: Sim ou não, com justificativa."),
+    ).toBeVisible();
+    const answer = inspector.getByLabel("Sua resposta");
+    await expect(answer).toHaveAttribute("placeholder", "Responda para liberar a execução…");
+    await expect(inspector.getByRole("button", { name: "Responder gate" })).toBeDisabled();
+    await expect(inspector.getByRole("button", { name: "Cancelar ordem" })).toBeVisible();
+    await expect(inspector.getByText("Detalhes da ordem")).toBeVisible();
+    await expect(inspector.getByText(/Config da ordem:/)).toBeHidden();
+    await answer.fill("Sim, escopo aprovado");
+    await inspector.getByRole("button", { name: "Responder gate" }).click();
+    await expect(room.getByText("Concluída", { exact: true }).first()).toBeVisible({
+      timeout: 15_000,
+    });
+    await inspector.getByText("Detalhes da ordem").click();
+    await expect(inspector.getByText(/Config da ordem:/)).toBeVisible();
+    await expect(inspector.getByText("Percurso")).toBeVisible();
+    await expect(inspector.getByText(/Task:.*Checkout em uma etapa/)).toBeVisible();
+
+    const reconciled = await request
+      .post("http://127.0.0.1:4174/__ipc/factory_reconcile", { data: {} })
+      .then((res) => res.json());
+    const run = reconciled.data.runs.find(
+      (item: { run: { instanceNodeId: string } }) => item.run.instanceNodeId,
+    );
+    expect(run.run.status).toBe("succeeded");
+    expect(run.run.taskNodeId).toBeTruthy();
+    const originalLineId = run.run.lineId as string;
+    const originalConfigHash = run.run.configHash as string;
+    expect(originalLineId).toBeTruthy();
+    expect(originalConfigHash).toBeTruthy();
+
+    await room.getByRole("tab", { name: "Ajustes da instância" }).click();
+    await expect(room.getByText("Instância", { exact: true })).toBeVisible();
+    await expect(room.getByText(/Operação Prática · Linha A · Fábrica Prática/)).toBeVisible();
+    const nameInput = room.getByLabel("Nome da instância");
+    await expect(nameInput).toHaveValue("Operação Prática");
+    const lineSelect = room.getByLabel("Linha de produção");
+    await expect(lineSelect.locator("option")).toHaveText(["Linha A", "Linha B"]);
+    await expect(room.getByText("Trocar a linha afeta apenas novas ordens.")).toBeVisible();
+    await expect(room.getByLabel("Prompt padrão")).toHaveValue("");
+    const contextGroup = room.getByRole("group", { name: "Contexto inicial do board" });
+    const contextChecks = contextGroup.getByRole("checkbox");
+    expect(await contextChecks.count()).toBeGreaterThan(0);
+    await contextChecks.first().check();
+    const automationsGroup = room.getByRole("group", { name: "Automações da linha" });
+    const automation = automationsGroup.getByRole("checkbox", {
+      name: /Revisão diária · agenda 0 9 \* \* 1-5/,
+    });
+    await expect(automation).toBeChecked();
+    await automation.uncheck();
+    await nameInput.fill("Operação Ajustada");
+    await lineSelect.selectOption({ label: "Linha B" });
+    await expect(room.getByLabel("Prompt padrão")).toHaveValue("");
+    await room.getByLabel("Prompt padrão").fill("Planeje a entrega pela linha B.");
+    await room.getByRole("button", { name: "Salvar ajustes" }).click();
+    await expect(page.getByText("Ajustes da instância salvos.")).toBeVisible();
+    const roomRenamed = page.getByRole("dialog", { name: "Operação Ajustada" });
+    await expect(roomRenamed.getByRole("heading", { name: "Operação Ajustada" })).toBeVisible();
+    await expect(roomRenamed.getByRole("button", { name: "Linha B", exact: true })).toBeVisible();
+
+    const afterSave = await loadWorkspace(request);
+    const savedNode = afterSave.nodes.find(
+      (item: { id: string; type: string; title: string }) =>
+        item.type === "factory" && item.title === "Operação Ajustada",
+    );
+    expect(savedNode.lineId).toBe("linha-b");
+    expect(savedNode.defaultPrompt).toBe("Planeje a entrega pela linha B.");
+    expect(savedNode.automations.revisao).toBe(false);
+    const contexts = afterSave.nodes.filter(
+      (item: { id: string; board: string; type: string }) =>
+        item.board === checkout.id && !["factory", "task", "approval"].includes(item.type),
+    );
+    expect(contexts.length).toBeGreaterThan(0);
+    const reconciledAfter = await request
+      .post("http://127.0.0.1:4174/__ipc/factory_reconcile", { data: {} })
+      .then((res) => res.json());
+    const unchangedRun = reconciledAfter.data.runs.find(
+      (item: { run: { id: string } }) => item.run.id === run.run.id,
+    );
+    expect(unchangedRun.run.lineId).toBe(originalLineId);
+    expect(unchangedRun.run.configHash).toBe(originalConfigHash);
+
+    await roomRenamed.getByRole("tab", { name: "Estações" }).click();
+    await roomRenamed.getByText("Detalhes da ordem").click();
+    await roomRenamed.getByRole("button", { name: "Checkout em uma etapa", exact: true }).click();
+    await expect(roomRenamed).toHaveCount(0);
+    await expect(page.getByRole("dialog", { name: /Checkout em uma etapa/ })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(100);
+
+    const nodeAfter = page.locator(".polvNode", { hasText: "Operação Ajustada" });
+    await expect(nodeAfter).toBeVisible();
+    await expect(nodeAfter.getByRole("button", { name: "Linha B", exact: true })).toBeVisible();
+    await nodeAfter.getByRole("button", { name: "Abrir Sala", exact: true }).click();
+    const room2 = page.getByRole("dialog", { name: "Operação Ajustada" });
+    await expect(room2).toBeVisible();
+    await room2.getByRole("button", { name: "Linha B", exact: true }).click();
+    await expect(room2).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Fábrica Prática", exact: true })).toBeVisible();
+    await expect(page.getByRole("region", { name: /Blueprint da Linha B/ })).toBeVisible();
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("S6 Sala sem linha, cancelar, repetir e mobile sem overflow", async ({ page, request }) => {
+  const snapshot = await loadWorkspace(request);
+  const boards = Object.values(snapshot.boards) as Array<{ id: string; name: string }>;
+  const checkout = boards.find((board) => board.name === "Checkout");
+  expect(checkout).toBeTruthy();
+  if (!checkout) return;
+
+  await request.post("http://127.0.0.1:4174/__ipc/workspace_create_node", {
+    data: {
+      kind: "factory",
+      board: checkout.id,
+      title: "Instância sem linha",
+      x: 80,
+      y: 80,
+      w: 900,
+      h: 400,
+      factoryId: "factory-inexistente",
+      lineId: "",
+    },
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Abrir board Checkout", exact: true }).click();
+  const missingNode = page.locator(".polvNode", { hasText: "Instância sem linha" });
+  await expect(missingNode).toBeVisible();
+  await expect(missingNode.getByText("Definição indisponível").first()).toBeVisible();
+  await missingNode.getByRole("button", { name: "Abrir Sala", exact: true }).click();
+  const missingRoom = page.getByRole("dialog", { name: "Instância sem linha" });
+  await expect(missingRoom).toBeVisible();
+  await expect(missingRoom.getByText("Não vinculada")).toBeVisible();
+  await expect(
+    missingRoom.getByText("Vincule uma linha OFS válida para criar ordens.").first(),
+  ).toBeVisible();
+  await expect(missingRoom.getByRole("button", { name: "Nova ordem" }).first()).toBeDisabled();
+  await expect(
+    missingRoom.getByRole("heading", { name: "Definição indisponível", level: 3 }),
+  ).toBeVisible();
+  await expect(missingRoom.getByText("Fila vazia")).toHaveCount(0);
+  await missingRoom.getByRole("button", { name: "Fechar Sala da Fábrica" }).click();
+  await expect(missingRoom).toHaveCount(0);
+  await expect(missingNode.getByRole("button", { name: "Abrir Sala", exact: true })).toBeFocused();
+
+  const root = await mkdtemp(join(tmpdir(), "polv-commands-"));
+  try {
+    await writePracticeFactory(root);
+    await registerPracticeFactory(page, root);
+    await page.getByRole("button", { name: "Ações da fábrica" }).click();
+    await page.getByRole("menuitem", { name: "Adicionar instância ao board" }).click();
+    const instanceDialog = page.getByRole("dialog", { name: "Adicionar instância ao board" });
+    await instanceDialog.locator("select").selectOption(checkout.id);
+    await instanceDialog.getByLabel("Nome da instância").fill("Operação Comandos");
+    await instanceDialog.getByRole("button", { name: "Adicionar ao board" }).click();
+    await expect(page.getByText(/Instância “Operação Comandos” adicionada ao board/)).toBeVisible();
+    const node = page.locator(".polvNode", { hasText: "Operação Comandos" });
+    await node.getByRole("button", { name: "Abrir Sala", exact: true }).click();
+    const room = page.getByRole("dialog", { name: "Operação Comandos" });
+    await expect(room).toBeVisible();
+    const inspector = room.getByRole("complementary", { name: "Ordem selecionada" });
+
+    await request.post("http://127.0.0.1:4199/__mock/config", { data: { delayMs: 3000 } });
+    await room.getByRole("button", { name: "Nova ordem" }).first().click();
+    await room.getByLabel("Solicitação da execução").fill("Ordem que será cancelada");
+    await room.getByRole("button", { name: "Criar ordem" }).click();
+    await expect(inspector.getByRole("button", { name: "Cancelar ordem" })).toBeVisible({
+      timeout: 10_000,
+    });
+    await inspector.getByRole("button", { name: "Cancelar ordem" }).click();
+    await expect(room.getByText("Canceladas: 1")).toBeVisible({ timeout: 10_000 });
+    let reconciled = await request
+      .post("http://127.0.0.1:4174/__ipc/factory_reconcile", { data: {} })
+      .then((res) => res.json());
+    const cancelled = reconciled.data.runs.find(
+      (item: { run: { prompt: string } }) => item.run.prompt === "Ordem que será cancelada",
+    );
+    expect(cancelled.run.status).toBe("cancelled");
+
+    await request.post("http://127.0.0.1:4199/__mock/reset", { data: {} });
+    await request.post("http://127.0.0.1:4199/__mock/config", { data: { failPrompt: true } });
+    await room.getByRole("button", { name: "Nova ordem" }).first().click();
+    await room.getByLabel("Solicitação da execução").fill("Ordem que falha e repete");
+    await room.getByRole("button", { name: "Criar ordem" }).click();
+    await expect(inspector.getByRole("button", { name: "Repetir estágio" })).toBeVisible({
+      timeout: 15_000,
+    });
+    reconciled = await request
+      .post("http://127.0.0.1:4174/__ipc/factory_reconcile", { data: {} })
+      .then((res) => res.json());
+    const failed = reconciled.data.runs.find(
+      (item: { run: { prompt: string } }) => item.run.prompt === "Ordem que falha e repete",
+    );
+    expect(failed.run.status).toBe("failed");
+    await request.post("http://127.0.0.1:4199/__mock/reset", { data: {} });
+    await inspector.getByRole("button", { name: "Repetir estágio" }).click();
+    await expect(room.getByText("Aguardando seu gate · Aprovar escopo").first()).toBeVisible({
+      timeout: 15_000,
+    });
+    await inspector.getByLabel("Sua resposta").fill("Sim, aprovado");
+    await inspector.getByRole("button", { name: "Responder gate" }).click();
+    await expect(room.getByText("Concluída", { exact: true }).first()).toBeVisible({
+      timeout: 15_000,
+    });
+    reconciled = await request
+      .post("http://127.0.0.1:4174/__ipc/factory_reconcile", { data: {} })
+      .then((res) => res.json());
+    const retried = reconciled.data.runs.find(
+      (item: { run: { prompt: string } }) => item.run.prompt === "Ordem que falha e repete",
+    );
+    expect(retried.run.status).toBe("succeeded");
+    expect(retried.run.taskNodeId ?? null).toBeNull();
+
+    const axe = await new AxeBuilder({ page }).analyze();
+    const serious = axe.violations.filter(
+      (violation) => violation.impact === "serious" || violation.impact === "critical",
+    );
+    expect(
+      serious.map((violation) => ({
+        id: violation.id,
+        nodes: violation.nodes.map((node) => node.target),
+      })),
+    ).toEqual([]);
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(room).toBeVisible();
+    await noOverflow(page);
+    await page.setViewportSize({ width: 320, height: 720 });
+    await noOverflow(page);
+    await room.getByRole("button", { name: "Fechar Sala da Fábrica" }).click();
+    await expect(room).toHaveCount(0);
   } finally {
     await rm(root, { recursive: true, force: true });
   }

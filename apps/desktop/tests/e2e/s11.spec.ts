@@ -92,6 +92,7 @@ test("S11 factory definition creates a line, adds a board instance, runs an orde
   await expect(room.getByText("Concluída", { exact: true }).first()).toBeVisible({
     timeout: 15_000,
   });
+  await room.getByText("Detalhes da ordem").click();
   await expect(room.getByText("build", { exact: true }).first()).toBeVisible();
   await expect(room.getByText(/Config da ordem:/).first()).toBeVisible();
 
@@ -99,7 +100,7 @@ test("S11 factory definition creates a line, adds a board instance, runs an orde
     await expect(room.getByText(new RegExp(`Task:.*${linkedTask.title}`)).first()).toBeVisible();
   }
 
-  await room.getByRole("button", { name: "Fechar" }).click();
+  await room.getByRole("button", { name: "Fechar Sala da Fábrica" }).click();
 
   if (linkedTask) {
     await expect(page.getByText(/Na fábrica ·/).first()).toBeVisible();

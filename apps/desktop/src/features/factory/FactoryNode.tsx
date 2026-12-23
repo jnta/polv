@@ -22,7 +22,7 @@ export function useIsNarrow(breakpoint = 640): boolean {
   return narrow;
 }
 
-function statusFor(run: FactoryRunDetail) {
+function statusFor(run: FactoryRunDetail, line: FactoryLineView | null) {
   const pos = run.position;
   if (pos.kind === "gate_open") {
     const gateName = pos.gates[0]?.gate ?? "gate";
@@ -46,7 +46,19 @@ function statusFor(run: FactoryRunDetail) {
     };
   }
   if (pos.kind === "queued") {
-    return { cls: "", icon: "clock", label: t("factory.orderQueued") };
+    const startStage = pos.startStage ?? line?.graph.stages[0]?.name ?? null;
+    const stage = startStage
+      ? line?.graph.stages.find((item) => item.name === startStage)
+      : undefined;
+    return {
+      cls: "",
+      icon: "clock",
+      label: startStage
+        ? t("factory.orderQueuedStart", {
+            stage: stage?.displayName || stage?.name || startStage,
+          })
+        : t("factory.orderQueued"),
+    };
   }
   if (run.run.status === "failed") {
     return { cls: styles.stateFail, icon: "alert", label: t("factory.orderFailed") };
@@ -124,7 +136,7 @@ function OrderCard({
   const taskNode = detail.run.taskNodeId
     ? snapshot?.nodes.find((node) => node.id === detail.run.taskNodeId)
     : null;
-  const meta = statusFor(detail);
+  const meta = statusFor(detail, line);
   const title = orderTitle(detail, taskNode?.title ?? null);
   return (
     <button
@@ -290,7 +302,7 @@ function StationsBoard({
           <span>{queued.length}</span>
         </div>
         <div className={styles.boardCards}>
-          {queued.map((detail) => (
+          {queued.slice(0, 3).map((detail) => (
             <OrderCard
               key={detail.run.id}
               detail={detail}
@@ -301,6 +313,11 @@ function StationsBoard({
           ))}
           {!queued.length ? (
             <span className={styles.emptyCol}>{t("factory.queueEmpty")}</span>
+          ) : null}
+          {queued.length > 3 ? (
+            <span className={styles.emptyCol}>
+              {t("factory.moreOrders", { count: queued.length - 3 })}
+            </span>
           ) : null}
         </div>
       </div>
@@ -430,7 +447,11 @@ export function FactoryNodeBody({ node, compact = false }: { node: PolvNode; com
       {isCompact ? (
         <div className={styles.pocket}>
           <div className={styles.pocketSummary}>
-            <strong>{t("factory.pocketActive", { count: activeCount })}</strong>
+            <strong>
+              {t(activeCount === 1 ? "factory.activeOne" : "factory.activeMany", {
+                count: activeCount,
+              })}
+            </strong>
             <span>
               {t("factory.queueTitle")}{" "}
               {instanceRuns.filter((item) => item.position.kind === "queued").length}
@@ -450,7 +471,7 @@ export function FactoryNodeBody({ node, compact = false }: { node: PolvNode; com
                 )}
               </strong>
               <span>
-                {statusFor(focusRun).label}
+                {statusFor(focusRun, stagesLine).label}
                 {runStage(focusRun, stagesLine) ? ` · ${runStage(focusRun, stagesLine)}` : ""}
               </span>
             </div>

@@ -74,6 +74,8 @@ export interface WorkspaceStore {
   factoryRegistry: Record<string, FactoryDetail>;
   factoryRoomNodeId: string | null;
   factoryRoomRunId: string | null;
+  factoryLineTarget: string | null;
+  setFactoryLineTarget: (lineId: string | null) => void;
   pollFactory: () => Promise<void>;
   loadFactoryRegistry: () => Promise<void>;
   openFactoryRoom: (nodeId: string, runId?: string | null) => void;
@@ -223,6 +225,9 @@ export const useWorkspace = create<WorkspaceStore>((set, get) => ({
   factoryRegistry: {},
   factoryRoomNodeId: null,
   factoryRoomRunId: null,
+  factoryLineTarget: null,
+
+  setFactoryLineTarget: (lineId) => set({ factoryLineTarget: lineId }),
 
   patchSnapshot: (snapshot) => set({ snapshot }),
 

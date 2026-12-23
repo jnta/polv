@@ -816,6 +816,8 @@ export function FactoryPage() {
   const loadFactoryRegistry = useWorkspace((s) => s.loadFactoryRegistry);
   const openFactoryRoom = useWorkspace((s) => s.openFactoryRoom);
   const setView = useWorkspace((s) => s.setView);
+  const factoryLineTarget = useWorkspace((s) => s.factoryLineTarget);
+  const setFactoryLineTarget = useWorkspace((s) => s.setFactoryLineTarget);
 
   const headingRef = useRef<HTMLHeadingElement>(null);
   const [list, setList] = useState<FactoryOverview[]>([]);
@@ -916,6 +918,15 @@ export function FactoryPage() {
 
   const lines = useMemo(() => detail?.view?.lines ?? [], [detail]);
   const activeLine = lines.find((line) => line.id === lineId) ?? lines[0] ?? null;
+
+  useEffect(() => {
+    if (!factoryLineTarget) return;
+    if (!detail) return;
+    if (lines.some((line) => line.id === factoryLineTarget)) {
+      setLineId(factoryLineTarget);
+    }
+    setFactoryLineTarget(null);
+  }, [factoryLineTarget, detail, lines, setFactoryLineTarget]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: reset selected stage when line changes
   useEffect(() => {

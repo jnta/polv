@@ -1,5 +1,5 @@
 import * as Dialog from "@radix-ui/react-dialog";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "../../components/Icon";
 import { t } from "../../i18n/ptBR";
 import { invoke } from "../../lib/ipc";
@@ -29,13 +29,19 @@ function formatDate(ms: number): string {
   }
 }
 
-function statusMeta(detail: FactoryRunDetail) {
+function stageDisplayName(line: FactoryLineView | null, stageName: string): string {
+  const stage = line?.graph.stages.find((item) => item.name === stageName);
+  return stage?.displayName || stage?.name || stageName;
+}
+
+function statusFor(detail: FactoryRunDetail, line: FactoryLineView | null) {
   const pos = detail.position;
   if (pos.kind === "gate_open") {
+    const gateName = pos.gates[0]?.gate ?? "gate";
     return {
       tone: styles.badgeReview,
       icon: "shield",
-      label: t("factory.statusWaitingGate"),
+      label: t("factory.orderGateway", { gate: gateName }),
     };
   }
   if (pos.kind === "decision_pending") {
@@ -48,14 +54,21 @@ function statusMeta(detail: FactoryRunDetail) {
       label:
         pos.visit > 1
           ? t("factory.orderRunningVisit", { visit: pos.visit })
-          : t("factory.statusRunning"),
+          : t("factory.orderRunning"),
     };
   }
   if (pos.kind === "queued") {
-    return { tone: styles.badgePlan, icon: "clock", label: t("factory.statusQueued") };
+    const startStage = pos.startStage ?? line?.graph.stages[0]?.name ?? null;
+    return {
+      tone: styles.badgePlan,
+      icon: "clock",
+      label: startStage
+        ? t("factory.orderQueuedStart", { stage: stageDisplayName(line, startStage) })
+        : t("factory.orderQueued"),
+    };
   }
   if (detail.run.status === "failed") {
-    return { tone: styles.badgeRejected, icon: "alert", label: t("factory.statusFailed") };
+    return { tone: styles.badgeRejected, icon: "alert", label: t("factory.orderFailed") };
   }
   if (detail.run.status === "cancelled") {
     return { tone: styles.badgePlan, icon: "close", label: t("factory.statusCancelled") };
@@ -66,7 +79,7 @@ function statusMeta(detail: FactoryRunDetail) {
   return { tone: styles.badgePlan, icon: "clock", label: detail.run.status };
 }
 
-function runStageOf(detail: FactoryRunDetail, line: FactoryLineView): string | null {
+function runStageOf(detail: FactoryRunDetail, line: FactoryLineView | null): string | null {
   const pos = detail.position;
   if (pos.kind === "stage_running") return pos.stage;
   if (pos.kind === "gate_open") return pos.stage ?? null;
@@ -79,7 +92,7 @@ function runStageOf(detail: FactoryRunDetail, line: FactoryLineView): string | n
     }
     return null;
   }
-  if (pos.kind === "queued") return pos.startStage ?? line.graph.stages[0]?.name ?? null;
+  if (pos.kind === "queued") return pos.startStage ?? line?.graph.stages[0]?.name ?? null;
   return null;
 }
 
@@ -87,6 +100,17 @@ function orderTitle(detail: FactoryRunDetail, task: PolvNode | undefined): strin
   if (task) return task.title;
   const first = detail.run.prompt.trim().split("\n")[0] ?? "";
   return first.length > 72 ? `${first.slice(0, 70)}…` : first || t("factory.orderUntitled");
+}
+
+function visitsFor(detail: FactoryRunDetail): number {
+  const pos = detail.position;
+  let max = 0;
+  if ("visit" in pos && typeof pos.visit === "number") max = pos.visit;
+  for (const stage of detail.stages) {
+    if (stage.visit && stage.visit > max) max = stage.visit;
+  }
+  if (!max && detail.stages.length) max = 1;
+  return max;
 }
 
 function StageChip({ stage, attempts }: { stage: FactoryStageRun; attempts: number }) {
@@ -126,6 +150,7 @@ export function FactoryRoom() {
   const showToast = useWorkspace((s) => s.showToast);
   const setView = useWorkspace((s) => s.setView);
   const setRoomTaskId = useWorkspace((s) => s.setRoomTaskId);
+  const setFactoryLineTarget = useWorkspace((s) => s.setFactoryLineTarget);
 
   const [tab, setTab] = useState<"estacoes" | "ajustes">("estacoes");
   const [selectedRunId, setSelectedRunId] = useState<string | null>(initialRunId);
@@ -137,16 +162,27 @@ export function FactoryRoom() {
   const [gateAnswers, setGateAnswers] = useState<Record<string, string>>({});
   const [gateBusy, setGateBusy] = useState<string | null>(null);
   const [configTitle, setConfigTitle] = useState("");
+  const [configLineId, setConfigLineId] = useState("");
   const [configPrompt, setConfigPrompt] = useState("");
   const [configContext, setConfigContext] = useState<string[]>([]);
-  const [configStage, setConfigStage] = useState("");
   const [configAutomations, setConfigAutomations] = useState<Record<string, boolean>>({});
   const [configBusy, setConfigBusy] = useState(false);
+
+  const openerRef = useRef<HTMLElement | null>(null);
+  const openNodeRef = useRef<string | null>(null);
+  if (nodeId && openNodeRef.current !== nodeId) {
+    openNodeRef.current = nodeId;
+    openerRef.current =
+      typeof document !== "undefined" ? (document.activeElement as HTMLElement | null) : null;
+  } else if (!nodeId) {
+    openNodeRef.current = null;
+  }
 
   const node = nodeId ? snapshot?.nodes.find((item) => item.id === nodeId) : undefined;
   const detail = node?.factoryId ? registry[node.factoryId] : undefined;
   const line =
     detail?.view?.lines.find((item) => item.id === node?.lineId) ?? detail?.view?.lines[0] ?? null;
+  const configLine = detail?.view?.lines.find((item) => item.id === configLineId) ?? line ?? null;
   const instanceRuns = useMemo(
     () =>
       nodeId
@@ -173,12 +209,12 @@ export function FactoryRoom() {
   useEffect(() => {
     if (!node) return;
     setConfigTitle(node.title);
+    setConfigLineId(node.lineId ?? line?.id ?? "");
     setConfigPrompt(node.defaultPrompt ?? "");
     setConfigContext(node.contextNodeIds ?? []);
-    setConfigStage(node.startStage ?? "");
     setConfigAutomations(node.automations ?? {});
     if (!newOrderOpen) setPrompt(node.defaultPrompt ?? "");
-  }, [node, newOrderOpen]);
+  }, [node, newOrderOpen, line?.id]);
 
   if (!nodeId || !node) return null;
   const boardNodes = snapshot?.nodes.filter((item) => item.board === node.board) ?? [];
@@ -195,17 +231,21 @@ export function FactoryRoom() {
   const terminal = instanceRuns.filter((item) =>
     ["succeeded", "cancelled"].includes(item.run.status),
   );
-  const selectedPos = selectedRun?.position;
   const selectedTask = selectedRun?.run.taskNodeId
     ? snapshot?.nodes.find((item) => item.id === selectedRun.run.taskNodeId)
     : undefined;
   const pendingGates = selectedRun
     ? selectedRun.gates.filter((gate) => gate.status === "pending")
     : [];
+  const canCreateOrder = Boolean(line && detail && node.factoryId);
+  const selectedVisits = selectedRun ? visitsFor(selectedRun) : 0;
 
   async function startOrder(event: React.FormEvent) {
     event.preventDefault();
-    if (!node || !detail || !line) return;
+    if (!node || !detail || !line) {
+      showToast(t("factory.newOrderUnavailable"));
+      return;
+    }
     if (!prompt.trim()) {
       showToast(t("factory.promptRequired"));
       return;
@@ -224,6 +264,7 @@ export function FactoryRoom() {
       });
       setPrompt("");
       setTaskId("");
+      setStartStage("");
       setNewOrderOpen(false);
       setSelectedRunId(res.run?.id ?? null);
       await pollFactory();
@@ -275,9 +316,9 @@ export function FactoryRoom() {
     try {
       await updateNode(node.id, {
         title: configTitle.trim() || node.title,
+        lineId: configLineId || node.lineId,
         defaultPrompt: configPrompt,
         contextNodeIds: configContext,
-        startStage: configStage || null,
         automations: configAutomations,
       });
       showToast(t("factory.configSaved"));
@@ -288,17 +329,41 @@ export function FactoryRoom() {
     }
   }
 
+  function closeRoom() {
+    const opener = openerRef.current;
+    openerRef.current = null;
+    closeFactoryRoom();
+    requestAnimationFrame(() => {
+      if (opener && opener.isConnected) {
+        opener.focus({ preventScroll: true });
+      } else {
+        document.getElementById("stage")?.focus({ preventScroll: true });
+      }
+    });
+  }
+
   function openDefinition() {
     if (!node?.factoryId) return;
+    setFactoryLineTarget(node.lineId ?? null);
     closeFactoryRoom();
     setView(`factory:${node.factoryId}`);
   }
 
   function openTask() {
-    if (!selectedTask) return;
+    if (!selectedTask || !node) return;
     const taskIdToOpen = selectedTask.id;
     closeFactoryRoom();
+    setView(node.board);
     setRoomTaskId(taskIdToOpen);
+  }
+
+  function toggleNewOrder() {
+    if (!canCreateOrder) return;
+    if (!newOrderOpen && !prompt.trim()) {
+      setPrompt(node?.defaultPrompt ?? "");
+      setStartStage(node?.startStage ?? "");
+    }
+    setNewOrderOpen((open) => !open);
   }
 
   function cardsForStage(stageName: string) {
@@ -306,7 +371,7 @@ export function FactoryRoom() {
       .filter((item) => {
         if (["succeeded", "cancelled"].includes(item.run.status)) return false;
         if (item.position.kind === "queued") return false;
-        return runStageOf(item, line as FactoryLineView) === stageName;
+        return runStageOf(item, line) === stageName;
       })
       .sort((a, b) => {
         const rank = (detailRun: FactoryRunDetail) =>
@@ -322,7 +387,7 @@ export function FactoryRoom() {
   }
 
   function roomCard(detailRun: FactoryRunDetail) {
-    const meta = statusMeta(detailRun);
+    const meta = statusFor(detailRun, line);
     const task = detailRun.run.taskNodeId
       ? snapshot?.nodes.find((item) => item.id === detailRun.run.taskNodeId)
       : undefined;
@@ -331,6 +396,7 @@ export function FactoryRoom() {
         key={detailRun.run.id}
         type="button"
         className={`${styles.roomCard} ${detailRun.position.kind === "gate_open" ? styles.roomCardGate : ""} ${selectedRun?.run.id === detailRun.run.id ? styles.roomCardSelected : ""}`}
+        aria-label={`${orderTitle(detailRun, task)}: ${meta.label}${task ? `; task vinculada ${task.title}` : ""}`}
         onClick={() => {
           setSelectedRunId(detailRun.run.id);
           setGateAnswers({});
@@ -341,12 +407,43 @@ export function FactoryRoom() {
           <Icon name={meta.icon} size={12} />
           {meta.label}
         </span>
+        <span className={styles.cardFooter}>
+          {line?.graph.stages.length ? (
+            <span>
+              {t("factory.worker", {
+                name:
+                  line.graph.stages.find((stage) => stage.name === runStageOf(detailRun, line))
+                    ?.worker ?? "—",
+              })}
+            </span>
+          ) : null}
+          {task ? (
+            <span>
+              <Icon name="checkSquare" size={11} />
+              {task.title}
+            </span>
+          ) : null}
+        </span>
       </button>
     );
   }
 
+  const queueShown = queue.slice(0, 3);
+  const automationLabel = (automation: NonNullable<FactoryLineView["automations"]>[number]) => {
+    const triggers = automation.triggers.map((trigger) =>
+      trigger.provider === "schedule" && trigger.cron
+        ? t("factory.triggerSchedule", { cron: trigger.cron })
+        : t("factory.triggerOther", {
+            provider: trigger.provider,
+            event: trigger.event,
+          }),
+    );
+    const name = automation.displayName || automation.name;
+    return triggers.length ? `${name} · ${triggers.join(" · ")}` : name;
+  };
+
   return (
-    <Dialog.Root open onOpenChange={(open) => (!open ? closeFactoryRoom() : undefined)}>
+    <Dialog.Root open onOpenChange={(open) => (!open ? closeRoom() : undefined)}>
       <Dialog.Portal>
         <Dialog.Overlay className="dialogOverlay" />
         <Dialog.Content
@@ -355,22 +452,8 @@ export function FactoryRoom() {
           aria-describedby={undefined}
           onInteractOutside={(event) => event.preventDefault()}
         >
-          <div className={styles.head}>
-            <div className={styles.headMeta}>
-              <Icon name="layers" size={14} />
-              <span>{t("factory.roomKicker")}</span>
-            </div>
-            <div className={styles.headActions}>
-              <Dialog.Close asChild>
-                <button type="button" className="iconBtn" aria-label={t("common.close")}>
-                  <Icon name="close" size={16} />
-                </button>
-              </Dialog.Close>
-            </div>
-          </div>
-
-          <div className={styles.roomHeader}>
-            <div>
+          <header className={styles.roomHeader}>
+            <div className={styles.roomHeaderTitle}>
               <Dialog.Title asChild>
                 <h2 id="factoryRoomTitle">{node.title}</h2>
               </Dialog.Title>
@@ -382,20 +465,40 @@ export function FactoryRoom() {
                 ) : (
                   t("factory.notLinked")
                 )}{" "}
-                · {detail?.registration.name ?? node.factoryId} ·{" "}
+                · {detail?.registration.name ?? node.factoryId ?? "—"} ·{" "}
                 {currentHash ? `config ${currentHash.slice(0, 8)}` : t("factory.configHashMissing")}{" "}
-                · {t("factory.roomActiveCount", { count: activeRuns.length })}
+                ·{" "}
+                {t(activeRuns.length === 1 ? "factory.activeOne" : "factory.activeMany", {
+                  count: activeRuns.length,
+                })}
               </p>
             </div>
-            <button
-              type="button"
-              className="btn primary sm"
-              onClick={() => setNewOrderOpen((open) => !open)}
-            >
-              <Icon name="plus" size={14} />
-              {t("factory.newOrder")}
-            </button>
-          </div>
+            <div className={styles.roomHeaderActions}>
+              <button
+                type="button"
+                className="btn primary sm"
+                disabled={!canCreateOrder}
+                aria-expanded={newOrderOpen}
+                aria-describedby={canCreateOrder ? undefined : "factoryOrderUnavailable"}
+                title={canCreateOrder ? undefined : t("factory.newOrderUnavailable")}
+                onClick={toggleNewOrder}
+              >
+                <Icon name="plus" size={14} />
+                {t("factory.newOrder")}
+              </button>
+              <Dialog.Close asChild>
+                <button type="button" className="iconBtn" aria-label={t("factory.roomClose")}>
+                  <Icon name="close" size={18} />
+                </button>
+              </Dialog.Close>
+            </div>
+          </header>
+          {!canCreateOrder ? (
+            <p id="factoryOrderUnavailable" className={styles.v33Unavailable} role="note">
+              <Icon name="alert" size={14} />
+              {t("factory.newOrderUnavailable")}
+            </p>
+          ) : null}
 
           <div className={styles.tabs} role="tablist" aria-label={t("factory.roomKicker")}>
             <button
@@ -419,8 +522,8 @@ export function FactoryRoom() {
           </div>
 
           <div className={styles.body}>
-            {newOrderOpen ? (
-              <form className={styles.newOrder} onSubmit={(event) => void startOrder(event)}>
+            {newOrderOpen && canCreateOrder ? (
+              <form className={styles.v33NewOrder} onSubmit={(event) => void startOrder(event)}>
                 <label className="field">
                   {t("factory.runPromptLabel")}
                   <textarea
@@ -474,6 +577,16 @@ export function FactoryRoom() {
 
             {tab === "ajustes" ? (
               <form className={styles.configForm} onSubmit={(event) => void saveConfig(event)}>
+                <header className={styles.v33ConfigHead}>
+                  <span className={styles.k}>{t("factory.instanceEyebrow")}</span>
+                  <p className={styles.muted}>
+                    {t("factory.instanceSummary", {
+                      title: configTitle || node.title,
+                      line: configLine?.name ?? "—",
+                      factory: detail?.registration.name ?? node.factoryId ?? "—",
+                    })}
+                  </p>
+                </header>
                 <label className="field">
                   {t("factory.instanceNameLabel")}
                   <input
@@ -484,29 +597,28 @@ export function FactoryRoom() {
                 </label>
                 <label className="field">
                   {t("factory.instanceLineLabel")}
-                  <input value={line?.name ?? ""} disabled readOnly />
+                  <select
+                    value={configLineId}
+                    aria-describedby="factoryLineHint"
+                    onChange={(event) => setConfigLineId(event.target.value)}
+                  >
+                    {(detail?.view?.lines ?? []).map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.name}
+                      </option>
+                    ))}
+                  </select>
+                  <span id="factoryLineHint" className="fieldHint">
+                    {t("factory.instanceLineHint")}
+                  </span>
                 </label>
                 <label className="field">
                   {t("factory.instanceDefaultPromptLabel")}
                   <textarea
-                    rows={3}
+                    rows={4}
                     value={configPrompt}
                     onChange={(event) => setConfigPrompt(event.target.value)}
                   />
-                </label>
-                <label className="field">
-                  {t("factory.instanceStartStageLabel")}
-                  <select
-                    value={configStage}
-                    onChange={(event) => setConfigStage(event.target.value)}
-                  >
-                    <option value="">{t("factory.runStageDefault")}</option>
-                    {stages.map((stage) => (
-                      <option key={stage.name} value={stage.name}>
-                        {stage.displayName || stage.name}
-                      </option>
-                    ))}
-                  </select>
                 </label>
                 <fieldset className={styles.checkGroup}>
                   <legend>{t("factory.instanceContextLabel")}</legend>
@@ -531,10 +643,10 @@ export function FactoryRoom() {
                     ))
                   )}
                 </fieldset>
-                {line && line.automations.length > 0 ? (
+                {configLine && configLine.automations.length > 0 ? (
                   <fieldset className={styles.checkGroup}>
                     <legend>{t("factory.instanceAutomationsLabel")}</legend>
-                    {line.automations.map((automation) => {
+                    {configLine.automations.map((automation) => {
                       const enabled = configAutomations[automation.name] ?? automation.enabled;
                       return (
                         <label key={automation.name} className={styles.checkRow}>
@@ -548,14 +660,18 @@ export function FactoryRoom() {
                               }))
                             }
                           />
-                          <span>{automation.displayName || automation.name}</span>
+                          <span>{automationLabel(automation)}</span>
                         </label>
                       );
                     })}
                   </fieldset>
                 ) : null}
-                <div className={styles.formActions}>
-                  <button type="submit" className="btn primary sm" disabled={configBusy}>
+                <div className={styles.v33ConfigActions}>
+                  <button
+                    type="submit"
+                    className="btn primary sm"
+                    disabled={configBusy || !configLineId}
+                  >
                     {t("factory.saveSettings")}
                   </button>
                 </div>
@@ -563,76 +679,93 @@ export function FactoryRoom() {
             ) : (
               <div className={styles.split}>
                 <div className={styles.boardPane}>
-                  <div className={styles.columns}>
-                    <div className={styles.tray}>
-                      <div className={styles.colHead}>
-                        <strong>{t("factory.queueTitle")}</strong>
-                        <span className={styles.colCount}>{queue.length}</span>
-                      </div>
-                      <div className={styles.cards}>
-                        {queue.map((item) => roomCard(item))}
-                        {!queue.length ? (
-                          <span className={styles.muted}>{t("factory.queueEmpty")}</span>
-                        ) : null}
+                  {!line ? (
+                    <div className={styles.v33BoardEmpty} role="note">
+                      <Icon name="alert" size={16} />
+                      <div>
+                        <strong>{t("factory.definitionUnavailable")}</strong>
+                        <p>{t("factory.definitionUnavailableBody")}</p>
                       </div>
                     </div>
-                    {stages.map((stage) => {
-                      const cards = cardsForStage(stage.name);
-                      const shown = cards.slice(0, 3);
-                      return (
-                        <div
-                          key={stage.name}
-                          className={`${styles.col} ${stage.gates.length ? styles.colGate : ""}`}
-                        >
-                          <div className={styles.colHead}>
-                            <div className={styles.colTitle}>
-                              <strong>{stage.displayName || stage.name}</strong>
-                              <small>
-                                {stage.worker ? t("factory.worker", { name: stage.worker }) : "—"}
-                                {stage.gates.length
-                                  ? ` · ${t("factory.gateCount", { count: stage.gates.length })}`
-                                  : ""}
-                              </small>
-                            </div>
-                            <span className={styles.colCount}>{cards.length}</span>
-                          </div>
-                          <div className={styles.cards}>
-                            {shown.map((item) => roomCard(item))}
-                            {!shown.length ? (
-                              <span className={styles.muted}>{t("factory.noOrdersColumn")}</span>
-                            ) : null}
-                            {cards.length > shown.length ? (
-                              <span className={styles.muted}>
-                                {t("factory.moreOrders", { count: cards.length - shown.length })}
-                              </span>
-                            ) : null}
-                          </div>
+                  ) : (
+                    <div className={styles.columns}>
+                      <div className={styles.tray}>
+                        <div className={styles.colHead}>
+                          <strong>{t("factory.queueTitle")}</strong>
+                          <span className={styles.colCount}>{queue.length}</span>
                         </div>
-                      );
-                    })}
-                    <div className={styles.terminal}>
-                      <strong>{t("factory.terminalTitle")}</strong>
-                      <span>
-                        {t("factory.terminalSucceeded", {
-                          count: terminal.filter((item) => item.run.status === "succeeded").length,
-                        })}
-                      </span>
-                      <span>
-                        {t("factory.terminalCancelled", {
-                          count: terminal.filter((item) => item.run.status === "cancelled").length,
-                        })}
-                      </span>
-                      <span>{t("factory.terminalHint")}</span>
+                        <div className={styles.cards}>
+                          {queueShown.map((item) => roomCard(item))}
+                          {!queue.length ? (
+                            <span className={styles.muted}>{t("factory.queueEmpty")}</span>
+                          ) : null}
+                          {queue.length > queueShown.length ? (
+                            <span className={styles.muted}>
+                              {t("factory.moreOrders", { count: queue.length - queueShown.length })}
+                            </span>
+                          ) : null}
+                        </div>
+                      </div>
+                      {stages.map((stage) => {
+                        const cards = cardsForStage(stage.name);
+                        const shown = cards.slice(0, 3);
+                        return (
+                          <div
+                            key={stage.name}
+                            className={`${styles.col} ${stage.gates.length ? styles.colGate : ""}`}
+                          >
+                            <div className={styles.colHead}>
+                              <div className={styles.colTitle}>
+                                <strong>{stage.displayName || stage.name}</strong>
+                                <small>
+                                  {stage.worker ? t("factory.worker", { name: stage.worker }) : "—"}
+                                  {stage.gates.length
+                                    ? ` · ${t("factory.gateCount", { count: stage.gates.length })}`
+                                    : ""}
+                                </small>
+                              </div>
+                              <span className={styles.colCount}>{cards.length}</span>
+                            </div>
+                            <div className={styles.cards}>
+                              {shown.map((item) => roomCard(item))}
+                              {!shown.length ? (
+                                <span className={styles.muted}>{t("factory.noOrdersColumn")}</span>
+                              ) : null}
+                              {cards.length > shown.length ? (
+                                <span className={styles.muted}>
+                                  {t("factory.moreOrders", { count: cards.length - shown.length })}
+                                </span>
+                              ) : null}
+                            </div>
+                          </div>
+                        );
+                      })}
+                      <div className={styles.terminal}>
+                        <strong>{t("factory.terminalTitle")}</strong>
+                        <span>
+                          {t("factory.terminalSucceeded", {
+                            count: terminal.filter((item) => item.run.status === "succeeded")
+                              .length,
+                          })}
+                        </span>
+                        <span>
+                          {t("factory.terminalCancelled", {
+                            count: terminal.filter((item) => item.run.status === "cancelled")
+                              .length,
+                          })}
+                        </span>
+                        <span>{t("factory.terminalHint")}</span>
+                      </div>
                     </div>
-                  </div>
+                  )}
                 </div>
 
                 <aside className={styles.inspector} aria-label={t("factory.inspectorLabel")}>
                   {selectedRun ? (
                     <>
-                      <div className={styles.inspectorHead}>
+                      <div className={styles.v33InspectorHero}>
                         {(() => {
-                          const meta = statusMeta(selectedRun);
+                          const meta = statusFor(selectedRun, line);
                           return (
                             <span className={`${styles.badge} ${meta.tone}`}>
                               <Icon name={meta.icon} size={13} />
@@ -640,74 +773,25 @@ export function FactoryRoom() {
                             </span>
                           );
                         })()}
+                        <h3>{orderTitle(selectedRun, selectedTask)}</h3>
                       </div>
-                      <h3>{orderTitle(selectedRun, selectedTask)}</h3>
-                      {selectedRun.run.status !== "failed" &&
-                      selectedRun.run.status !== "cancelled" ? (
-                        <p className={styles.promptText}>{selectedRun.run.prompt}</p>
-                      ) : null}
                       {selectedRun.run.error ? (
                         <p className={styles.errorLine} role="alert">
                           <Icon name="alert" size={14} />
                           {selectedRun.run.error}
                         </p>
                       ) : null}
-                      <div className={styles.inspectorBlock}>
-                        <span className={styles.k}>{t("factory.inspectorLink")}</span>
-                        {selectedTask ? (
-                          <p>
-                            {t("factory.inspectorTaskLabel")}{" "}
-                            <button type="button" className={styles.linkBtn} onClick={openTask}>
-                              {selectedTask.title}
-                            </button>
-                          </p>
-                        ) : (
-                          <p className={styles.muted}>{t("factory.inspectorNoTask")}</p>
-                        )}
-                        <p className={styles.muted}>
-                          {selectedRun.run.configHash
-                            ? t("factory.inspectorOrderConfig", {
-                                hash: selectedRun.run.configHash.slice(0, 8),
-                              })
-                            : t("factory.configHashMissing")}
-                          {selectedRun.run.configHash &&
-                          currentHash &&
-                          selectedRun.run.configHash !== currentHash
-                            ? ` · ${t("factory.configDrift")}`
-                            : ""}
-                        </p>
-                      </div>
-                      <div className={styles.inspectorBlock}>
-                        <span className={styles.k}>{t("factory.inspectorTrail")}</span>
-                        {selectedRun.stages.length ? (
-                          <div className={styles.stageList}>
-                            {selectedRun.stages.map((stage) => (
-                              <StageChip
-                                key={stage.id}
-                                stage={stage}
-                                attempts={
-                                  selectedRun.attempts.filter(
-                                    (attempt) => attempt.stageRunId === stage.id,
-                                  ).length
-                                }
-                              />
-                            ))}
-                          </div>
-                        ) : (
-                          <p className={styles.muted}>{t("factory.inspectorNoTrail")}</p>
-                        )}
-                      </div>
-                      {selectedPos?.kind === "gate_open" ? (
+                      {selectedRun.position.kind === "gate_open" ? (
                         <div className={styles.gateCard}>
-                          <div className={styles.gateHead}>
-                            <span className={`${styles.badge} ${styles.badgeReview}`}>
-                              <Icon name="shield" size={13} />
-                              {t("factory.statusWaitingGate")}
-                            </span>
-                            <strong>{pendingGates[0]?.gate}</strong>
-                          </div>
                           {pendingGates.map((gate) => (
                             <div key={gate.id} className={styles.gateItem}>
+                              <div className={styles.gateHead}>
+                                <span className={`${styles.badge} ${styles.badgeReview}`}>
+                                  <Icon name="shield" size={13} />
+                                  {t("factory.statusWaitingGate")}
+                                </span>
+                                <strong>{gate.gate}</strong>
+                              </div>
                               <p>{gate.prompt}</p>
                               <p className={styles.muted}>
                                 <strong>{t("factory.gateOutputs")}:</strong> {gate.outputs}
@@ -715,7 +799,7 @@ export function FactoryRoom() {
                               <label className="field">
                                 {t("factory.gateAnswerLabel")}
                                 <textarea
-                                  rows={2}
+                                  rows={3}
                                   value={gateAnswers[gate.id] ?? ""}
                                   placeholder={t("factory.gateAnswerPlaceholder")}
                                   onChange={(event) =>
@@ -742,7 +826,7 @@ export function FactoryRoom() {
                           ))}
                         </div>
                       ) : null}
-                      {selectedPos?.kind === "decision_pending" ? (
+                      {selectedRun.position.kind === "decision_pending" ? (
                         <div className={styles.decisionCard}>
                           <div className={styles.gateHead}>
                             <span className={`${styles.badge} ${styles.badgeLive}`}>
@@ -750,65 +834,23 @@ export function FactoryRoom() {
                               {t("factory.orderDeciding")}
                             </span>
                             <span className={styles.muted}>
-                              {t("factory.decisionRetryInfo", { retry: selectedPos.retry })}
+                              {t("factory.decisionRetryInfo", {
+                                retry: selectedRun.position.retry,
+                              })}
                             </span>
                           </div>
                           <p className={styles.muted}>
                             {t("factory.decisionTargets", {
-                              targets: selectedPos.allowedTargets.join(", "),
+                              targets: selectedRun.position.allowedTargets.join(", "),
                             })}
                           </p>
                         </div>
                       ) : null}
-                      {selectedRun.decisions.some((decision) => decision.status === "rejected") ? (
-                        <div className={styles.inspectorBlock}>
-                          <span className={styles.k}>{t("factory.inspectorDecisions")}</span>
-                          {selectedRun.decisions.map((decision) => (
-                            <p key={decision.id} className={styles.muted}>
-                              {t("factory.decisionAttempt", { n: decision.attempt })} ·{" "}
-                              {decision.status}
-                              {decision.validationError ? ` · ${decision.validationError}` : ""}
-                            </p>
-                          ))}
-                        </div>
-                      ) : null}
-                      {selectedRun.transitions.length ? (
-                        <details className={styles.events}>
-                          <summary>{t("factory.inspectorTransitions")}</summary>
-                          <ol className={styles.eventList}>
-                            {selectedRun.transitions.map((transition) => (
-                              <li key={transition.id}>
-                                <strong>
-                                  {transition.fromStage ?? t("factory.start")} →{" "}
-                                  {transition.toStage}
-                                </strong>{" "}
-                                <span className={styles.muted}>
-                                  {formatDate(transition.createdAt)}
-                                  {transition.whenText ? ` · ${transition.whenText}` : ""}
-                                </span>
-                              </li>
-                            ))}
-                          </ol>
-                        </details>
-                      ) : null}
-                      <details className={styles.events}>
-                        <summary>
-                          {t("factory.eventsCount", { count: selectedRun.events.length })}
-                        </summary>
-                        <ol className={styles.eventList}>
-                          {selectedRun.events.slice(-12).map((event) => (
-                            <li key={event.id}>
-                              <span className={styles.mono}>{formatDate(event.createdAt)}</span>{" "}
-                              <strong>{event.kind}</strong>
-                            </li>
-                          ))}
-                        </ol>
-                      </details>
-                      <div className={styles.formActions}>
+                      <div className={styles.v33InspectorActions}>
                         {["queued", "running", "waiting_gate"].includes(selectedRun.run.status) ? (
                           <button
                             type="button"
-                            className="btn ghost sm"
+                            className={styles.v33DangerLink}
                             onClick={() => void cancelRun(selectedRun.run.id)}
                           >
                             <Icon name="close" size={13} />
@@ -826,18 +868,149 @@ export function FactoryRoom() {
                           </button>
                         ) : null}
                       </div>
+                      <details className={styles.v33OrderDetails}>
+                        <summary>
+                          <span>{t("factory.inspectorDetails")}</span>
+                          <span className={styles.v33DetailsMeta}>
+                            {selectedVisits > 0
+                              ? t(
+                                  selectedVisits === 1
+                                    ? "factory.inspectorVisitsOne"
+                                    : "factory.inspectorVisitsMany",
+                                  { count: selectedVisits },
+                                )
+                              : ""}
+                            <span aria-hidden="true">+</span>
+                          </span>
+                        </summary>
+                        <div className={styles.v33DetailsBody}>
+                          {selectedRun.run.prompt ? (
+                            <p className={styles.promptText}>{selectedRun.run.prompt}</p>
+                          ) : null}
+                          <div className={styles.inspectorBlock}>
+                            <span className={styles.k}>{t("factory.inspectorLink")}</span>
+                            {selectedTask ? (
+                              <p>
+                                {t("factory.inspectorTaskLabel")}{" "}
+                                <button type="button" className={styles.linkBtn} onClick={openTask}>
+                                  {selectedTask.title}
+                                </button>
+                              </p>
+                            ) : (
+                              <p className={styles.muted}>{t("factory.inspectorNoTask")}</p>
+                            )}
+                          </div>
+                          <div className={styles.inspectorBlock}>
+                            <span className={styles.k}>{t("factory.inspectorConfig")}</span>
+                            <p className={styles.muted}>
+                              {selectedRun.run.configHash
+                                ? t("factory.inspectorOrderConfig", {
+                                    hash: selectedRun.run.configHash.slice(0, 8),
+                                  })
+                                : t("factory.configHashMissing")}
+                              {selectedRun.run.configHash &&
+                              currentHash &&
+                              selectedRun.run.configHash !== currentHash
+                                ? ` · ${t("factory.configDrift")}`
+                                : ""}
+                            </p>
+                          </div>
+                          <div className={styles.inspectorBlock}>
+                            <span className={styles.k}>{t("factory.inspectorTrail")}</span>
+                            {selectedRun.stages.length ? (
+                              <div className={styles.stageList}>
+                                {selectedRun.stages.map((stage) => (
+                                  <StageChip
+                                    key={stage.id}
+                                    stage={stage}
+                                    attempts={
+                                      selectedRun.attempts.filter(
+                                        (attempt) => attempt.stageRunId === stage.id,
+                                      ).length
+                                    }
+                                  />
+                                ))}
+                              </div>
+                            ) : (
+                              <p className={styles.muted}>{t("factory.inspectorNoTrail")}</p>
+                            )}
+                          </div>
+                          {selectedRun.decisions.some(
+                            (decision) => decision.status === "rejected",
+                          ) ? (
+                            <div className={styles.inspectorBlock}>
+                              <span className={styles.k}>{t("factory.inspectorDecisions")}</span>
+                              {selectedRun.decisions.map((decision) => (
+                                <p key={decision.id} className={styles.muted}>
+                                  {t("factory.decisionAttempt", { n: decision.attempt })} ·{" "}
+                                  {decision.status}
+                                  {decision.validationError ? ` · ${decision.validationError}` : ""}
+                                </p>
+                              ))}
+                            </div>
+                          ) : null}
+                          {selectedRun.transitions.length ? (
+                            <details className={styles.events}>
+                              <summary>{t("factory.inspectorTransitions")}</summary>
+                              <ol className={styles.eventList}>
+                                {selectedRun.transitions.map((transition) => (
+                                  <li key={transition.id}>
+                                    <strong>
+                                      {transition.fromStage ?? t("factory.start")} →{" "}
+                                      {transition.toStage}
+                                    </strong>{" "}
+                                    <span className={styles.muted}>
+                                      {formatDate(transition.createdAt)}
+                                      {transition.whenText ? ` · ${transition.whenText}` : ""}
+                                    </span>
+                                  </li>
+                                ))}
+                              </ol>
+                            </details>
+                          ) : null}
+                          <details className={styles.events}>
+                            <summary>
+                              {t("factory.eventsCount", { count: selectedRun.events.length })}
+                            </summary>
+                            <ol className={styles.eventList}>
+                              {selectedRun.events.slice(-12).map((event) => (
+                                <li key={event.id}>
+                                  <span className={styles.mono}>{formatDate(event.createdAt)}</span>{" "}
+                                  <strong>{event.kind}</strong>
+                                </li>
+                              ))}
+                            </ol>
+                          </details>
+                        </div>
+                      </details>
                     </>
                   ) : (
                     <div className={styles.emptyInspector}>
-                      <p className={styles.muted}>{t("factory.inspectorEmpty")}</p>
-                      <button
-                        type="button"
-                        className="btn primary sm"
-                        onClick={() => setNewOrderOpen(true)}
-                      >
-                        <Icon name="plus" size={13} />
-                        {t("factory.newOrder")}
-                      </button>
+                      <h3>{line ? t("factory.noOrders") : t("factory.definitionUnavailable")}</h3>
+                      <p className={styles.muted}>
+                        {line ? t("factory.noOrdersBody") : t("factory.definitionUnavailableBody")}
+                      </p>
+                      {line ? (
+                        <button
+                          type="button"
+                          className="btn primary sm"
+                          onClick={() => {
+                            setNewOrderOpen(true);
+                            if (!prompt.trim()) {
+                              setPrompt(node.defaultPrompt ?? "");
+                              setStartStage(node.startStage ?? "");
+                            }
+                          }}
+                        >
+                          <Icon name="plus" size={13} />
+                          {t("factory.newOrder")}
+                        </button>
+                      ) : (
+                        <p className={styles.v33Reason}>
+                          <Icon name="alert" size={13} />
+                          {t("factory.newOrderUnavailable")}
+                        </p>
+                      )}
                     </div>
                   )}
                 </aside>
