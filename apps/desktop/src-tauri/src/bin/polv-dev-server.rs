@@ -4,7 +4,23 @@ use std::net::{TcpListener, TcpStream};
 use std::path::PathBuf;
 use std::thread;
 
-fn read_request(stream: &mut TcpStream) -> Option<(String, String, Vec<u8>)> {
+struct Request {
+    method: String,
+    path: String,
+    headers: Vec<(String, String)>,
+    body: Vec<u8>,
+}
+
+impl Request {
+    fn header(&self, name: &str) -> Option<&str> {
+        self.headers
+            .iter()
+            .find(|(key, _)| key == name)
+            .map(|(_, value)| value.as_str())
+    }
+}
+
+fn read_request(stream: &mut TcpStream) -> Option<Request> {
     let mut buf = Vec::new();
     let mut tmp = [0u8; 4096];
     let mut header_end = None;
@@ -32,13 +48,20 @@ fn read_request(stream: &mut TcpStream) -> Option<(String, String, Vec<u8>)> {
     }
     let method = parts[0].to_string();
     let path = parts[1].to_string();
+    let mut headers = Vec::new();
     let mut content_length = 0usize;
     for line in lines {
         if let Some((k, v)) = line.split_once(':') {
-            if k.trim().eq_ignore_ascii_case("content-length") {
-                content_length = v.trim().parse().unwrap_or(0);
+            let key = k.trim().to_ascii_lowercase();
+            let value = v.trim().to_string();
+            if key == "content-length" {
+                content_length = value.parse().unwrap_or(0);
             }
+            headers.push((key, value));
         }
+    }
+    if content_length > 8 * 1024 * 1024 {
+        return None;
     }
     let body_start = end + 4;
     while buf.len() < body_start + content_length {
@@ -52,11 +75,69 @@ fn read_request(stream: &mut TcpStream) -> Option<(String, String, Vec<u8>)> {
         .get(body_start..body_start + content_length.min(buf.len().saturating_sub(body_start)))
         .unwrap_or(&[])
         .to_vec();
-    Some((method, path, body))
+    Some(Request {
+        method,
+        path,
+        headers,
+        body,
+    })
 }
 
 fn find_header_end(buf: &[u8]) -> Option<usize> {
     buf.windows(4).position(|w| w == b"\r\n\r\n")
+}
+
+fn host_is_loopback(host: &str) -> bool {
+    let value = host.trim().to_ascii_lowercase();
+    if value.is_empty() {
+        return false;
+    }
+    let hostname = if value.starts_with('[') {
+        value
+            .split(']')
+            .next()
+            .map(|inner| format!("{inner}]"))
+            .unwrap_or_default()
+    } else {
+        value.split(':').next().unwrap_or("").to_string()
+    };
+    matches!(hostname.as_str(), "127.0.0.1" | "localhost" | "[::1]")
+}
+
+fn origin_is_allowed(origin: Option<&str>) -> bool {
+    match origin {
+        None => true,
+        Some(raw) => matches!(
+            raw.trim().to_ascii_lowercase().as_str(),
+            "http://127.0.0.1:1420"
+                | "http://localhost:1420"
+                | "http://127.0.0.1:4174"
+                | "http://localhost:4174"
+        ),
+    }
+}
+
+fn content_type_is_json(value: Option<&str>) -> bool {
+    value
+        .map(|raw| {
+            raw.split(';')
+                .next()
+                .unwrap_or("")
+                .trim()
+                .eq_ignore_ascii_case("application/json")
+        })
+        .unwrap_or(false)
+}
+
+fn status_for_code(code: &str) -> &'static str {
+    match code {
+        "origin_not_allowed" => "403 Forbidden",
+        "not_found" => "404 Not Found",
+        "conflict" => "409 Conflict",
+        "too_large" => "413 Payload Too Large",
+        "opener_unavailable" | "store" | "io" => "500 Internal Server Error",
+        _ => "400 Bad Request",
+    }
 }
 
 fn respond(stream: &mut TcpStream, status: &str, body: &str) {
@@ -82,7 +163,7 @@ fn main() {
         let Ok(mut stream) = stream else { continue };
         let db = db_path.clone();
         thread::spawn(move || {
-            let Some((method, path, body)) = read_request(&mut stream) else {
+            let Some(request) = read_request(&mut stream) else {
                 respond(
                     &mut stream,
                     "400 Bad Request",
@@ -90,6 +171,8 @@ fn main() {
                 );
                 return;
             };
+            let method = request.method.as_str();
+            let path = request.path.as_str();
             if method == "GET" && path == "/__health" {
                 respond(&mut stream, "200 OK", r#"{"ok":true}"#);
                 return;
@@ -102,17 +185,29 @@ fn main() {
                 );
                 return;
             };
+            if !host_is_loopback(request.header("host").unwrap_or(""))
+                || !origin_is_allowed(request.header("origin"))
+                || !content_type_is_json(request.header("content-type"))
+            {
+                respond(
+                    &mut stream,
+                    "403 Forbidden",
+                    r#"{"ok":false,"code":"origin_not_allowed","message":"origem ou conteúdo não permitido"}"#,
+                );
+                return;
+            }
             let command = command.split('?').next().unwrap_or(command);
-            let args: Value = if body.is_empty() {
+            let args: Value = if request.body.is_empty() {
                 json!({})
             } else {
-                match serde_json::from_slice(&body) {
+                match serde_json::from_slice(&request.body) {
                     Ok(v) => v,
                     Err(e) => {
                         respond(
                             &mut stream,
                             "400 Bad Request",
-                            &json!({"code":"json","message":e.to_string()}).to_string(),
+                            &json!({"ok": false, "code": "json", "message": e.to_string()})
+                                .to_string(),
                         );
                         return;
                     }
@@ -125,11 +220,7 @@ fn main() {
                     &json!({"ok": true, "data": data}).to_string(),
                 ),
                 Err(err) => {
-                    let status = if err.code == "not_found" {
-                        "404 Not Found"
-                    } else {
-                        "400 Bad Request"
-                    };
+                    let status = status_for_code(&err.code);
                     respond(
                         &mut stream,
                         status,

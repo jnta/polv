@@ -2379,10 +2379,12 @@ name = "polv-factory"
 version = "0.1.0"
 dependencies = [
  "chrono",
+ "libc",
  "regex",
  "serde",
  "serde_json",
  "serde_yaml",
+ "sha2",
  "thiserror 2.0.21",
 ]
 

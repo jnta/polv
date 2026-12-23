@@ -143,6 +143,50 @@ async function writePracticeFactory(root: string) {
   );
 }
 
+async function writeFullOfsFactory(root: string) {
+  await writePracticeFactory(root);
+  const lineA = join(root, "lines", "a");
+  await mkdir(join(lineA, "scorers", "codigo"), { recursive: true });
+  await mkdir(join(lineA, "runners"), { recursive: true });
+  await mkdir(join(lineA, "webhooks"), { recursive: true });
+  await mkdir(join(lineA, "benchmarks", "bench", "tasks"), { recursive: true });
+  await mkdir(join(lineA, "imports"), { recursive: true });
+  await mkdir(join(lineA, "settings"), { recursive: true });
+  await writeFile(
+    join(lineA, "scorers", "codigo", "scorer.md"),
+    [
+      "---",
+      "name: codigo",
+      "description: Avalia o código",
+      "stages:",
+      "  - build",
+      "passingScore: 0.7",
+      "labels:",
+      "  - value: ok",
+      "    score: 1",
+      "  - value: ruim",
+      "    score: 0",
+      "---",
+      "Avalie se o código compila.",
+      "",
+    ].join("\n"),
+  );
+  await writeFile(join(lineA, "runners", "ubuntu.yaml"), "name: ubuntu\n");
+  await writeFile(join(lineA, "webhooks", "hook.yaml"), "name: hook\n");
+  await writeFile(join(lineA, "benchmarks", "bench", "suite.yaml"), "name: Bench\ntasks: []\n");
+  await writeFile(join(lineA, "benchmarks", "bench", "tasks", "t1.yaml"), "name: T1\n");
+  await writeFile(join(lineA, "imports", "shared.yaml"), "schemaVersion: 1\n");
+  await writeFile(join(lineA, "settings", "core.yaml"), "schemaVersion: 1\n");
+  await writeFile(
+    join(lineA, "warp-factory-component-exports.yaml"),
+    "schemaVersion: 1\ncomponents: []\n",
+  );
+  await writeFile(
+    join(root, "warp-factory-component-exports.yaml"),
+    "schemaVersion: 1\ncomponents: []\n",
+  );
+}
+
 async function registerPracticeFactory(page: import("@playwright/test").Page, root: string) {
   await page.goto("/");
   await page.getByRole("button", { name: "Fábrica", exact: true }).click();
@@ -302,7 +346,10 @@ test("S5 definição OFS canvas-first, recursos, métricas reais e ações sem e
 
   await page.getByRole("tab", { name: "Blueprint" }).click();
   await page.getByRole("button", { name: "Ver arquivo OFS" }).click();
-  await expect(viewTabs.getByRole("tab", { name: "Arquivos" })).toHaveAttribute(
+  await expect(page.getByLabel("Conteúdo de factory.yaml")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Voltar ao blueprint" })).toBeVisible();
+  await page.getByRole("button", { name: "Voltar ao blueprint" }).click();
+  await expect(viewTabs.getByRole("tab", { name: "Blueprint" })).toHaveAttribute(
     "aria-selected",
     "true",
   );
@@ -779,5 +826,618 @@ test("S6 Sala sem linha, cancelar, repetir e mobile sem overflow", async ({ page
     await expect(room).toHaveCount(0);
   } finally {
     await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("S7 Arquivos OFS modo foco, arvore, rascunho, salvar, descartar e diagnosticos", async ({
+  page,
+  request,
+}) => {
+  const root = await mkdtemp(join(tmpdir(), "polv-files-"));
+  try {
+    await writeFullOfsFactory(root);
+    const ipcCalls: Array<{ command: string; args: Record<string, unknown> }> = [];
+    page.on("request", (req) => {
+      if (!req.url().includes("/__ipc/")) return;
+      const command = req.url().split("/__ipc/")[1]?.split("?")[0] ?? "";
+      try {
+        ipcCalls.push({ command, args: (req.postDataJSON() ?? {}) as Record<string, unknown> });
+      } catch {
+        // requisição sem JSON
+      }
+    });
+    await registerPracticeFactory(page, root);
+    await page.getByRole("tab", { name: "Arquivos" }).click();
+    await expect(page.getByRole("main", { name: "Fábrica" })).toBeVisible();
+    await expect(page.getByRole("tab", { name: "Blueprint" })).toHaveCount(0);
+    await expect(page.getByRole("tab", { name: "Métricas" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Voltar ao blueprint" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "factory.yaml", exact: true })).toBeVisible();
+
+    const textarea = page.getByLabel("Conteúdo de factory.yaml");
+    await expect(textarea).toBeVisible();
+    const original = await textarea.inputValue();
+    expect(original).toContain("Linha A");
+    await expect(page.getByText("Sem alterações").first()).toBeVisible();
+    await expect(page.getByRole("button", { name: "Salvar arquivo" })).toBeDisabled();
+    await expect(page.getByRole("button", { name: "Descartar alterações" })).toBeDisabled();
+    await expect(page.getByRole("button", { name: "Mais ações do editor" })).toBeVisible();
+
+    await page.getByRole("button", { name: "factory.yaml", exact: true }).click();
+    const tree = page.getByRole("dialog", { name: "Arquivos da linha" });
+    await expect(tree).toBeVisible();
+    await expect(tree.getByRole("button", { name: "polv-factory.yaml" })).toBeVisible();
+    await expect(tree.getByRole("button", { name: "factory.yaml", exact: true })).toBeVisible();
+    await expect(
+      tree.getByRole("button", { name: "warp-factory-component-exports.yaml" }).first(),
+    ).toBeVisible();
+    for (const group of [
+      "workers/",
+      "automations/",
+      "scorers/",
+      "runners/",
+      "webhooks/",
+      "benchmarks/",
+      "imports/",
+      "settings/",
+    ]) {
+      await expect(tree.getByText(group, { exact: true })).toBeVisible();
+    }
+    await expect(tree.getByText(root, { exact: true })).toBeVisible();
+    await expect(tree.getByRole("button", { name: "foreman" })).toBeVisible();
+    await expect(tree.getByRole("button", { name: "Revisão diária" })).toBeVisible();
+
+    await tree.getByRole("button", { name: "foreman" }).click();
+    await expect(tree).toHaveCount(0);
+    const workerArea = page.getByLabel("Conteúdo de workers/foreman/worker.md");
+    await expect(workerArea).toBeVisible();
+    await expect(workerArea).toHaveValue(/Você coordena a linha A/);
+    expect(
+      ipcCalls.some(
+        (call) =>
+          call.command === "factory_file_read" &&
+          call.args.path === "lines/a/workers/foreman/worker.md",
+      ),
+    ).toBe(true);
+
+    await page.getByRole("button", { name: "workers/foreman/worker.md", exact: true }).click();
+    const tree2 = page.getByRole("dialog", { name: "Arquivos da linha" });
+    await tree2.getByRole("button", { name: "factory.yaml", exact: true }).click();
+    const ta = page.getByLabel("Conteúdo de factory.yaml");
+    const edited = `${original}\n# alteração local e2e\n`;
+    await ta.fill(edited);
+    await expect(page.getByText("Alterações não salvas").first()).toBeVisible();
+    await expect(page.getByRole("button", { name: "Salvar arquivo" })).toBeEnabled();
+    await expect(page.getByRole("button", { name: "Descartar alterações" })).toBeEnabled();
+
+    await page.getByRole("button", { name: "factory.yaml", exact: true }).click();
+    const tree3 = page.getByRole("dialog", { name: "Arquivos da linha" });
+    const dirtyItem = tree3.getByRole("button", { name: "factory.yaml", exact: true });
+    await expect(dirtyItem).toHaveAttribute("data-dirty", "true");
+    await tree3.getByRole("button", { name: "foreman" }).click();
+    await expect(page.getByLabel("Conteúdo de workers/foreman/worker.md")).toBeVisible();
+    await page.getByRole("button", { name: "workers/foreman/worker.md", exact: true }).click();
+    await page
+      .getByRole("dialog", { name: "Arquivos da linha" })
+      .getByRole("button", { name: "factory.yaml", exact: true })
+      .click();
+    await expect(page.getByLabel("Conteúdo de factory.yaml")).toHaveValue(edited);
+
+    await page.getByRole("button", { name: "Voltar ao blueprint" }).click();
+    await expect(page.getByRole("tab", { name: "Arquivos" })).toBeVisible();
+    await page.getByRole("tab", { name: "Arquivos" }).click();
+    await expect(page.getByLabel("Conteúdo de factory.yaml")).toHaveValue(edited);
+    await expect(page.getByText("Alterações não salvas").first()).toBeVisible();
+
+    await page.getByRole("button", { name: "Descartar alterações" }).click();
+    await expect(page.getByLabel("Conteúdo de factory.yaml")).toHaveValue(original);
+    await expect(page.getByText("Sem alterações").first()).toBeVisible();
+    await expect(page.getByRole("button", { name: "Salvar arquivo" })).toBeDisabled();
+    await expect(page.getByRole("button", { name: "Descartar alterações" })).toBeDisabled();
+
+    const savedByShortcut = `${original}\n# salvo ctrl s\n`;
+    const shortcutArea = page.getByLabel("Conteúdo de factory.yaml");
+    await shortcutArea.fill(savedByShortcut);
+    await shortcutArea.focus();
+    await page.keyboard.press("Control+s");
+    await expect(page.getByText("Arquivo salvo: factory.yaml")).toBeVisible();
+    await expect(page.getByText("Sem alterações").first()).toBeVisible();
+    await expect(page.getByRole("button", { name: "Salvar arquivo" })).toBeDisabled();
+    const fs = await import("node:fs");
+    expect(fs.readFileSync(join(root, "lines", "a", "factory.yaml"), "utf8")).toBe(savedByShortcut);
+    expect(
+      ipcCalls.some(
+        (call) =>
+          call.command === "factory_file_write" &&
+          call.args.path === "lines/a/factory.yaml" &&
+          String(call.args.expectedVersion).startsWith("sha256:"),
+      ),
+    ).toBe(true);
+
+    // Salvar worker reflete em Recursos.
+    await page.getByRole("button", { name: "factory.yaml", exact: true }).click();
+    await page
+      .getByRole("dialog", { name: "Arquivos da linha" })
+      .getByRole("button", { name: "foreman" })
+      .click();
+    const workerEdit = page.getByLabel("Conteúdo de workers/foreman/worker.md");
+    const workerOriginal = await workerEdit.inputValue();
+    await workerEdit.fill(`${workerOriginal}\nPrompt atualizado pelo editor e2e.\n`);
+    await page.getByRole("button", { name: "Salvar arquivo" }).click();
+    await expect(page.getByText("Arquivo salvo: workers/foreman/worker.md")).toBeVisible();
+    await page.getByRole("button", { name: "Voltar ao blueprint" }).click();
+    await page.getByRole("tab", { name: "Recursos" }).click();
+    await expect(page.getByText(/Prompt atualizado pelo editor e2e/)).toBeVisible();
+
+    // Salvar factory.yaml reflete no Blueprint.
+    await page.getByRole("tab", { name: "Arquivos" }).click();
+    await page.getByRole("button", { name: "workers/foreman/worker.md", exact: true }).click();
+    await page
+      .getByRole("dialog", { name: "Arquivos da linha" })
+      .getByRole("button", { name: "factory.yaml", exact: true })
+      .click();
+    const blueprintArea = page.getByLabel("Conteúdo de factory.yaml");
+    const blueprintContent = await blueprintArea.inputValue();
+    await blueprintArea.fill(
+      blueprintContent.replace("displayName: Triagem", "displayName: Triagem E2E"),
+    );
+    await page.getByRole("button", { name: "Salvar arquivo" }).click();
+    await expect(page.getByText("Arquivo salvo: factory.yaml")).toBeVisible();
+    await page.getByRole("button", { name: "Voltar ao blueprint" }).click();
+    await expect(page.getByRole("button", { name: /Triagem E2E/ }).first()).toBeVisible();
+
+    // YAML inválido é gravado, diagnosticado e bloqueia novas ordens.
+    await page.getByRole("tab", { name: "Arquivos" }).click();
+    const invalidArea = page.getByLabel("Conteúdo de factory.yaml");
+    const invalid = 'schemaVersion: "0.2.0"\nblueprint: [\n';
+    await invalidArea.fill(invalid);
+    await page.getByRole("button", { name: "Salvar arquivo" }).click();
+    await expect(page.getByText("Arquivo salvo: factory.yaml")).toBeVisible();
+    await expect(
+      page.getByRole("alert").filter({ hasText: "YAML inválido" }).first(),
+    ).toBeVisible();
+    await expect(page.getByLabel("Conteúdo de factory.yaml")).toHaveValue(invalid);
+    await expect(page.getByRole("button", { name: "Salvar arquivo" })).toBeDisabled();
+    expect(fs.readFileSync(join(root, "lines", "a", "factory.yaml"), "utf8")).toBe(invalid);
+    const factoriesRes = await request.post("http://127.0.0.1:4174/__ipc/factory_list", {
+      data: {},
+    });
+    const factoryId = (await factoriesRes.json()).data.factories[0].id as string;
+    const runRes = await request.post("http://127.0.0.1:4174/__ipc/factory_run_start", {
+      data: { factoryId, lineId: "linha-a", prompt: "Ordem bloqueada por YAML inválido" },
+    });
+    expect(runRes.status()).toBe(400);
+    expect((await runRes.json()).code).toBe("factory_invalid");
+
+    // Manifesto inválido também é preservado, diagnosticado e reparável no editor.
+    await page.getByRole("button", { name: "factory.yaml", exact: true }).click();
+    await page
+      .getByRole("dialog", { name: "Arquivos da linha" })
+      .getByRole("button", { name: "polv-factory.yaml" })
+      .click();
+    const manifestArea = page.getByLabel("Conteúdo de polv-factory.yaml");
+    const originalManifest = await manifestArea.inputValue();
+    const brokenManifest = "schemaVersion: 1\nlines: [\n";
+    await manifestArea.fill(brokenManifest);
+    await page.getByRole("button", { name: "Salvar arquivo" }).click();
+    await expect(page.getByText("Arquivo salvo: polv-factory.yaml")).toBeVisible();
+    await expect(
+      page.getByRole("alert").filter({ hasText: "YAML inválido" }).first(),
+    ).toBeVisible();
+    await expect(page.getByLabel("Conteúdo de polv-factory.yaml")).toHaveValue(brokenManifest);
+    expect(fs.readFileSync(join(root, "polv-factory.yaml"), "utf8")).toBe(brokenManifest);
+    await page.getByLabel("Conteúdo de polv-factory.yaml").fill(originalManifest);
+    await page.getByRole("button", { name: "Salvar arquivo" }).click();
+    await expect(page.getByText("Arquivo salvo: polv-factory.yaml")).toBeVisible();
+    await expect(page.getByRole("alert").filter({ hasText: "polv-factory.yaml" })).toHaveCount(0);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("S7 menu do editor, ajuda, abrir pasta, estagio no arquivo OFS e mobile", async ({ page }) => {
+  const root = await mkdtemp(join(tmpdir(), "polv-files-menu-"));
+  try {
+    await writePracticeFactory(root);
+    await registerPracticeFactory(page, root);
+    await page.getByRole("tab", { name: "Arquivos" }).click();
+    const area = page.getByLabel("Conteúdo de factory.yaml");
+    await expect(area).toBeVisible();
+    const original = await area.inputValue();
+    await area.fill(`${original}\n# rascunho preservado\n`);
+    await page.getByRole("button", { name: "Voltar ao blueprint" }).click();
+    await expect(page.getByRole("complementary", { name: /Detalhes do estágio/ })).toBeVisible();
+    await page.getByRole("button", { name: "Abrir este estágio no arquivo OFS" }).click();
+    const stageArea = page.getByLabel("Conteúdo de factory.yaml");
+    await expect(stageArea).toBeVisible();
+    await expect(stageArea).toHaveValue(/# rascunho preservado/);
+    await expect(page.getByText("Alterações não salvas").first()).toBeVisible();
+    await expect(stageArea).toBeFocused();
+    const selected = await stageArea.evaluate((el) => {
+      const textarea = el as HTMLTextAreaElement;
+      return textarea.value.slice(textarea.selectionStart, textarea.selectionEnd);
+    });
+    expect(selected).toBe("build");
+
+    const axe = await new AxeBuilder({ page }).analyze();
+    const serious = axe.violations.filter(
+      (violation) => violation.impact === "serious" || violation.impact === "critical",
+    );
+    expect(
+      serious.map((violation) => ({
+        id: violation.id,
+        nodes: violation.nodes.map((node) => node.target),
+      })),
+    ).toEqual([]);
+
+    await page.getByRole("button", { name: "Mais ações do editor" }).click();
+    const menu = page.getByRole("menu", { name: "Mais ações do editor" });
+    await expect(menu.getByRole("menuitem", { name: "Abrir pasta no gerenciador" })).toBeVisible();
+    await expect(menu.getByRole("menuitem", { name: "Ver blueprint" })).toBeVisible();
+    await menu.getByRole("menuitem", { name: "Como a edição funciona" }).click();
+    const help = page.getByRole("dialog", { name: "Como a edição funciona" });
+    await expect(help).toBeVisible();
+    await expect(help.getByText("Os arquivos OFS são a fonte de verdade da linha.")).toBeVisible();
+    await expect(help.getByText(/define estágios, prompts, gates e transições/)).toBeVisible();
+    await expect(help.getByText(/guarda o papel, o modelo e o prompt do worker/)).toBeVisible();
+    await expect(
+      help.getByText(/Automações e scorers ficam nos arquivos correspondentes/),
+    ).toBeVisible();
+    await help.getByRole("button", { name: "Entendi" }).click();
+    await expect(help).toHaveCount(0);
+
+    await page.getByRole("button", { name: "Mais ações do editor" }).click();
+    await page
+      .getByRole("menu", { name: "Mais ações do editor" })
+      .getByRole("menuitem", { name: "Abrir pasta no gerenciador" })
+      .click();
+    await expect(page.getByText(new RegExp(`Pasta aberta no gerenciador:.*${root}`))).toBeVisible();
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await noOverflow(page);
+    await expect(page.getByLabel("Conteúdo de factory.yaml")).toBeVisible();
+    await page.getByRole("button", { name: "factory.yaml", exact: true }).click();
+    const tree = page.getByRole("dialog", { name: "Arquivos da linha" });
+    await expect(tree).toBeVisible();
+    await expect(tree.getByText("workers/", { exact: true })).toBeVisible();
+    const treeWidth = await tree.evaluate((el) => el.getBoundingClientRect().width);
+    expect(treeWidth).toBeLessThanOrEqual(300);
+    await tree.getByRole("button", { name: "Fechar arquivos" }).click();
+    await page.setViewportSize({ width: 320, height: 720 });
+    await noOverflow(page);
+    await expect(page.getByLabel("Conteúdo de factory.yaml")).toBeVisible();
+    await page.getByRole("button", { name: "factory.yaml", exact: true }).click();
+    const narrowTree = page.getByRole("dialog", { name: "Arquivos da linha" });
+    await expect(narrowTree.getByText("workers/", { exact: true })).toBeVisible();
+    const narrowWidth = await narrowTree.evaluate((el) => el.getBoundingClientRect().width);
+    expect(narrowWidth).toBeLessThanOrEqual(300);
+    await noOverflow(page);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("S7 rascunho durante save em voo, conflito externo, reload e overwrite", async ({ page }) => {
+  const root = await mkdtemp(join(tmpdir(), "polv-files-save-"));
+  try {
+    await writePracticeFactory(root);
+    await registerPracticeFactory(page, root);
+    await page.getByRole("tab", { name: "Arquivos" }).click();
+    const area = page.getByLabel("Conteúdo de factory.yaml");
+    const original = await area.inputValue();
+    const firstSave = `${original}\n# primeiro save\n`;
+    const typedDuring = `${firstSave}# digitado durante o save\n`;
+    let writeRequests = 0;
+    let releaseWrite: () => void = () => {};
+    const gate = new Promise<void>((resolve) => {
+      releaseWrite = resolve;
+    });
+    await page.route("**/__ipc/factory_file_write", async (route) => {
+      writeRequests += 1;
+      await gate;
+      await route.continue();
+    });
+    await area.fill(firstSave);
+    await page.getByRole("button", { name: "Salvar arquivo" }).click();
+    await expect.poll(() => writeRequests).toBe(1);
+    await page.keyboard.press("Control+s");
+    await page.keyboard.press("Control+s");
+    expect(writeRequests).toBe(1);
+    await expect(area).toBeEnabled();
+    await area.fill(typedDuring);
+    releaseWrite();
+    await expect(page.getByText("Arquivo salvo: factory.yaml").first()).toBeVisible();
+    await expect(page.getByText("Alterações não salvas").first()).toBeVisible();
+    await expect(area).toHaveValue(typedDuring);
+    const fs = await import("node:fs");
+    expect(fs.readFileSync(join(root, "lines", "a", "factory.yaml"), "utf8")).toBe(firstSave);
+    await page.unroute("**/__ipc/factory_file_write");
+    await page.getByRole("button", { name: "Salvar arquivo" }).click();
+    await expect(page.getByText("Sem alterações").first()).toBeVisible();
+    expect(fs.readFileSync(join(root, "lines", "a", "factory.yaml"), "utf8")).toBe(typedDuring);
+
+    // Conflito externo: mantém rascunho, oferece recarregar ou salvar por cima.
+    const external = `${typedDuring}# externo\n`;
+    fs.writeFileSync(join(root, "lines", "a", "factory.yaml"), external);
+    const local = `${typedDuring}# local\n`;
+    await area.fill(local);
+    await page.getByRole("button", { name: "Salvar arquivo" }).click();
+    await expect(page.getByText("O arquivo mudou no disco").first()).toBeVisible();
+    await expect(page.getByRole("button", { name: "Recarregar do disco" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Salvar por cima" })).toBeVisible();
+    await expect(area).toHaveValue(local);
+    expect(fs.readFileSync(join(root, "lines", "a", "factory.yaml"), "utf8")).toBe(external);
+    await page.getByRole("button", { name: "Salvar por cima" }).click();
+    await expect(page.getByText("Arquivo salvo: factory.yaml").first()).toBeVisible();
+    await expect(page.getByText("Sem alterações").first()).toBeVisible();
+    expect(fs.readFileSync(join(root, "lines", "a", "factory.yaml"), "utf8")).toBe(local);
+
+    // Novo conflito: recarregar do disco confirma e descarta o rascunho.
+    const external2 = `${local}# externo 2\n`;
+    fs.writeFileSync(join(root, "lines", "a", "factory.yaml"), external2);
+    await area.fill(`${local}# local 2\n`);
+    await page.getByRole("button", { name: "Salvar arquivo" }).click();
+    await expect(page.getByText("O arquivo mudou no disco").first()).toBeVisible();
+    await page.getByRole("button", { name: "Recarregar do disco" }).click();
+    const confirm = page.getByRole("dialog", { name: "Recarregar do disco?" });
+    await expect(confirm).toBeVisible();
+    await confirm.getByRole("button", { name: "Descartar rascunho e recarregar" }).click();
+    await expect(confirm).toHaveCount(0);
+    await expect(area).toHaveValue(external2);
+    await expect(page.getByText("Sem alterações").first()).toBeVisible();
+    await expect(page.getByText("O arquivo mudou no disco")).toHaveCount(0);
+  } finally {
+    await page.unroute("**/__ipc/factory_file_write").catch(() => {});
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("S7 IPC de arquivos: allowlist, conflito concorrente, 413, 404, symlink, pasta e guarda dev-server", async ({
+  request,
+}) => {
+  const root = await mkdtemp(join(tmpdir(), "polv-files-ipc-"));
+  const outside = await mkdtemp(join(tmpdir(), "polv-files-out-"));
+  try {
+    await writePracticeFactory(root);
+    const fs = await import("node:fs");
+    const http = await import("node:http");
+    const register = await request.post("http://127.0.0.1:4174/__ipc/factory_register", {
+      data: { path: root },
+    });
+    expect(register.status()).toBe(200);
+    const factoryId = (await register.json()).data.registration.id as string;
+    const list = await request.post("http://127.0.0.1:4174/__ipc/factory_files_list", {
+      data: { factoryId },
+    });
+    expect(list.status()).toBe(200);
+    const files = (await list.json()).data.files as Array<{
+      path: string;
+      displayPath: string;
+      lineId?: string | null;
+    }>;
+    expect(files.some((file) => file.path === "polv-factory.yaml")).toBe(true);
+    const factoryPath = files.find((file) => file.path === "lines/a/factory.yaml");
+    expect(factoryPath?.displayPath).toBe("factory.yaml");
+    expect(factoryPath?.lineId).toBe("linha-a");
+
+    const read = await request.post("http://127.0.0.1:4174/__ipc/factory_file_read", {
+      data: { factoryId, path: "lines/a/factory.yaml" },
+    });
+    expect(read.status()).toBe(200);
+    const readData = (await read.json()).data as { content: string; version: string };
+    expect(readData.version).toMatch(/^sha256:[0-9a-f]{64}$/);
+
+    for (const badPath of ["../fora.yaml", "/etc/passwd", "lines/.oculto/x.yaml", "README.md"]) {
+      const bad = await request.post("http://127.0.0.1:4174/__ipc/factory_file_read", {
+        data: { factoryId, path: badPath },
+      });
+      expect(bad.status()).toBe(400);
+      expect((await bad.json()).code).toBe("path_not_allowed");
+    }
+    const missing = await request.post("http://127.0.0.1:4174/__ipc/factory_file_read", {
+      data: { factoryId, path: "lines/a/runners/nao-existe.yaml" },
+    });
+    expect(missing.status()).toBe(404);
+    expect((await missing.json()).code).toBe("not_found");
+
+    // 413 too_large.
+    const tooLarge = await request.post("http://127.0.0.1:4174/__ipc/factory_file_write", {
+      data: {
+        factoryId,
+        path: "lines/a/workers/foreman/worker.md",
+        content: "x".repeat(1024 * 1024 + 1),
+        expectedVersion: "sha256:0",
+      },
+    });
+    expect(tooLarge.status()).toBe(413);
+    expect((await tooLarge.json()).code).toBe("too_large");
+
+    // Conflito externo e sobrescrita explícita.
+    fs.writeFileSync(join(root, "lines/a/factory.yaml"), `${readData.content}# externo\n`);
+    const conflict = await request.post("http://127.0.0.1:4174/__ipc/factory_file_write", {
+      data: {
+        factoryId,
+        path: "lines/a/factory.yaml",
+        content: `${readData.content}# local\n`,
+        expectedVersion: readData.version,
+      },
+    });
+    expect(conflict.status()).toBe(409);
+    expect((await conflict.json()).code).toBe("conflict");
+    expect(fs.readFileSync(join(root, "lines/a/factory.yaml"), "utf8")).toBe(
+      `${readData.content}# externo\n`,
+    );
+    const freshRead = await request.post("http://127.0.0.1:4174/__ipc/factory_file_read", {
+      data: { factoryId, path: "lines/a/factory.yaml" },
+    });
+    const fresh = (await freshRead.json()).data as { version: string; content: string };
+    const overwritten = await request.post("http://127.0.0.1:4174/__ipc/factory_file_write", {
+      data: {
+        factoryId,
+        path: "lines/a/factory.yaml",
+        content: `${fresh.content}# por cima\n`,
+        expectedVersion: fresh.version,
+      },
+    });
+    expect(overwritten.status()).toBe(200);
+    const overwrittenData = (await overwritten.json()).data as { version: string };
+    expect(overwrittenData.version).toMatch(/^sha256:/);
+    const oldAgain = await request.post("http://127.0.0.1:4174/__ipc/factory_file_write", {
+      data: {
+        factoryId,
+        path: "lines/a/factory.yaml",
+        content: "antigo",
+        expectedVersion: fresh.version,
+      },
+    });
+    expect(oldAgain.status()).toBe(409);
+
+    // Dois escritores concorrentes com mesmo expectedVersion: um 200, outro 409.
+    const currentRead = await request.post("http://127.0.0.1:4174/__ipc/factory_file_read", {
+      data: { factoryId, path: "lines/a/factory.yaml" },
+    });
+    const current = (await currentRead.json()).data as { content: string; version: string };
+    const contentA = `${current.content}# escritor A\n`;
+    const contentB = `${current.content}# escritor B\n`;
+    const [resA, resB] = await Promise.all([
+      request.post("http://127.0.0.1:4174/__ipc/factory_file_write", {
+        data: {
+          factoryId,
+          path: "lines/a/factory.yaml",
+          content: contentA,
+          expectedVersion: current.version,
+        },
+      }),
+      request.post("http://127.0.0.1:4174/__ipc/factory_file_write", {
+        data: {
+          factoryId,
+          path: "lines/a/factory.yaml",
+          content: contentB,
+          expectedVersion: current.version,
+        },
+      }),
+    ]);
+    const statuses = [resA.status(), resB.status()].sort((a, b) => a - b);
+    expect(statuses).toEqual([200, 409]);
+    const winner = resA.status() === 200 ? resA : resB;
+    const winnerData = (await winner.json()).data as { version: string };
+    const diskNow = fs.readFileSync(join(root, "lines/a/factory.yaml"), "utf8");
+    expect(diskNow).toBe(contentA === diskNow ? contentA : contentB);
+    const verified = await request.post("http://127.0.0.1:4174/__ipc/factory_file_read", {
+      data: { factoryId, path: "lines/a/factory.yaml" },
+    });
+    expect((await verified.json()).data.version).toBe(winnerData.version);
+
+    // Alvo removido: 404.
+    const workerPath = "lines/a/workers/foreman/worker.md";
+    const workerRead = await request.post("http://127.0.0.1:4174/__ipc/factory_file_read", {
+      data: { factoryId, path: workerPath },
+    });
+    const workerVersion = (await workerRead.json()).data.version as string;
+    fs.unlinkSync(join(root, workerPath));
+    const deletedWrite = await request.post("http://127.0.0.1:4174/__ipc/factory_file_write", {
+      data: { factoryId, path: workerPath, content: "x", expectedVersion: workerVersion },
+    });
+    expect(deletedWrite.status()).toBe(404);
+    expect((await deletedWrite.json()).code).toBe("not_found");
+
+    // Symlink em diretório conhecido rejeita leitura, escrita, listagem e inspeção.
+    const outsideDir = join(outside, "scorers");
+    fs.mkdirSync(outsideDir, { recursive: true });
+    fs.writeFileSync(join(outsideDir, "x.md"), "fora");
+    fs.symlinkSync(outsideDir, join(root, "lines/a/runners-link"));
+    fs.rmSync(join(root, "lines/a/scorers"), { recursive: true, force: true });
+    fs.symlinkSync(outsideDir, join(root, "lines/a/scorers"));
+    for (const [command, data] of [
+      ["factory_files_list", { factoryId }],
+      ["factory_file_read", { factoryId, path: "lines/a/factory.yaml" }],
+      [
+        "factory_file_write",
+        {
+          factoryId,
+          path: "lines/a/factory.yaml",
+          content: "x",
+          expectedVersion: winnerData.version,
+        },
+      ],
+      ["factory_detail", { factoryId }],
+    ] as const) {
+      const response = await request.post(`http://127.0.0.1:4174/__ipc/${command}`, { data });
+      expect(response.status()).toBe(400);
+      expect((await response.json()).code).toBe("path_not_allowed");
+    }
+    fs.unlinkSync(join(root, "lines/a/scorers"));
+    fs.mkdirSync(join(root, "lines/a/scorers"), { recursive: true });
+    fs.unlinkSync(join(root, "lines/a/runners-link"));
+    const linkRoot = `${root}-link`;
+    fs.symlinkSync(root, linkRoot);
+    const linkedRegister = await request.post("http://127.0.0.1:4174/__ipc/factory_register", {
+      data: { path: linkRoot },
+    });
+    expect(linkedRegister.status()).toBe(400);
+    expect((await linkedRegister.json()).code).toBe("path_not_allowed");
+    fs.unlinkSync(linkRoot);
+
+    // Abrir pasta: não registrada e ausente dão 404; registrada retorna o caminho canônico.
+    const unregistered = await request.post("http://127.0.0.1:4174/__ipc/factory_open_folder", {
+      data: { factoryId: "factory-inexistente" },
+    });
+    expect(unregistered.status()).toBe(404);
+    fs.renameSync(root, `${root}-movida`);
+    const missingFolder = await request.post("http://127.0.0.1:4174/__ipc/factory_open_folder", {
+      data: { factoryId },
+    });
+    expect(missingFolder.status()).toBe(404);
+    fs.renameSync(`${root}-movida`, root);
+    const opened = await request.post("http://127.0.0.1:4174/__ipc/factory_open_folder", {
+      data: { factoryId },
+    });
+    expect(opened.status()).toBe(200);
+    expect((await opened.json()).data.path).toBe(fs.realpathSync(root));
+
+    // Guarda do dev-server: Host/Origin/Content-Type inválidos recebem 403 sem dispatch.
+    const evilOrigin = await request.post("http://127.0.0.1:4174/__ipc/workspace_load", {
+      headers: { Origin: "http://evil.example" },
+      data: {},
+    });
+    expect(evilOrigin.status()).toBe(403);
+    expect((await evilOrigin.json()).code).toBe("origin_not_allowed");
+    const plain = await request.post("http://127.0.0.1:4174/__ipc/workspace_load", {
+      headers: { "Content-Type": "text/plain" },
+      data: "{}",
+    });
+    expect(plain.status()).toBe(403);
+    const localOrigin = await request.post("http://127.0.0.1:4174/__ipc/workspace_load", {
+      headers: { Origin: "http://127.0.0.1:1420" },
+      data: {},
+    });
+    expect(localOrigin.status()).toBe(200);
+    const rawStatus = await new Promise<number>((resolve, reject) => {
+      const body = "{}";
+      const req = http.request(
+        {
+          host: "127.0.0.1",
+          port: 4174,
+          path: "/__ipc/workspace_load",
+          method: "POST",
+          headers: {
+            Host: "evil.example",
+            Origin: "http://127.0.0.1:1420",
+            "Content-Type": "application/json",
+            "Content-Length": Buffer.byteLength(body),
+          },
+        },
+        (res) => {
+          res.resume();
+          resolve(res.statusCode ?? 0);
+        },
+      );
+      req.on("error", reject);
+      req.end(body);
+    });
+    expect(rawStatus).toBe(403);
+  } finally {
+    await rm(root, { recursive: true, force: true }).catch(() => {});
+    await rm(outside, { recursive: true, force: true }).catch(() => {});
   }
 });

@@ -60,6 +60,30 @@ pub fn open(path: &Path) -> StoreResult<Connection> {
     Ok(conn)
 }
 
+/// Runs `f` inside a `BEGIN IMMEDIATE` transaction on `conn`.
+/// Serializes writers across processes before any disk read/compare/write.
+pub fn immediate_transaction<T, E, F>(conn: &Connection, f: F) -> Result<T, E>
+where
+    E: From<StoreError>,
+    F: FnOnce(&Connection) -> Result<T, E>,
+{
+    conn.execute_batch("BEGIN IMMEDIATE")
+        .map_err(|err| E::from(StoreError::from(err)))?;
+    match f(conn) {
+        Ok(value) => {
+            if let Err(err) = conn.execute_batch("COMMIT") {
+                let _ = conn.execute_batch("ROLLBACK");
+                return Err(E::from(StoreError::from(err)));
+            }
+            Ok(value)
+        }
+        Err(err) => {
+            let _ = conn.execute_batch("ROLLBACK");
+            Err(err)
+        }
+    }
+}
+
 fn ensure_agent_tables(conn: &Connection) -> StoreResult<()> {
     conn.execute_batch(
         "CREATE TABLE IF NOT EXISTS agent_remote_sessions (
@@ -1261,5 +1285,82 @@ mod tests {
         delete_factory(&conn, "factory-1").unwrap();
         assert!(list_factories(&conn).unwrap().is_empty());
         assert!(list_factory_runs(&conn, None, 10).unwrap().is_empty());
+    }
+}
+
+#[cfg(test)]
+mod immediate_tx_tests {
+    use super::*;
+    use std::sync::{Arc, Barrier};
+    use std::thread;
+    use std::time::Duration;
+
+    #[test]
+    fn immediate_transaction_serializes_concurrent_writers() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("lock.sqlite");
+        let conn = open(&path).unwrap();
+        conn.execute_batch(
+            "CREATE TABLE IF NOT EXISTS lock_counter (id INTEGER PRIMARY KEY, value INTEGER NOT NULL);
+             INSERT OR IGNORE INTO lock_counter(id, value) VALUES (1, 0);",
+        )
+        .unwrap();
+        drop(conn);
+        let barrier = Arc::new(Barrier::new(2));
+        let mut handles = Vec::new();
+        for _ in 0..2 {
+            let db = path.clone();
+            let barrier = Arc::clone(&barrier);
+            handles.push(thread::spawn(move || {
+                let conn = open(&db).unwrap();
+                barrier.wait();
+                immediate_transaction(&conn, |conn| -> StoreResult<()> {
+                    let current: i64 =
+                        conn.query_row("SELECT value FROM lock_counter WHERE id = 1", [], |row| {
+                            row.get(0)
+                        })?;
+                    thread::sleep(Duration::from_millis(80));
+                    conn.execute(
+                        "UPDATE lock_counter SET value = ?1 WHERE id = 1",
+                        params![current + 1],
+                    )?;
+                    Ok(())
+                })
+                .unwrap();
+            }));
+        }
+        for handle in handles {
+            handle.join().unwrap();
+        }
+        let conn = open(&path).unwrap();
+        let value: i64 = conn
+            .query_row("SELECT value FROM lock_counter WHERE id = 1", [], |row| {
+                row.get(0)
+            })
+            .unwrap();
+        assert_eq!(value, 2);
+    }
+
+    #[test]
+    fn immediate_transaction_rolls_back_on_error() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("rollback.sqlite");
+        let conn = open(&path).unwrap();
+        conn.execute_batch(
+            "CREATE TABLE IF NOT EXISTS lock_counter (id INTEGER PRIMARY KEY, value INTEGER NOT NULL);
+             INSERT OR IGNORE INTO lock_counter(id, value) VALUES (1, 0);",
+        )
+        .unwrap();
+        let result: StoreResult<()> = immediate_transaction(&conn, |conn| {
+            conn.execute("UPDATE lock_counter SET value = 99 WHERE id = 1", [])?;
+            Err(StoreError::Io(std::io::Error::other("falha proposital")))
+        });
+        assert!(result.is_err());
+        let value: i64 = conn
+            .query_row("SELECT value FROM lock_counter WHERE id = 1", [], |row| {
+                row.get(0)
+            })
+            .unwrap();
+        assert_eq!(value, 0);
     }
 }

@@ -31,16 +31,10 @@ import type {
   FactoryStageInfo,
 } from "../../lib/types";
 import { useWorkspace } from "../../store/workspace";
+import { FactoryFilesPanel, type PendingFactoryFile } from "./FactoryFilesPanel";
 import styles from "./FactoryPage.module.css";
 
 type DetailTab = "blueprint" | "files" | "resources" | "metrics";
-type PendingFile = {
-  lineId: string;
-  linePath: string;
-  kind: "line" | "stage";
-  stage?: string | null;
-} | null;
-
 type StageNodeData = {
   stage: FactoryStageInfo;
   selected: boolean;
@@ -305,7 +299,7 @@ function StageInspector({
 }: {
   line: FactoryLineView;
   stageName: string | null;
-  openFile: (pending: NonNullable<PendingFile>) => void;
+  openFile: (pending: NonNullable<PendingFactoryFile>) => void;
 }) {
   const stage =
     line.graph.stages.find((item) => item.name === stageName) ?? line.graph.stages[0] ?? null;
@@ -463,9 +457,9 @@ function ResourcesPanel({ line, warnings }: { line: FactoryLineView; warnings: F
                           model: worker.model ?? t("factory.modelUnset"),
                         })}
                       </span>
-                      {worker.description || worker.bodyPreview ? (
+                      {worker.bodyPreview || worker.description ? (
                         <span className={styles.facPromptPreview}>
-                          {worker.description || worker.bodyPreview}
+                          {worker.bodyPreview || worker.description}
                         </span>
                       ) : null}
                     </div>
@@ -831,7 +825,8 @@ export function FactoryPage() {
   const [dialog, setDialog] = useState<"new" | "open" | null>(null);
   const [detailTab, setDetailTab] = useState<DetailTab>("blueprint");
   const [selectedStage, setSelectedStage] = useState<string | null>(null);
-  const [pendingFile, setPendingFile] = useState<PendingFile>(null);
+  const [pendingFile, setPendingFactoryFile] = useState<PendingFactoryFile>(null);
+  const [fileSelectedPath, setFileSelectedPath] = useState("");
   const [instanceOpen, setInstanceOpen] = useState(false);
   const [instanceBoard, setInstanceBoard] = useState("");
   const [instanceTitle, setInstanceTitle] = useState("");
@@ -853,7 +848,8 @@ export function FactoryPage() {
   // biome-ignore lint/correctness/useExhaustiveDependencies: reset the active tab when another factory is selected
   useEffect(() => {
     setDetailTab("blueprint");
-    setPendingFile(null);
+    setPendingFactoryFile(null);
+    setFileSelectedPath("");
   }, [selectedId]);
 
   const loadList = useCallback(
@@ -1077,9 +1073,24 @@ export function FactoryPage() {
     }
   }
 
-  function openFileTarget(pending: NonNullable<PendingFile>) {
-    setPendingFile(pending);
+  function openFileTarget(pending: NonNullable<PendingFactoryFile>) {
+    setPendingFactoryFile(pending);
     setDetailTab("files");
+  }
+
+  function handlePendingHandled() {
+    setPendingFactoryFile(null);
+  }
+
+  function handleDetailUpdated(next: FactoryDetail) {
+    setDetail(next);
+    setList((prev) =>
+      prev.map((item) => (item.id === next.registration.id ? next.overview : item)),
+    );
+    const nextLines = next.view?.lines ?? [];
+    setLineId((current) =>
+      nextLines.some((line) => line.id === current) ? current : (nextLines[0]?.id ?? ""),
+    );
   }
 
   const factoryErrors = detail?.view
@@ -1106,6 +1117,22 @@ export function FactoryPage() {
     detail?.registration.name ??
     list.find((item) => item.id === selectedId)?.name ??
     t("factory.selectFactory");
+
+  if (detail && detailTab === "files") {
+    return (
+      <FactoryFilesPanel
+        detail={detail}
+        activeLine={activeLine}
+        factoryId={detail.registration.id}
+        selectedPath={fileSelectedPath}
+        onSelectPath={setFileSelectedPath}
+        pendingFile={pendingFile}
+        onPendingHandled={handlePendingHandled}
+        onBack={() => setDetailTab("blueprint")}
+        onDetailUpdated={handleDetailUpdated}
+      />
+    );
+  }
 
   function factorySummary(item: FactoryOverview): string {
     const parts: string[] = [

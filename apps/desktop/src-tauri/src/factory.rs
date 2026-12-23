@@ -1,6 +1,9 @@
 use crate::ApiError;
 use polv_core::gen_id;
-use polv_factory::{create_factory, inspect_factory, FactoryView};
+use polv_factory::{
+    create_factory, inspect_factory, list_factory_files, read_factory_file, validate_factory_root,
+    write_factory_file, FactoryView, FileError,
+};
 use polv_store::{
     current_time_ms, find_factory_by_path, get_factory, list_factories, save_factory,
     FactoryRegistration, StoreError,
@@ -10,6 +13,10 @@ use std::path::{Path, PathBuf};
 
 fn store_err(err: StoreError) -> ApiError {
     err.into()
+}
+
+fn file_err(err: FileError) -> ApiError {
+    ApiError::new(err.code(), err.to_string())
 }
 
 fn expand_path(raw: &str) -> PathBuf {
@@ -145,12 +152,28 @@ pub fn register(db_path: &Path, args: &Value) -> Result<Value, ApiError> {
         ));
     }
     let path = expand_path(raw);
-    if !path.is_dir() {
+    let meta = match std::fs::symlink_metadata(&path) {
+        Ok(meta) => meta,
+        Err(_) => {
+            return Err(ApiError::new(
+                "invalid",
+                format!("pasta não encontrada: {}", path.display()),
+            ))
+        }
+    };
+    if meta.file_type().is_symlink() {
+        return Err(ApiError::new(
+            "path_not_allowed",
+            "a pasta registrada não pode ser um link simbólico",
+        ));
+    }
+    if !meta.is_dir() {
         return Err(ApiError::new(
             "invalid",
             format!("pasta não encontrada: {}", path.display()),
         ));
     }
+    validate_factory_root(&path).map_err(file_err)?;
     let view = inspect_factory(&path).map_err(|e| ApiError::new("invalid", e.to_string()))?;
     let reg = upsert_registration(db_path, &path, &view)?;
     Ok(json!({
@@ -189,6 +212,24 @@ pub fn detail(db_path: &Path, args: &Value) -> Result<Value, ApiError> {
         .map_err(store_err)?
         .ok_or_else(|| ApiError::new("not_found", "fábrica não registrada"))?;
     let path = PathBuf::from(&reg.path);
+    match std::fs::symlink_metadata(&path) {
+        Ok(meta) if meta.file_type().is_symlink() => {
+            return Err(ApiError::new(
+                "path_not_allowed",
+                "a raiz da fábrica não pode ser um link simbólico",
+            ));
+        }
+        Ok(meta) if !meta.is_dir() => {
+            return Err(ApiError::new(
+                "invalid",
+                "a raiz da fábrica deve ser um diretório",
+            ));
+        }
+        Ok(_) => {
+            validate_factory_root(&path).map_err(file_err)?;
+        }
+        Err(_) => {}
+    }
     match inspect_factory(&path) {
         Ok(view) => {
             if view.name != reg.name {
@@ -211,6 +252,143 @@ pub fn detail(db_path: &Path, args: &Value) -> Result<Value, ApiError> {
             "error": err.to_string(),
         })),
     }
+}
+
+fn factory_arg(args: &Value, key: &str, message: &str) -> Result<String, ApiError> {
+    let value = args
+        .get(key)
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .trim()
+        .to_string();
+    if value.is_empty() {
+        return Err(ApiError::new("invalid", message));
+    }
+    Ok(value)
+}
+
+fn registered_factory(
+    db_path: &Path,
+    factory_id: &str,
+) -> Result<polv_store::FactoryRegistration, ApiError> {
+    let conn = polv_store::open(db_path).map_err(store_err)?;
+    get_factory(&conn, factory_id)
+        .map_err(store_err)?
+        .ok_or_else(|| ApiError::new("not_found", "fábrica não registrada"))
+}
+
+fn detail_payload(reg: &polv_store::FactoryRegistration, view: FactoryView) -> Value {
+    json!({
+        "registration": registration_json(reg),
+        "exists": true,
+        "view": view,
+        "overview": overview_for(reg),
+    })
+}
+
+pub fn files_list(db_path: &Path, args: &Value) -> Result<Value, ApiError> {
+    let factory_id = factory_arg(args, "factoryId", "fábrica obrigatória")?;
+    let reg = registered_factory(db_path, &factory_id)?;
+    let files = list_factory_files(Path::new(&reg.path)).map_err(file_err)?;
+    Ok(json!({
+        "factory": registration_json(&reg),
+        "files": files,
+    }))
+}
+
+pub fn file_read(db_path: &Path, args: &Value) -> Result<Value, ApiError> {
+    let factory_id = factory_arg(args, "factoryId", "fábrica obrigatória")?;
+    let path = factory_arg(args, "path", "caminho do arquivo obrigatório")?;
+    let reg = registered_factory(db_path, &factory_id)?;
+    let file = read_factory_file(Path::new(&reg.path), &path).map_err(file_err)?;
+    serde_json::to_value(file).map_err(|e| ApiError::new("json", e.to_string()))
+}
+
+pub fn file_write(db_path: &Path, args: &Value) -> Result<Value, ApiError> {
+    let factory_id = factory_arg(args, "factoryId", "fábrica obrigatória")?;
+    let path = factory_arg(args, "path", "caminho do arquivo obrigatório")?;
+    let content = args
+        .get("content")
+        .and_then(|v| v.as_str())
+        .ok_or_else(|| ApiError::new("invalid", "conteúdo obrigatório"))?
+        .to_string();
+    let expected_version = factory_arg(args, "expectedVersion", "versão esperada obrigatória")?;
+    let conn = polv_store::open(db_path).map_err(store_err)?;
+    let outcome = polv_store::immediate_transaction(&conn, |conn| -> Result<Value, ApiError> {
+        let reg = get_factory(conn, &factory_id)
+            .map_err(store_err)?
+            .ok_or_else(|| ApiError::new("not_found", "fábrica não registrada"))?;
+        let written = write_factory_file(Path::new(&reg.path), &path, &content, &expected_version)
+            .map_err(file_err)?;
+        let mut updated = reg.clone();
+        if written.view.name != updated.name {
+            polv_store::touch_factory(conn, &updated.id, &written.view.name).map_err(store_err)?;
+            updated.name = written.view.name.clone();
+            updated.updated_at = polv_store::current_time_ms();
+        }
+        let detail = detail_payload(&updated, written.view);
+        Ok(json!({
+            "path": written.path,
+            "displayPath": written.display_path,
+            "version": written.version,
+            "detail": detail,
+        }))
+    })?;
+    Ok(outcome)
+}
+
+pub fn open_folder(db_path: &Path, args: &Value) -> Result<Value, ApiError> {
+    let factory_id = factory_arg(args, "factoryId", "fábrica obrigatória")?;
+    let reg = registered_factory(db_path, &factory_id)?;
+    let raw = PathBuf::from(&reg.path);
+    let meta = match std::fs::symlink_metadata(&raw) {
+        Ok(meta) => meta,
+        Err(_) => {
+            return Err(ApiError::new(
+                "not_found",
+                "pasta da fábrica não encontrada",
+            ))
+        }
+    };
+    if meta.file_type().is_symlink() {
+        return Err(ApiError::new(
+            "path_not_allowed",
+            "a raiz da fábrica não pode ser um link simbólico",
+        ));
+    }
+    if !meta.is_dir() {
+        return Err(ApiError::new(
+            "invalid",
+            "o caminho registrado não é um diretório",
+        ));
+    }
+    let canonical = raw
+        .canonicalize()
+        .map_err(|_| ApiError::new("not_found", "pasta da fábrica não encontrada"))?;
+    validate_factory_root(&canonical).map_err(file_err)?;
+    launch_folder_opener(&canonical)?;
+    Ok(json!({ "path": canonical.to_string_lossy().to_string() }))
+}
+
+fn launch_folder_opener(path: &Path) -> Result<(), ApiError> {
+    #[cfg(target_os = "macos")]
+    let program = "open";
+    #[cfg(target_os = "windows")]
+    let program = "explorer";
+    #[cfg(all(unix, not(target_os = "macos")))]
+    let program = "xdg-open";
+    let mut command = std::process::Command::new(program);
+    command
+        .arg(path)
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null());
+    command.spawn().map(|_| ()).map_err(|err| {
+        ApiError::new(
+            "opener_unavailable",
+            format!("não foi possível abrir o gerenciador de arquivos: {err}"),
+        )
+    })
 }
 
 pub fn unregister(db_path: &Path, args: &Value) -> Result<Value, ApiError> {

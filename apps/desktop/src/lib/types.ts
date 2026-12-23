@@ -312,6 +312,36 @@ export interface FactoryDetail {
 export interface FactoryListResponse {
   factories: FactoryOverview[];
 }
+export interface FactoryFileEntry {
+  path: string;
+  displayPath: string;
+  lineId?: string | null;
+  linePath?: string | null;
+  group: string;
+  kind: string;
+  label: string;
+  sizeBytes: number;
+}
+
+export interface FactoryFilesList {
+  factory: FactoryRegistration;
+  files: FactoryFileEntry[];
+}
+
+export interface FactoryFileRead {
+  path: string;
+  displayPath: string;
+  content: string;
+  version: string;
+  sizeBytes: number;
+}
+
+export interface FactoryFileWrite {
+  path: string;
+  displayPath: string;
+  version: string;
+  detail: FactoryDetail;
+}
 
 export interface FactoryRun {
   id: string;

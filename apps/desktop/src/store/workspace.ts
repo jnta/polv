@@ -49,6 +49,17 @@ export interface FilterState {
   phase: string;
 }
 
+export interface FactoryFileDraft {
+  content: string;
+  baseContent: string;
+  baseVersion: string;
+  revision: number;
+}
+
+export function factoryFileDraftKey(factoryId: string, path: string): string {
+  return `${factoryId}\u0000${path}`;
+}
+
 export interface WorkspaceStore {
   snapshot: WorkspaceSnapshot | null;
   loading: boolean;
@@ -75,7 +86,28 @@ export interface WorkspaceStore {
   factoryRoomNodeId: string | null;
   factoryRoomRunId: string | null;
   factoryLineTarget: string | null;
+  factoryFileDrafts: Record<string, FactoryFileDraft>;
   setFactoryLineTarget: (lineId: string | null) => void;
+  ensureFactoryFileDraft: (
+    factoryId: string,
+    path: string,
+    content: string,
+    version: string,
+  ) => FactoryFileDraft;
+  editFactoryFileDraft: (factoryId: string, path: string, content: string) => void;
+  discardFactoryFileDraft: (factoryId: string, path: string) => void;
+  rebaseFactoryFileDraft: (
+    factoryId: string,
+    path: string,
+    baseContent: string,
+    baseVersion: string,
+  ) => void;
+  reloadFactoryFileDraft: (
+    factoryId: string,
+    path: string,
+    content: string,
+    version: string,
+  ) => void;
   pollFactory: () => Promise<void>;
   loadFactoryRegistry: () => Promise<void>;
   openFactoryRoom: (nodeId: string, runId?: string | null) => void;
@@ -226,8 +258,97 @@ export const useWorkspace = create<WorkspaceStore>((set, get) => ({
   factoryRoomNodeId: null,
   factoryRoomRunId: null,
   factoryLineTarget: null,
+  factoryFileDrafts: {},
 
   setFactoryLineTarget: (lineId) => set({ factoryLineTarget: lineId }),
+
+  ensureFactoryFileDraft: (factoryId, path, content, version) => {
+    const key = factoryFileDraftKey(factoryId, path);
+    const existing = get().factoryFileDrafts[key];
+    if (existing) return existing;
+    const draft: FactoryFileDraft = {
+      content,
+      baseContent: content,
+      baseVersion: version,
+      revision: 0,
+    };
+    set((state) => ({
+      factoryFileDrafts: { ...state.factoryFileDrafts, [key]: draft },
+    }));
+    return draft;
+  },
+
+  editFactoryFileDraft: (factoryId, path, content) => {
+    const key = factoryFileDraftKey(factoryId, path);
+    set((state) => {
+      const current = state.factoryFileDrafts[key];
+      if (!current) return state;
+      return {
+        factoryFileDrafts: {
+          ...state.factoryFileDrafts,
+          [key]: {
+            ...current,
+            content,
+            revision: current.revision + 1,
+          },
+        },
+      };
+    });
+  },
+
+  discardFactoryFileDraft: (factoryId, path) => {
+    const key = factoryFileDraftKey(factoryId, path);
+    set((state) => {
+      const current = state.factoryFileDrafts[key];
+      if (!current) return state;
+      return {
+        factoryFileDrafts: {
+          ...state.factoryFileDrafts,
+          [key]: {
+            ...current,
+            content: current.baseContent,
+            revision: current.revision + 1,
+          },
+        },
+      };
+    });
+  },
+
+  rebaseFactoryFileDraft: (factoryId, path, baseContent, baseVersion) => {
+    const key = factoryFileDraftKey(factoryId, path);
+    set((state) => {
+      const current = state.factoryFileDrafts[key];
+      if (!current) return state;
+      return {
+        factoryFileDrafts: {
+          ...state.factoryFileDrafts,
+          [key]: {
+            ...current,
+            baseContent,
+            baseVersion,
+          },
+        },
+      };
+    });
+  },
+
+  reloadFactoryFileDraft: (factoryId, path, content, version) => {
+    const key = factoryFileDraftKey(factoryId, path);
+    set((state) => {
+      const current = state.factoryFileDrafts[key];
+      return {
+        factoryFileDrafts: {
+          ...state.factoryFileDrafts,
+          [key]: {
+            content,
+            baseContent: content,
+            baseVersion: version,
+            revision: (current?.revision ?? 0) + 1,
+          },
+        },
+      };
+    });
+  },
 
   patchSnapshot: (snapshot) => set({ snapshot }),
 

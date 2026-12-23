@@ -1,5 +1,8 @@
 pub mod cron;
+pub mod files;
 pub mod validator;
+
+pub use files::*;
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -8,6 +11,7 @@ use std::fs;
 use std::path::{Component, Path, PathBuf};
 
 pub const OFS_VERSION: &str = "0.2.0";
+pub const MAX_FILE_BYTES: u64 = 1024 * 1024;
 pub const MANIFEST_FILE: &str = "polv-factory.yaml";
 pub const MANIFEST_SCHEMA_VERSION: u32 = 1;
 
@@ -321,7 +325,34 @@ pub fn parse_yaml(raw: &str) -> Result<Value, String> {
     Ok(value)
 }
 
+fn rel_components_have_symlink(root: &Path, rel: &str) -> bool {
+    if !clean_rel_path(rel) {
+        return true;
+    }
+    let mut current = root.to_path_buf();
+    for segment in rel.split('/') {
+        if segment.is_empty() || segment == "." {
+            continue;
+        }
+        current.push(segment);
+        match fs::symlink_metadata(&current) {
+            Ok(meta) if meta.file_type().is_symlink() => return true,
+            Ok(_) => {}
+            Err(_) => return false,
+        }
+    }
+    false
+}
+
 fn read_text_checked(root: &Path, rel: &str, diagnostics: &mut Vec<Issue>) -> Option<String> {
+    if rel_components_have_symlink(root, rel) {
+        diagnostics.push(Issue::error(
+            "symlink",
+            rel,
+            "links simbólicos não são seguidos ao ler uma Factory OFS",
+        ));
+        return None;
+    }
     let path = root.join(rel);
     let meta = match fs::symlink_metadata(&path) {
         Ok(m) => m,
@@ -336,6 +367,14 @@ fn read_text_checked(root: &Path, rel: &str, diagnostics: &mut Vec<Issue>) -> Op
         return None;
     }
     if !meta.is_file() {
+        return None;
+    }
+    if meta.len() > MAX_FILE_BYTES {
+        diagnostics.push(Issue::error(
+            "too_large",
+            rel,
+            "arquivo OFS maior que 1 MiB",
+        ));
         return None;
     }
     match fs::read_to_string(&path) {
@@ -418,12 +457,17 @@ fn clean_rel_path(rel: &str) -> bool {
 }
 
 fn resolve_inside_root(root: &Path, rel: &str) -> Option<PathBuf> {
-    if !clean_rel_path(rel) {
+    if !clean_rel_path(rel) || rel_components_have_symlink(root, rel) {
         return None;
     }
     let path = root.join(rel);
     let meta = fs::symlink_metadata(&path).ok()?;
-    if meta.file_type().is_symlink() || !meta.is_file() {
+    if meta.file_type().is_symlink() || !meta.is_file() || meta.len() > MAX_FILE_BYTES {
+        return None;
+    }
+    let canonical_root = fs::canonicalize(root).ok()?;
+    let canonical_path = fs::canonicalize(&path).ok()?;
+    if !canonical_path.starts_with(&canonical_root) {
         return None;
     }
     Some(path)
@@ -684,7 +728,7 @@ pub fn inspect_factory(root: &Path) -> FactoryResult<FactoryView> {
             "o caminho da fábrica deve ser um diretório real".into(),
         ));
     }
-    let root = root.to_path_buf();
+    let root = fs::canonicalize(root)?;
     let mut diagnostics = Vec::new();
     let manifest_path = root.join(MANIFEST_FILE);
     let mut lines: Vec<(ManifestLine, PathBuf)> = Vec::new();
@@ -745,13 +789,39 @@ pub fn inspect_factory(root: &Path) -> FactoryResult<FactoryView> {
                                     format!("id de linha duplicado: {id}"),
                                 ));
                             }
-                            if !clean_rel_path(&rel) || !seen_paths.insert(rel.clone()) {
+                            if !clean_rel_path(&rel)
+                                || rel == "."
+                                || rel_components_have_symlink(&root, &rel)
+                            {
+                                diagnostics.push(Issue::error(
+                                    "symlink",
+                                    &path_label,
+                                    if rel_components_have_symlink(&root, &rel) {
+                                        "path de linha contém link simbólico"
+                                    } else {
+                                        "path de linha deve ser relativo, seguro e único"
+                                    },
+                                ));
+                                continue;
+                            }
+                            if !seen_paths.insert(rel.clone()) {
                                 diagnostics.push(Issue::error(
                                     "manifest",
                                     &path_label,
                                     "path de linha deve ser relativo, seguro e único",
                                 ));
                                 continue;
+                            }
+                            let line_root_candidate = root.join(&rel);
+                            if let Ok(canonical_line) = fs::canonicalize(&line_root_candidate) {
+                                if !canonical_line.starts_with(&root) {
+                                    diagnostics.push(Issue::error(
+                                        "path_not_allowed",
+                                        &path_label,
+                                        "path de linha resolve fora da raiz da fábrica",
+                                    ));
+                                    continue;
+                                }
                             }
                             lines.push((
                                 ManifestLine {
@@ -999,15 +1069,41 @@ impl LineLoader {
         loader
     }
 
+    fn known_dir(&mut self, rel: &str) -> Option<PathBuf> {
+        let path = self.root.join(rel);
+        match fs::symlink_metadata(&path) {
+            Ok(meta) if meta.file_type().is_symlink() => {
+                self.diagnostics.push(Issue::error(
+                    "symlink",
+                    rel,
+                    "links simbólicos não são permitidos em diretórios OFS",
+                ));
+                None
+            }
+            Ok(meta) if meta.is_dir() => Some(path),
+            _ => None,
+        }
+    }
+
     fn load_all(&mut self) {
-        let exists = self.root.is_dir();
-        if !exists {
-            self.diagnostics.push(Issue::error(
-                "not_found",
-                "factory.yaml",
-                format!("diretório da linha não encontrado: {}", self.root.display()),
-            ));
-            return;
+        match fs::symlink_metadata(&self.root) {
+            Ok(meta) if meta.file_type().is_symlink() => {
+                self.diagnostics.push(Issue::error(
+                    "symlink",
+                    "factory.yaml",
+                    "a raiz da linha não pode ser um link simbólico",
+                ));
+                return;
+            }
+            Ok(meta) if meta.is_dir() => {}
+            _ => {
+                self.diagnostics.push(Issue::error(
+                    "not_found",
+                    "factory.yaml",
+                    format!("diretório da linha não encontrado: {}", self.root.display()),
+                ));
+                return;
+            }
         }
         let Some(raw) = read_text_checked(&self.root, "factory.yaml", &mut self.diagnostics) else {
             self.diagnostics.push(Issue::error(
@@ -1184,6 +1280,16 @@ impl LineLoader {
 
     fn has_prompt_dir(&mut self, rel: &str, label: &str) {
         let dir = self.root.join(rel);
+        if let Ok(meta) = fs::symlink_metadata(&dir) {
+            if meta.file_type().is_symlink() {
+                self.diagnostics.push(Issue::error(
+                    "symlink",
+                    rel,
+                    "links simbólicos não são permitidos em diretórios OFS",
+                ));
+                return;
+            }
+        }
         if dir.is_dir() {
             let has_any = fs::read_dir(&dir)
                 .ok()
@@ -1200,10 +1306,9 @@ impl LineLoader {
 
     fn load_workers(&mut self) {
         self.has_prompt_dir("skills", "skills");
-        let workers_dir = self.root.join("workers");
-        if !workers_dir.is_dir() {
+        let Some(workers_dir) = self.known_dir("workers") else {
             return;
-        }
+        };
         for (name, _dir, ft) in list_dir_entries(&workers_dir, "workers", &mut self.diagnostics) {
             if !ft.is_dir() {
                 continue;
@@ -1356,10 +1461,9 @@ impl LineLoader {
     }
 
     fn load_runners(&mut self) {
-        let dir = self.root.join("runners");
-        if !dir.is_dir() {
+        let Some(dir) = self.known_dir("runners") else {
             return;
-        }
+        };
         for (name, _path, ft) in list_dir_entries(&dir, "runners", &mut self.diagnostics) {
             if !ft.is_file() || !name.ends_with(".yaml") {
                 continue;
@@ -1390,10 +1494,9 @@ impl LineLoader {
     }
 
     fn load_automations(&mut self) {
-        let dir = self.root.join("automations");
-        if !dir.is_dir() {
+        let Some(dir) = self.known_dir("automations") else {
             return;
-        }
+        };
         for (name, _path, ft) in list_dir_entries(&dir, "automations", &mut self.diagnostics) {
             if !ft.is_dir() {
                 continue;
@@ -1550,10 +1653,9 @@ impl LineLoader {
     }
 
     fn load_webhooks(&mut self) {
-        let dir = self.root.join("webhooks");
-        if !dir.is_dir() {
+        let Some(dir) = self.known_dir("webhooks") else {
             return;
-        }
+        };
         for (name, _path, ft) in list_dir_entries(&dir, "webhooks", &mut self.diagnostics) {
             if !ft.is_file() || !name.ends_with(".yaml") {
                 continue;
@@ -1585,10 +1687,9 @@ impl LineLoader {
     }
 
     fn load_scorers(&mut self) {
-        let dir = self.root.join("scorers");
-        if !dir.is_dir() {
+        let Some(dir) = self.known_dir("scorers") else {
             return;
-        }
+        };
         for (slug, _path, ft) in list_dir_entries(&dir, "scorers", &mut self.diagnostics) {
             if !ft.is_dir() {
                 continue;
@@ -1629,10 +1730,9 @@ impl LineLoader {
     }
 
     fn load_benchmarks(&mut self) {
-        let dir = self.root.join("benchmarks");
-        if !dir.is_dir() {
+        let Some(dir) = self.known_dir("benchmarks") else {
             return;
-        }
+        };
         for (suite_slug, suite_dir, ft) in
             list_dir_entries(&dir, "benchmarks", &mut self.diagnostics)
         {
@@ -1664,7 +1764,17 @@ impl LineLoader {
                         .unwrap_or_default();
                     let tasks_dir = suite_dir.join("tasks");
                     let mut found = BTreeSet::new();
-                    if tasks_dir.is_dir() {
+                    let tasks_symlink = fs::symlink_metadata(&tasks_dir)
+                        .map(|meta| meta.file_type().is_symlink())
+                        .unwrap_or(false);
+                    if tasks_symlink {
+                        self.diagnostics.push(Issue::error(
+                            "symlink",
+                            format!("benchmarks/{suite_slug}/tasks"),
+                            "links simbólicos não são permitidos em diretórios OFS",
+                        ));
+                    }
+                    if !tasks_symlink && tasks_dir.is_dir() {
                         for entry in fs::read_dir(&tasks_dir).into_iter().flatten().flatten() {
                             let fname = entry.file_name().to_string_lossy().to_string();
                             let Some(stem) = fname.strip_suffix(".yaml") else {
@@ -1734,8 +1844,7 @@ impl LineLoader {
     }
 
     fn load_imports_and_settings(&mut self) {
-        let dir = self.root.join("imports");
-        if dir.is_dir() {
+        if let Some(dir) = self.known_dir("imports") {
             for (name, _path, ft) in list_dir_entries(&dir, "imports", &mut self.diagnostics) {
                 if !ft.is_file() || !(name.ends_with(".yaml") || name.ends_with(".yml")) {
                     continue;
@@ -1764,8 +1873,7 @@ impl LineLoader {
                 }
             }
         }
-        let settings = self.root.join("settings");
-        if settings.is_dir() {
+        if let Some(settings) = self.known_dir("settings") {
             for (name, _path, ft) in list_dir_entries(&settings, "settings", &mut self.diagnostics)
             {
                 if !ft.is_file() || !name.ends_with(".yaml") {
@@ -1787,7 +1895,9 @@ impl LineLoader {
             }
         }
         let exports = self.root.join("warp-factory-component-exports.yaml");
-        if exports.is_file() {
+        if exports.is_file()
+            && !rel_components_have_symlink(&self.root, "warp-factory-component-exports.yaml")
+        {
             if let Some(raw) = read_text_checked(
                 &self.root,
                 "warp-factory-component-exports.yaml",

@@ -7,7 +7,8 @@ use polv_agents::{
 use polv_core::gen_id;
 use polv_factory::{
     config_hash_and_snapshot, cron, inspect_factory, line_config_from_snapshot, load_line,
-    parse_decision, worker_prompt, LineConfig, StageConfig, TransitionSpec, WorkerConfig,
+    parse_decision, resolve_factory_line_root, validate_factory_root, worker_prompt, FileError,
+    LineConfig, StageConfig, TransitionSpec, WorkerConfig,
 };
 use polv_store::{
     count_busy_runs, count_busy_runs_for_line, count_pending_gates_for_stage, current_time_ms,
@@ -163,8 +164,12 @@ fn registration_or_err(conn: &Connection, id: &str) -> Result<FactoryRegistratio
         .ok_or_else(|| ApiError::new("not_found", format!("fábrica não registrada: {id}")))
 }
 
-fn line_root(reg: &FactoryRegistration, line_path: &str) -> std::path::PathBuf {
-    Path::new(&reg.path).join(line_path)
+fn file_api_err(err: FileError) -> ApiError {
+    ApiError::new(err.code(), err.to_string())
+}
+
+fn line_root(reg: &FactoryRegistration, line_path: &str) -> Result<std::path::PathBuf, ApiError> {
+    resolve_factory_line_root(Path::new(&reg.path), line_path).map_err(file_api_err)
 }
 
 fn load_run_line(conn: &Connection, run: &FactoryRunRow) -> Result<LineConfig, ApiError> {
@@ -215,7 +220,7 @@ fn load_run_line(conn: &Connection, run: &FactoryRunRow) -> Result<LineConfig, A
             blockers.join("; ")
         )));
     }
-    let root = line_root(&reg, &line_view.path);
+    let root = line_root(&reg, &line_view.path)?;
     let data = load_line(&root);
     if !data.view.run_support.supported {
         return Err(api_err(format!(
@@ -1542,6 +1547,7 @@ pub fn run_start(db_path: &Path, args: &Value) -> Result<Value, ApiError> {
     }
     let conn = polv_store::open(db_path).map_err(|e| api_err(e.to_string()))?;
     let reg = registration_or_err(&conn, factory_id)?;
+    validate_factory_root(Path::new(&reg.path)).map_err(file_api_err)?;
     let view = inspect_factory(Path::new(&reg.path))
         .map_err(|e| ApiError::new("invalid", format!("não foi possível ler a fábrica: {e}")))?;
     let line_id = args.get("lineId").and_then(|v| v.as_str()).unwrap_or("");
@@ -1605,7 +1611,7 @@ pub fn run_start(db_path: &Path, args: &Value) -> Result<Value, ApiError> {
             ));
         }
     }
-    let line_path = line_root(&reg, &line.path);
+    let line_path = line_root(&reg, &line.path)?;
     let line_cfg = load_line(&line_path).config;
     let (config_hash, config_snapshot_json) =
         config_hash_and_snapshot(&line_cfg).map_err(api_err)?;
@@ -1883,7 +1889,9 @@ fn process_schedules(conn: &Connection, factory_id: Option<&str>) -> Result<(), 
             if !line.valid || !line.run_support.supported {
                 continue;
             }
-            let line_root = Path::new(&reg.path).join(&line.path);
+            let Ok(line_root) = line_root(&reg, &line.path) else {
+                continue;
+            };
             let data = load_line(&line_root);
             if data.config.blueprint.is_none() {
                 continue;
