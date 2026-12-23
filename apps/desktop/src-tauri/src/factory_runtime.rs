@@ -28,7 +28,7 @@ use serde_json::{json, Value};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Mutex, MutexGuard, OnceLock};
+use std::sync::{Condvar, Mutex, MutexGuard, OnceLock};
 use std::time::Duration;
 
 static SEQ: AtomicU64 = AtomicU64::new(0);
@@ -1661,6 +1661,7 @@ pub fn run_start(db_path: &Path, args: &Value) -> Result<Value, ApiError> {
         start_stage,
         Some(&origin),
     )?;
+    wake_engine();
     run_detail(&conn, &run)
 }
 
@@ -1761,6 +1762,7 @@ pub fn run_retry(db_path: &Path, args: &Value) -> Result<Value, ApiError> {
         "run_retried",
         json!({ "stage": target_stage_run.stage, "stageRunId": target_stage_run.id }),
     )?;
+    wake_engine();
     run_detail(&conn, &run)
 }
 
@@ -1817,6 +1819,7 @@ pub fn gate_answer(db_path: &Path, args: &Value) -> Result<Value, ApiError> {
     }
     write_state(&mut run, &state)?;
     save_factory_run(&conn, &run).map_err(|e| api_err(e.to_string()))?;
+    wake_engine();
     run_detail(&conn, &run)
 }
 
@@ -1872,7 +1875,7 @@ pub fn run_get(db_path: &Path, args: &Value) -> Result<Value, ApiError> {
     run_detail(&conn, &run)
 }
 
-fn process_schedules(conn: &Connection, factory_id: Option<&str>) -> Result<(), ApiError> {
+fn process_schedules(conn: &Connection, factory_id: Option<&str>) -> Result<bool, ApiError> {
     let regs = list_factories(conn).map_err(|e| api_err(e.to_string()))?;
     let regs: Vec<FactoryRegistration> = regs
         .into_iter()
@@ -1881,6 +1884,7 @@ fn process_schedules(conn: &Connection, factory_id: Option<&str>) -> Result<(), 
     let now_dt = Utc::now();
     let now = now_dt.timestamp_millis();
     let minute_start = cron::minute_start_ms(now_dt);
+    let mut has_schedules = false;
     for reg in regs {
         let Ok(view) = inspect_factory(Path::new(&reg.path)) else {
             continue;
@@ -1907,6 +1911,9 @@ fn process_schedules(conn: &Connection, factory_id: Option<&str>) -> Result<(), 
                     let Some(expr) = &trigger.cron else {
                         continue;
                     };
+                    if cron::parse(expr).is_ok() {
+                        has_schedules = true;
+                    }
                     let schedule_key = trigger
                         .schedule_name
                         .clone()
@@ -1996,12 +2003,12 @@ fn process_schedules(conn: &Connection, factory_id: Option<&str>) -> Result<(), 
             }
         }
     }
-    Ok(())
+    Ok(has_schedules)
 }
 
-fn advance_runs(db_path: &Path, factory_id: Option<&str>) -> Result<(), ApiError> {
+fn advance_runs(db_path: &Path, factory_id: Option<&str>) -> Result<bool, ApiError> {
     let conn = polv_store::open(db_path).map_err(|e| api_err(e.to_string()))?;
-    process_schedules(&conn, factory_id)?;
+    let has_schedules = process_schedules(&conn, factory_id)?;
     let cfg = discover_config();
     let max_global = get_meta_value(&conn, "pref:factoryMaxConcurrentRuns")
         .ok()
@@ -2011,6 +2018,7 @@ fn advance_runs(db_path: &Path, factory_id: Option<&str>) -> Result<(), ApiError
         .max(1);
 
     let runs = list_step_runs(&conn, factory_id).map_err(|e| api_err(e.to_string()))?;
+    let has_work = has_schedules || !runs.is_empty();
     let running: Vec<FactoryRunRow> = runs
         .iter()
         .filter(|r| r.status == "running")
@@ -2052,11 +2060,12 @@ fn advance_runs(db_path: &Path, factory_id: Option<&str>) -> Result<(), ApiError
         )?;
         step_one(&conn, &mut run, Some(cfg))?;
     }
-    Ok(())
+    Ok(has_work)
 }
 
 pub fn reconcile(db_path: &Path, args: &Value) -> Result<Value, ApiError> {
     ensure_engine(db_path);
+    wake_engine();
     let factory_id = args
         .get("factoryId")
         .and_then(|v| v.as_str())
@@ -2072,18 +2081,50 @@ pub fn reconcile(db_path: &Path, args: &Value) -> Result<Value, ApiError> {
     Ok(json!({ "runs": details, "pendingGates": pending }))
 }
 
-pub fn engine_tick(db_path: &Path) {
+pub fn engine_tick(db_path: &Path) -> bool {
     let _guard = runtime_lock();
-    let _ = advance_runs(db_path, None);
+    advance_runs(db_path, None).unwrap_or(false)
+}
+
+fn engine_wake() -> &'static (Mutex<bool>, Condvar) {
+    static WAKE: OnceLock<(Mutex<bool>, Condvar)> = OnceLock::new();
+    WAKE.get_or_init(|| (Mutex::new(false), Condvar::new()))
+}
+
+pub fn wake_engine() {
+    let (lock, cvar) = engine_wake();
+    if let Ok(mut requested) = lock.lock() {
+        *requested = true;
+        cvar.notify_all();
+    }
 }
 
 pub fn ensure_engine(db_path: &Path) {
     static STARTED: OnceLock<()> = OnceLock::new();
     let path: PathBuf = db_path.to_path_buf();
     let _ = STARTED.get_or_init(|| {
-        std::thread::spawn(move || loop {
-            std::thread::sleep(Duration::from_millis(900));
-            engine_tick(&path);
+        std::thread::spawn(move || {
+            let (lock, cvar) = engine_wake();
+            loop {
+                if let Ok(mut requested) = lock.lock() {
+                    *requested = false;
+                }
+                let active = engine_tick(&path);
+                if active {
+                    std::thread::sleep(Duration::from_millis(900));
+                    continue;
+                }
+                let Ok(guard) = lock.lock() else {
+                    std::thread::sleep(Duration::from_secs(30));
+                    continue;
+                };
+                if *guard {
+                    continue;
+                }
+                if let Ok((mut guard, _)) = cvar.wait_timeout(guard, Duration::from_secs(30)) {
+                    *guard = false;
+                }
+            }
         });
     });
 }

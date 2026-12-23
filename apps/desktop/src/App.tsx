@@ -22,6 +22,14 @@ export default function App() {
   const sessionReconcile = useWorkspace((s) => s.sessionReconcile);
   const pollFactory = useWorkspace((s) => s.pollFactory);
   const loadFactoryRegistry = useWorkspace((s) => s.loadFactoryRegistry);
+  const hasRegisteredFactories = useWorkspace((s) => Object.keys(s.factoryRegistry).length > 0);
+  const hasFactoryNodes = Boolean(snapshot?.nodes.some((node) => node.type === "factory"));
+  const view = useWorkspace((s) => s.view);
+  const hasActiveFactoryWork = useWorkspace(
+    (s) =>
+      s.factoryRuns.some((run) => run.run.status === "queued" || run.run.status === "running") ||
+      s.factoryPendingGates.length > 0,
+  );
   const retryRef = useRef<HTMLButtonElement>(null);
   const reconcileBusy = useRef(false);
   const hasTypingSession = Boolean(
@@ -130,12 +138,12 @@ export default function App() {
   useEffect(() => {
     if (!onboarded) return;
     void loadFactoryRegistry();
-    const timer = window.setInterval(() => void loadFactoryRegistry(), 10_000);
+    const timer = window.setInterval(() => void loadFactoryRegistry(), 30_000);
     return () => window.clearInterval(timer);
   }, [onboarded, loadFactoryRegistry]);
 
   useEffect(() => {
-    if (!onboarded || offline) return;
+    if (!onboarded || offline || (!hasFactoryNodes && !hasRegisteredFactories)) return;
     let cancelled = false;
     let busy = false;
     const tick = async () => {
@@ -148,12 +156,25 @@ export default function App() {
       }
     };
     void tick();
-    const timer = window.setInterval(() => void tick(), 1500);
+    const pollMs = hasActiveFactoryWork
+      ? 1500
+      : view === "factory" || view.startsWith("factory:")
+        ? 5000
+        : 15_000;
+    const timer = window.setInterval(() => void tick(), pollMs);
     return () => {
       cancelled = true;
       window.clearInterval(timer);
     };
-  }, [onboarded, offline, pollFactory]);
+  }, [
+    onboarded,
+    offline,
+    hasFactoryNodes,
+    hasRegisteredFactories,
+    hasActiveFactoryWork,
+    view,
+    pollFactory,
+  ]);
 
   useEffect(() => {
     if (loadError && !snapshot) retryRef.current?.focus();
