@@ -291,8 +291,38 @@ test("S5 definição OFS canvas-first, recursos, métricas reais e ações sem e
   await viewTabs.getByRole("tab", { name: "Métricas" }).click();
   await expect(page.getByRole("heading", { name: "Métricas", level: 2 })).toBeVisible();
   await expect(page.getByRole("combobox", { name: "Linha", exact: true })).toBeVisible();
-  await expect(page.getByRole("textbox", { name: "De", exact: true })).toBeVisible();
-  await expect(page.getByRole("textbox", { name: "Até", exact: true })).toBeVisible();
+  const periodTrigger = page.getByRole("button", { name: /^Período:/ });
+  await expect(periodTrigger).toBeVisible();
+  await expect(periodTrigger).toContainText("–");
+  await periodTrigger.click();
+  const periodDialog = page.getByRole("dialog", { name: "Período" });
+  await expect(periodDialog).toBeVisible();
+  for (const preset of ["Hoje", "7 dias", "30 dias", "Este mês"]) {
+    await expect(periodDialog.getByRole("button", { name: preset, exact: true })).toBeVisible();
+  }
+  await periodDialog.getByRole("button", { name: "Hoje", exact: true }).click();
+  await expect(periodDialog).toHaveCount(0);
+  await expect(periodTrigger).not.toContainText("–");
+  await periodTrigger.click();
+  const reopenedPeriod = page.getByRole("dialog", { name: "Período" });
+  const todayIso = await page.evaluate(() => {
+    const now = new Date();
+    const month = String(now.getMonth() + 1).padStart(2, "0");
+    const day = String(now.getDate()).padStart(2, "0");
+    return `${now.getFullYear()}-${month}-${day}`;
+  });
+  const todayButton = reopenedPeriod.locator(`button[data-day="${todayIso}"]`);
+  const todayLabel = await todayButton.getAttribute("aria-label");
+  await todayButton.click();
+  await todayButton.click();
+  await expect(reopenedPeriod).toHaveCount(0);
+  expect(todayLabel).toBeTruthy();
+  await expect(periodTrigger).toContainText(todayLabel ?? "");
+  await periodTrigger.click();
+  const reopenedForPreset = page.getByRole("dialog", { name: "Período" });
+  await reopenedForPreset.getByRole("button", { name: "30 dias", exact: true }).click();
+  await expect(reopenedForPreset).toHaveCount(0);
+  await expect(periodTrigger).toContainText("–");
   await page.getByRole("button", { name: "Atualizar métricas" }).click();
   await expect(page.getByText("Ordens", { exact: true }).first()).toBeVisible();
   await expect(page.getByText("Taxa de conclusão")).toBeVisible();
@@ -386,6 +416,18 @@ test("S5 definição OFS canvas-first, recursos, métricas reais e ações sem e
   await noOverflow(page);
   await page.getByRole("tab", { name: "Métricas" }).click();
   await noOverflow(page);
+  const mobilePeriod = page.getByRole("button", { name: /^Período:/ });
+  await expect(mobilePeriod).toBeVisible();
+  await mobilePeriod.click();
+  const mobilePeriodDialog = page.getByRole("dialog", { name: "Período" });
+  await expect(mobilePeriodDialog).toBeVisible();
+  const mobilePeriodBox = await mobilePeriodDialog.boundingBox();
+  if (mobilePeriodBox) {
+    expect(mobilePeriodBox.x).toBeGreaterThanOrEqual(0);
+    expect(mobilePeriodBox.x + mobilePeriodBox.width).toBeLessThanOrEqual(390);
+  }
+  await page.keyboard.press("Escape");
+  await expect(mobilePeriodDialog).toHaveCount(0);
   const mobileMetricsSheetBox = await page
     .locator('section[aria-labelledby="factoryMetricsTitle"]')
     .boundingBox();

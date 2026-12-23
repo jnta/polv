@@ -16,6 +16,8 @@ import {
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { DateRangeSelect } from "../../components/DateRangeSelect";
+import { type DateRange, parseIsoDate, presetRange } from "../../components/dateRange";
 import { Icon } from "../../components/Icon";
 import { Select } from "../../components/Select";
 import { TextPromptDialog } from "../../components/TextPromptDialog";
@@ -573,18 +575,6 @@ function formatMetricsRange(throughput: FactoryMetrics["throughput"]): string | 
   return `${start}–${end}`;
 }
 
-function isoDate(date: Date): string {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-}
-
-function defaultMetricsRange(): { from: string; to: string } {
-  const now = new Date();
-  return { from: isoDate(new Date(now.getFullYear(), now.getMonth(), 1)), to: isoDate(now) };
-}
-
 function formatMetricDay(raw: string): string {
   const parts = raw.split("-").map((part) => Number(part));
   if (parts.length === 3 && parts.every((part) => Number.isFinite(part))) {
@@ -608,9 +598,7 @@ function MetricsPanel({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [metricsLine, setMetricsLine] = useState(lineId);
-  const initialRange = useMemo(() => defaultMetricsRange(), []);
-  const [from, setFrom] = useState(initialRange.from);
-  const [to, setTo] = useState(initialRange.to);
+  const [range, setRange] = useState<DateRange>(() => presetRange("thisMonth"));
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -618,13 +606,19 @@ function MetricsPanel({
     try {
       const args: Record<string, unknown> = { factoryId };
       if (metricsLine) args.lineId = metricsLine;
-      if (from) {
-        const value = new Date(`${from}T00:00:00`).getTime();
-        if (Number.isFinite(value)) args.fromMs = value;
-      }
-      if (to) {
-        const value = new Date(`${to}T23:59:59.999`).getTime();
-        if (Number.isFinite(value)) args.toMs = value;
+      const fromDate = parseIsoDate(range.from);
+      if (fromDate) args.fromMs = fromDate.getTime();
+      const toDate = parseIsoDate(range.to);
+      if (toDate) {
+        args.toMs = new Date(
+          toDate.getFullYear(),
+          toDate.getMonth(),
+          toDate.getDate(),
+          23,
+          59,
+          59,
+          999,
+        ).getTime();
       }
       const result = await invoke<FactoryMetrics>("factory_metrics", args);
       setMetrics(result);
@@ -633,7 +627,7 @@ function MetricsPanel({
     } finally {
       setLoading(false);
     }
-  }, [factoryId, metricsLine, from, to]);
+  }, [factoryId, metricsLine, range]);
 
   useEffect(() => {
     void load();
@@ -646,7 +640,7 @@ function MetricsPanel({
   const lineCaption = metricsLine
     ? (lines.find((line) => line.id === metricsLine)?.name ?? lineName)
     : t("factory.metricsAllLines");
-  const range = metrics ? formatMetricsRange(metrics.throughput) : null;
+  const periodRange = metrics ? formatMetricsRange(metrics.throughput) : null;
 
   return (
     <section className={styles.v33Sheet} aria-labelledby="factoryMetricsTitle" aria-busy={loading}>
@@ -668,14 +662,14 @@ function MetricsPanel({
               ]}
             />
           </div>
-          <label className={styles.facField}>
-            <span>{t("factory.metricsFrom")}</span>
-            <input type="date" value={from} onChange={(event) => setFrom(event.target.value)} />
-          </label>
-          <label className={styles.facField}>
-            <span>{t("factory.metricsTo")}</span>
-            <input type="date" value={to} onChange={(event) => setTo(event.target.value)} />
-          </label>
+          <div className={styles.facField}>
+            <span>{t("factory.metricsPeriodLabel")}</span>
+            <DateRangeSelect
+              label={t("factory.metricsPeriodLabel")}
+              value={range}
+              onChange={setRange}
+            />
+          </div>
           <button type="button" className="btn secondary" onClick={() => void load()}>
             <Icon name="refresh" size={14} />
             {t("factory.metricsRefresh")}
@@ -732,7 +726,9 @@ function MetricsPanel({
             <div className={styles.facSubhead}>
               <h3>{t("factory.metricThroughputTitle")}</h3>
               <span>
-                {range ? t("factory.metricsPeriodRange", { range }) : t("factory.metricsPeriod")}
+                {periodRange
+                  ? t("factory.metricsPeriodRange", { range: periodRange })
+                  : t("factory.metricsPeriod")}
               </span>
             </div>
             {metrics.throughput.length ? (

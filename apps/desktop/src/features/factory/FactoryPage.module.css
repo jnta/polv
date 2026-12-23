@@ -1035,7 +1035,7 @@
 
 .facMetricsBar {
   display: grid;
-  grid-template-columns: minmax(180px, 1.5fr) repeat(2, minmax(140px, 1fr)) auto;
+  grid-template-columns: minmax(180px, 1.4fr) minmax(240px, 1.2fr) auto;
   align-items: end;
   gap: 12px;
   padding: 16px;
@@ -1054,23 +1054,6 @@
   font-size: var(--lq-font-caption);
   font-weight: 600;
   color: var(--lq-text-muted);
-}
-
-.facMetricsBar .facField input {
-  width: 100%;
-  min-height: 44px;
-  padding: 0 12px;
-  border: 1px solid var(--lq-border-control);
-  border-radius: var(--lq-radius-8);
-  background: var(--lq-surface);
-  color: var(--lq-text);
-  font: 400 13px / 1.4 var(--lq-font-sans);
-}
-
-.facMetricsBar .facField input:focus-visible {
-  outline: 2px solid var(--lq-focus);
-  outline-offset: 2px;
-  border-color: var(--lq-focus);
 }
 
 .facMetricsBar :global(.btn) {
@@ -1309,10 +1292,6 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .facMetricsBar .facField:first-child {
-    grid-column: 1 / -1;
-  }
-
   .facMetricsBar :global(.btn) {
     grid-column: 1 / -1;
     width: 100%;
@@ -1420,8 +1399,13 @@
   }
 
   .facMetricsBar {
+    grid-template-columns: 1fr;
     padding: 12px;
     gap: 10px;
+  }
+
+  .facMetricsBar .facField {
+    grid-column: 1 / -1;
   }
 
   .facStat strong {
