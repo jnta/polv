@@ -1,0 +1,52 @@
+- link "Ir para o canvas":
+  - /url: "#stage"
+- complementary "Navegação principal":
+  - img "Polv"
+  - button "Expandir menu lateral"
+  - navigation "Workspace":
+    - button "Visão global"
+    - button "Buscar nodes"
+    - button "Fábrica"
+    - button "Memória de contextos"
+  - button "Abrir board Checkout"
+  - button "Abrir board Roadmap de integrações"
+  - button "Abrir board Organização"
+  - button "Abrir board Operação"
+  - button "Adicionar board"
+  - button "Estados do sistema (demonstração)"
+  - button "Nova sessão"
+  - button "Configurações"
+- main "Fábrica":
+  - heading "Fábrica" [level=1]
+  - button "Fábrica de Produto"
+  - button "Ações da fábrica"
+  - tablist "Linha de produção":
+    - tab "Linha de descoberta" [selected]
+    - tab "Linha de manutenção"
+  - tablist "Visualização":
+    - tab "Blueprint"
+    - tab "Arquivos"
+    - tab "Recursos" [selected]
+    - tab "Métricas"
+  - heading "Recursos da linha" [level=2]
+  - paragraph: Quem executa e o que dispara ordens nesta linha.
+  - heading "Workers" [level=3]
+  - text: "5"
+  - strong: coordenação
+  - text: foreman · modelo padrão do OpenCode Você coordena a linha, decide transições condicionais e recebe os gates humanos.
+  - strong: triagem
+  - text: custom · modelo padrão do OpenCode Classifique pedidos e sinalize riscos antes de qualquer decisão de escopo.
+  - strong: produto
+  - text: custom · modelo padrão do OpenCode Escreva especificações curtas, verificáveis e ligadas ao contexto recebido.
+  - strong: revisão
+  - text: custom · modelo padrão do OpenCode Revise escopos e aponte riscos antes da implementação.
+  - strong: entrega
+  - text: custom · modelo padrão do OpenCode Implemente, valide e registre o resultado final.
+  - heading "Automações" [level=3]
+  - text: "1"
+  - strong: revisão diária
+  - text: "ativa agenda 0 9 * * 1-5 · estágio: Triagem Revise as pendências abertas e prepare o resumo diário para o humano decidir."
+  - heading "Avisos" [level=3]
+  - code: scorers/codigo/scorer.md
+  - text: — avaliação automática por scorers ainda não é executada localmente. A linha continua executável; o aviso é não bloqueante.
+- status: Workspace de exemplo carregado.

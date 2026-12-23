@@ -1,0 +1,60 @@
+- link "Ir para o canvas":
+  - /url: "#stage"
+- complementary "Navegação principal":
+  - img "Polv"
+  - button "Expandir menu lateral"
+  - navigation "Workspace":
+    - button "Visão global"
+    - button "Buscar nodes"
+    - button "Fábrica"
+    - button "Memória de contextos"
+  - button "Abrir board Checkout"
+  - button "Abrir board Roadmap de integrações"
+  - button "Abrir board Organização"
+  - button "Abrir board Operação"
+  - button "Adicionar board"
+  - button "Estados do sistema (demonstração)"
+  - button "Nova sessão"
+  - button "Configurações"
+- main "Configurações":
+  - heading "Configurações" [level=1]
+  - paragraph: Integrações, idioma, atalhos e dados locais.
+  - button "Voltar ao workspace"
+  - tablist "Seções de Configurações":
+    - tab "Integrações" [selected]
+    - tab "Idioma"
+    - tab "Dados locais"
+    - tab "Atalhos"
+    - tab "Sobre"
+  - status
+  - region "Integrações":
+    - heading "Integrações" [level=2]
+    - paragraph: Harnesses de agentes disponíveis neste dispositivo.
+    - list "Harnesses de agentes":
+      - listitem:
+        - strong: OpenCode
+        - text: Harness de agentes
+        - paragraph: CLI local detectado · 2 modelos · habilitado para novas sessões
+        - text: Conectado
+        - heading "Uso do OpenCode" [level=3]
+        - paragraph: Ciclo 10 dez 2026 – 20 dez 2026 · dados de exemplo
+        - text: Limite de 5 horas 25%
+        - 'progressbar "Limite de 5 horas: 25% usado. Renova em 20 dez 2026."'
+        - text: renova em 20 dez 2026 Limite de 1 semana 60%
+        - 'progressbar "Limite de 1 semana: 60% usado. Renova em 23 dez 2026."'
+        - text: renova em 23 dez 2026 Limite de 1 mês 82%
+        - 'progressbar "Limite de 1 mês: 82% usado. Renova em 1 jan 2027."'
+        - text: renova em 1 jan 2027
+      - listitem:
+        - strong: Claude Code
+        - text: Harness de agentes
+        - paragraph: CLI não localizado neste dispositivo. Instale e verifique novamente.
+        - text: Não encontrado
+      - listitem:
+        - strong: Codex
+        - text: Harness de agentes
+        - paragraph: CLI não localizado neste dispositivo. Instale e verifique novamente.
+        - text: Não encontrado
+    - text: Verificação local
+    - button "Verificar novamente"
+- status: Workspace de exemplo carregado.

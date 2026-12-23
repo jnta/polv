@@ -541,11 +541,12 @@ export function BoardNodeView({ data }: NodeProps) {
           ) : (
             <button
               type="button"
-              className="btn ghost sm nodrag"
+              className="btn ghost sm nodrag boardDelBtn"
+              aria-label={`${t("board.delete")} ${board.name}`}
+              title={t("board.delete")}
               onClick={() => onDeleteBoard(board.id)}
             >
-              <Icon name="trash" size={13} />
-              {t("board.delete")}
+              <Icon name="trash" size={16} />
             </button>
           )}
         </div>
@@ -638,11 +639,12 @@ export function RoadmapBoardNodeView({ data }: NodeProps) {
           ) : (
             <button
               type="button"
-              className="btn ghost sm nodrag"
+              className="btn ghost sm nodrag boardDelBtn"
+              aria-label={`${t("board.delete")} ${board.name}`}
+              title={t("board.delete")}
               onClick={() => onDeleteBoard(board.id)}
             >
-              <Icon name="trash" size={13} />
-              {t("board.delete")}
+              <Icon name="trash" size={16} />
             </button>
           )}
         </div>

@@ -1,0 +1,71 @@
+- link "Ir para o canvas":
+  - /url: "#stage"
+- complementary "Navegação principal":
+  - img "Polv"
+  - button "Expandir menu lateral"
+  - navigation "Workspace":
+    - button "Visão global"
+    - button "Buscar nodes"
+    - button "Fábrica"
+    - button "Memória de contextos"
+  - button "Abrir board Checkout"
+  - button "Abrir board Roadmap de integrações"
+  - button "Abrir board Organização"
+  - button "Abrir board Operação"
+  - button "Adicionar board"
+  - button "Estados do sistema (demonstração)"
+  - button "Nova sessão"
+  - button "Configurações"
+- region "Filtros do canvas":
+  - button "Filtros"
+- main:
+  - heading "Polv — Workspace espacial" [level=1]
+  - text: Projeto· Board 04
+  - heading "Operação" [level=2]
+  - paragraph: "Fábrica em prática: uma instância da linha de descoberta rodando ordens vinculadas a tasks."
+  - button "Excluir board Operação"
+  - 'article "Fábrica: Entrega do checkout"':
+    - strong: Entrega do checkout
+    - button "Linha de descoberta"
+    - text: · Fábrica de Produto config 7c1a9e2b
+    - button "Abrir Sala"
+    - strong: Fila
+    - text: "1"
+    - 'button "Resumo do pedido com frete: Na fila · inicia em Triagem"': Resumo do pedido com frete Na fila · inicia em Triagem 12s
+    - strong: Triagem
+    - text: worker triagem 1
+    - 'button "Corrigir estados vazios do checkout: Executando"': Corrigir estados vazios do checkout Executando worker triagem · 48s
+    - strong: Especificação
+    - text: worker produto · 1 gate 3
+    - 'button "Cadastro em duas etapas: Aguardando seu gate · Aprovar escopo; task vinculada Checkout em duas etapas"': Cadastro em duas etapas Aguardando seu gate · Aprovar escopo worker produto · 2m 14s Checkout em duas etapas
+    - 'button "Ajustar validação de CEP: Executando · 2ª passagem"': Ajustar validação de CEP Executando · 2ª passagem worker produto · 1m 05s
+    - 'button "Cupom de desconto: Falhou · decisão inválida"': Cupom de desconto Falhou · decisão inválida worker produto · —
+    - strong: Revisão
+    - text: worker revisão 0 Nenhuma ordem
+    - strong: Entrega
+    - text: worker entrega 0 Nenhuma ordem
+    - strong: Encerradas
+    - text: Concluídas 4 Canceladas 1 Abra a Sala para o histórico.
+    - 'button "Abrir Sala da Fábrica: Entrega do checkout"'
+  - 'article "Task: Checkout em duas etapas"':
+    - text: Task
+    - button "Filtrar por em execução": Em execução
+    - heading "Checkout em duas etapas" [level=3]
+    - paragraph: Concluir o pagamento na mesma página, sem redirecionar.
+    - text: Na fábrica · Linha de descoberta › Especificação · aguardando gate
+    - button "Abrir ordem"
+    - text: 0 de 2 critérios
+    - button "Filtrar por tag checkout": checkout
+    - button "Filtrar por tag pagamento": pagamento
+    - 'button "Abrir Sala da task: Checkout em duas etapas"'
+  - button "Relações"
+  - toolbar "Ferramentas do canvas":
+    - button "Selecionar e mover" [pressed]
+    - button "Mover canvas"
+    - button "Adicionar node"
+  - group "Zoom do canvas":
+    - button "Afastar"
+    - button "Zoom 88 por cento — restaurar 100%": 88%
+    - button "Aproximar"
+    - button "Enquadrar canvas"
+- status: Workspace de exemplo carregado.

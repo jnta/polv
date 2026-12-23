@@ -1,0 +1,113 @@
+- link "Ir para o canvas":
+  - /url: "#stage"
+- complementary "Navegação principal":
+  - img "Polv"
+  - button "Expandir menu lateral"
+  - navigation "Workspace":
+    - button "Visão global"
+    - button "Buscar nodes"
+    - button "Fábrica"
+    - button "Memória de contextos"
+  - button "Abrir board Checkout"
+  - button "Abrir board Roadmap de integrações"
+  - button "Abrir board Organização"
+  - button "Abrir board Operação"
+  - button "Adicionar board"
+  - button "Estados do sistema (demonstração)"
+  - button "Nova sessão"
+  - button "Configurações"
+- main "Fábrica":
+  - heading "Fábrica" [level=1]
+  - button "Fábrica de Produto"
+  - button "Ações da fábrica"
+  - tablist "Linha de produção":
+    - tab "Linha de descoberta" [selected]
+    - tab "Linha de manutenção"
+  - tablist "Visualização":
+    - tab "Blueprint"
+    - tab "Arquivos"
+    - tab "Recursos"
+    - tab "Métricas" [selected]
+  - heading "Métricas" [level=2]
+  - paragraph: Derivadas apenas de ordens reais. Tempos em tabular-nums; tokens e custo só aparecem quando a API expõe por sessão.
+  - text: Linha
+  - combobox "Linha":
+    - option "Todas as linhas"
+    - option "Linha de descoberta" [selected]
+  - text: De
+  - textbox "De": 2026-12-01
+  - text: Até
+  - textbox "Até": 2026-12-22
+  - button "Atualizar métricas"
+  - text: Ordens
+  - strong: "25"
+  - text: Taxa de conclusão
+  - strong: 87%
+  - text: Espera média em gate
+  - strong: 2m 40s
+  - text: Retentativas
+  - strong: "3"
+  - paragraph: Indisponível — o OpenCode não expõe tokens/custo por sessão nesta integração. Nada é estimado.
+  - heading "Ordens por dia" [level=3]
+  - text: UTC · 20–22 dez
+  - table:
+    - rowgroup:
+      - row "Dia Total Concluídas Falhas":
+        - columnheader "Dia"
+        - columnheader "Total"
+        - columnheader "Concluídas"
+        - columnheader "Falhas"
+    - rowgroup:
+      - row "22/12 7 6 1":
+        - cell "22/12"
+        - cell "7"
+        - cell "6"
+        - cell "1"
+      - row "21/12 9 8 1":
+        - cell "21/12"
+        - cell "9"
+        - cell "8"
+        - cell "1"
+      - row "20/12 9 6 1":
+        - cell "20/12"
+        - cell "9"
+        - cell "6"
+        - cell "1"
+  - heading "Métricas por estágio" [level=3]
+  - text: Linha de descoberta
+  - table:
+    - rowgroup:
+      - row "Estágio Ordens Concluídas Falhas Tentativas Retentativas Duração média":
+        - columnheader "Estágio"
+        - columnheader "Ordens"
+        - columnheader "Concluídas"
+        - columnheader "Falhas"
+        - columnheader "Tentativas"
+        - columnheader "Retentativas"
+        - columnheader "Duração média"
+    - rowgroup:
+      - row "Triagem 25 25 0 25 0 48s":
+        - cell "Triagem"
+        - cell "25"
+        - cell "25"
+        - cell "0"
+        - cell "25"
+        - cell "0"
+        - cell "48s"
+      - row "Especificação 25 23 2 27 2 2m 05s":
+        - cell "Especificação"
+        - cell "25"
+        - cell "23"
+        - cell "2"
+        - cell "27"
+        - cell "2"
+        - cell "2m 05s"
+      - row "Entrega 22 20 2 23 1 3m 48s":
+        - cell "Entrega"
+        - cell "22"
+        - cell "20"
+        - cell "2"
+        - cell "23"
+        - cell "1"
+        - cell "3m 48s"
+- status: Workspace de exemplo carregado.

@@ -1,0 +1,49 @@
+- link "Ir para o canvas":
+  - /url: "#stage"
+- complementary "Navegação principal":
+  - img "Polv"
+  - button "Expandir menu lateral"
+  - navigation "Workspace":
+    - button "Visão global"
+    - button "Buscar nodes"
+    - button "Fábrica"
+    - button "Memória de contextos"
+  - button "Abrir board Checkout"
+  - button "Abrir board Roadmap de integrações"
+  - button "Abrir board Organização"
+  - button "Abrir board Operação"
+  - button "Adicionar board"
+  - button "Estados do sistema (demonstração)"
+  - button "Nova sessão"
+  - button "Configurações"
+- main "Memória de contextos":
+  - heading "Memória" [level=1]
+  - text: 1 contexto ·2 sessões ·1 com snapshot
+  - group "Filtros da memória":
+    - searchbox "Filtrar contextos e sessões"
+    - combobox "Filtrar memória por board": Todos os boards
+    - checkbox "Só sessões com snapshot"
+    - text: Só sessões com snapshot
+    - button "Limpar filtros" [disabled]
+  - tablist "Tipo de memória":
+    - tab "Tudo 3" [selected]
+    - tab "Contextos 1"
+    - tab "Sessões 2"
+  - text: 3 itens
+  - region "Contextos reutilizáveis":
+    - heading "Contextos reutilizáveis" [level=2]
+    - text: 1 contexto
+    - strong: Contexto · Redesenho do checkout
+    - text: 2 fontes · ≈ 960 tokens · v1 · Checkout checkout
+    - button "Abrir contexto"
+    - button "Nova sessão com contexto"
+  - region "Sessões e snapshots":
+    - heading "Sessões e snapshots" [level=2]
+    - text: 2 sessões
+    - strong: Sessão · Ideação de checkout
+    - text: OpenCode · 2 fontes · ≈ 960 tokens · Snapshot ativo (2) · v1 · Checkout checkout ia
+    - button "Abrir sessão"
+    - strong: Sessão · Revisão de critérios
+    - text: OpenCode · 0 fontes · ≈ 0 tokens · Sem snapshot · v1 · Checkout checkout revisão
+    - button "Abrir sessão"
+- status: Workspace de exemplo carregado.

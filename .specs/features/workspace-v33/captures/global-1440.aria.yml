@@ -1,0 +1,73 @@
+- link "Ir para o canvas":
+  - /url: "#stage"
+- complementary "Navegação principal":
+  - img "Polv"
+  - button "Expandir menu lateral"
+  - navigation "Workspace":
+    - button "Visão global"
+    - button "Buscar nodes"
+    - button "Fábrica"
+    - button "Memória de contextos"
+  - button "Abrir board Checkout"
+  - button "Abrir board Roadmap de integrações"
+  - button "Abrir board Organização"
+  - button "Abrir board Operação"
+  - button "Adicionar board"
+  - button "Estados do sistema (demonstração)"
+  - button "Nova sessão"
+  - button "Configurações"
+- main:
+  - heading "Polv — Workspace espacial" [level=1]
+  - heading "Visão global" [level=1]
+  - paragraph: 4 boards · 26 nodes · 6 pedem sua atenção.
+  - button "Nova sessão"
+  - region "Precisa de você":
+    - heading "Precisa de você" [level=2]
+    - text: 6 Decisões e bloqueios que travam o trabalho
+    - button "Checkout em uma etapa Impedida · Aguardando acesso à API de pagamentos Checkout":
+      - strong: Checkout em uma etapa
+      - text: Impedida · Aguardando acesso à API de pagamentos Checkout
+    - button "Resumo do pedido com frete Precisa de você Checkout":
+      - strong: Resumo do pedido com frete
+      - text: Precisa de você Checkout
+    - button "Publicar em 5% dos usuários Aguardando sua decisão Checkout":
+      - strong: Publicar em 5% dos usuários
+      - text: Aguardando sua decisão Checkout
+    - button "Modelo de idempotência Precisa de você Roadmap":
+      - strong: Modelo de idempotência
+      - text: Precisa de você Roadmap
+    - button "Integração com adquirente Impedida · Aguardando acesso à API de homologação Roadmap":
+      - strong: Integração com adquirente
+      - text: Impedida · Aguardando acesso à API de homologação Roadmap
+    - button "Conciliação de pagamentos Impedida · Depende de modelo de idempotência Roadmap":
+      - strong: Conciliação de pagamentos
+      - text: Impedida · Depende de modelo de idempotência Roadmap
+  - heading "Seus boards" [level=2]
+  - text: Ordenados pelo que pede atenção
+  - article:
+    - heading "Roadmap de integrações" [level=3]
+    - paragraph: Planejar integrações por fases e acompanhar entregas, aceites e impedimentos.
+    - button "Abrir board"
+    - text: 3 pedem você 2 impedimentos 1/9 tasks 3 fases · 9 entregáveis
+    - strong: 11%
+    - text: concluído
+  - article:
+    - heading "Checkout" [level=3]
+    - paragraph: Redesenhar o checkout para reduzir o abandono antes da confirmação.
+    - button "Abrir board"
+    - text: 3 pedem você 1 impedimento 2 ao vivo 1/3 tasks 3 tasks · 10 nodes
+    - strong: 33%
+    - text: concluído
+  - article:
+    - heading "Operação" [level=3]
+    - paragraph: "Fábrica em prática: uma instância da linha de descoberta rodando ordens vinculadas a tasks."
+    - button "Abrir board"
+    - text: 0/1 tasks 1 tasks · 2 nodes
+    - strong: 0%
+    - text: concluído
+  - article:
+    - heading "Organização" [level=3]
+    - paragraph: "Coordenação visual: um quadro Kanban e uma lista com itens vinculados a nodes dos boards."
+    - button "Abrir board"
+    - text: 0 tasks · 2 nodes 0 tasks · 2 nodes Sem tarefas
+- status: Workspace de exemplo carregado.

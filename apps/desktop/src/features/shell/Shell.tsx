@@ -40,7 +40,8 @@ export function Shell() {
   }, [railOpen]);
 
   if (!snapshot) return null;
-  const railCollapsed = snapshot.preferences.railCollapsed === "1" && !railOpen;
+  const railCollapsed = snapshot.preferences.railCollapsed !== "0" && !railOpen;
+  const isMobileWidth = typeof window !== "undefined" && window.innerWidth <= 640;
   const activeBoard =
     view !== "global" && !view.startsWith("phase:") ? snapshot.boards[view] : null;
   const activePhase = view.startsWith("phase:")
@@ -71,11 +72,32 @@ export function Shell() {
           <button
             type="button"
             className={t("ui.v0-iconbtn", { v0: styles.railToggle })}
-            aria-label={railCollapsed ? t("shell.expandRail") : t("shell.collapseRail")}
-            title={railCollapsed ? t("shell.expandRail") : t("shell.collapseRail")}
-            onClick={() => void setPreference("railCollapsed", railCollapsed ? "0" : "1")}
+            aria-label={
+              railOpen
+                ? t("shell.closeNav")
+                : railCollapsed
+                  ? t("shell.expandRail")
+                  : t("shell.collapseRail")
+            }
+            title={
+              railOpen
+                ? t("shell.closeNav")
+                : railCollapsed
+                  ? t("shell.expandRail")
+                  : t("shell.collapseRail")
+            }
+            onClick={() => {
+              if (isMobileWidth) {
+                setRailOpen((open) => !open);
+                return;
+              }
+              void setPreference("railCollapsed", railCollapsed ? "0" : "1");
+            }}
           >
-            <Icon name="chevronLeft" size={16} />
+            <Icon
+              name={railOpen ? "close" : railCollapsed ? "chevronRight" : "chevronLeft"}
+              size={16}
+            />
           </button>
         </div>
         <nav className={styles.railNav} aria-label={t("ui.principal")}>
@@ -136,10 +158,10 @@ export function Shell() {
               type="button"
               className={`${styles.railBtn} ${styles.boardBtn} ${view === b.id ? styles.active : ""}`}
               aria-current={view === b.id ? "page" : undefined}
+              aria-label={t("shell.openBoard", { name: b.name })}
               title={b.name}
               onClick={() => selectView(b.id)}
             >
-              <span className="srOnly">{t("board.open")} </span>
               <span className={`${styles.boardLetter} ${styles[b.color] ?? ""}`} aria-hidden="true">
                 {b.letter || "B"}
               </span>
@@ -203,34 +225,20 @@ export function Shell() {
           onClick={() => setRailOpen(false)}
         />
       ) : null}
+      <button
+        type="button"
+        className={styles.mobileNavFloat}
+        aria-label={t("shell.openNav")}
+        title={t("shell.openNav")}
+        onClick={() => setRailOpen(true)}
+      >
+        <Icon name="menu" size={18} />
+      </button>
 
       <div className={styles.main}>
         {view !== "memory" && view !== "settings" && !isFactory ? (
           <h1 className="srOnly">{t("shell.appTitle")}</h1>
         ) : null}
-        <div className={styles.mobileTopbar}>
-          <button
-            type="button"
-            className="iconBtn"
-            aria-label={t("shell.openNav")}
-            onClick={() => setRailOpen(true)}
-          >
-            <Icon name="menu" size={20} />
-          </button>
-          <img className={styles.brandLogo} src={logoCream} alt={t("onboarding.brandAlt")} />
-          <span className={styles.mobileTitle}>
-            {activeBoard?.name ??
-              activePhase?.name ??
-              (isFactory
-                ? t("shell.factory")
-                : view === "memory"
-                  ? t("ui.memoria")
-                  : view === "settings"
-                    ? t("shell.settings")
-                    : t("shell.global"))}
-          </span>
-        </div>
-
         <SystemBanners />
 
         {isFactory ? (
@@ -277,7 +285,7 @@ export function Shell() {
             </div>
           </div>
         ) : view === "global" || activeBoard || activePhase ? (
-          <CanvasView onOpenRail={() => setRailOpen(true)} />
+          <CanvasView />
         ) : (
           <div className={styles.emptyWrap}>
             <div className={styles.emptyState}>

@@ -1,0 +1,42 @@
+- link "Ir para o canvas":
+  - /url: "#stage"
+- complementary "Navegação principal":
+  - img "Polv"
+  - button "Expandir menu lateral"
+  - navigation "Workspace":
+    - button "Visão global"
+    - button "Buscar nodes"
+    - button "Fábrica"
+    - button "Memória de contextos"
+  - button "Abrir board Checkout"
+  - button "Abrir board Roadmap de integrações"
+  - button "Abrir board Organização"
+  - button "Abrir board Operação"
+  - button "Adicionar board"
+  - button "Estados do sistema (demonstração)"
+  - button "Nova sessão"
+  - button "Configurações"
+- main "Configurações":
+  - heading "Configurações" [level=1]
+  - paragraph: Integrações, idioma, atalhos e dados locais.
+  - button "Voltar ao workspace"
+  - tablist "Seções de Configurações":
+    - tab "Integrações"
+    - tab "Idioma"
+    - tab "Dados locais" [selected]
+    - tab "Atalhos"
+    - tab "Sobre"
+  - status
+  - region "Dados locais":
+    - heading "Dados locais" [level=2]
+    - paragraph: Backup e restauração em JSON. Exportar inclui boards, nodes, relações e o nome do workspace.
+    - strong: Exportar backup
+    - text: 4 boards · 26 nodes neste workspace.
+    - button "Exportar JSON"
+    - strong: Importar backup
+    - text: Substitui os dados atuais pelos do arquivo. Exporte antes se quiser guardar o estado atual.
+    - button "Importar JSON"
+    - strong: Resetar dados locais
+    - text: Apaga boards, nodes, relações e preferências deste dispositivo e volta ao estado zero.
+    - button "Resetar dados"
+- status: Workspace de exemplo carregado.

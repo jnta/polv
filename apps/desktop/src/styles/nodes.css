@@ -14,8 +14,53 @@
 
 .polvBoardFrameGlobal {
   background: var(--lq-surface);
-  border: 1px solid var(--lq-border);
+  border: 1.5px solid var(--lq-border-control);
   border-radius: var(--lq-radius-16);
+  box-shadow: 0 10px 28px rgb(42 27 56 / 7%);
+}
+
+.polvBoardFrameGlobal .polvBoardHead {
+  align-items: center;
+  gap: var(--lq-space-16);
+}
+
+.polvBoardFrameGlobal .polvBoardIcon {
+  width: 46px;
+  height: 46px;
+  border-radius: var(--lq-radius-12);
+  font-size: 16px;
+}
+
+.polvBoardFrameGlobal .polvBoardKicker {
+  font-size: 16px;
+  margin-bottom: 2px;
+}
+
+.polvBoardFrameGlobal .polvBoardTitle {
+  font-size: 34px;
+  line-height: 1.05;
+}
+
+.polvBoardFrameGlobal .polvBoardDesc {
+  margin-top: 4px;
+  max-width: 48rem;
+  font-size: 18px;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.polvBoardFrameGlobal .polvBoardMeta {
+  margin-top: 6px;
+  gap: 16px;
+  font-size: 16px;
+}
+
+.polvBoardFrameGlobal .polvBoardActions .btn {
+  min-height: 44px;
+  padding: 0 18px;
+  font-size: 16px;
 }
 
 .polvBoardFrameInView {
@@ -437,10 +482,66 @@
   box-shadow: none;
   font-family: var(--lq-font-sans);
   overflow: visible;
-  cursor: pointer;
+  cursor: default;
   transition:
     box-shadow var(--lq-duration-fast) var(--lq-ease),
     border-color var(--lq-duration-fast) var(--lq-ease);
+}
+
+.polvNode:focus-visible {
+  outline: 2px solid var(--lq-focus);
+  outline-offset: 2px;
+}
+
+.polvNode.is-global {
+  border-radius: 10px;
+}
+
+.polvNode.is-global .polvNodeInner {
+  padding: 10px 12px;
+  gap: 2px;
+}
+
+.polvNode.is-global .polvNodeTop {
+  min-height: 0;
+  margin-bottom: 2px;
+  padding-right: 22px;
+}
+
+.polvNode.is-global .polvNodeKicker {
+  font-size: 15px;
+  gap: 6px;
+}
+
+.polvNode.is-global .polvNodeKicker svg {
+  width: 18px;
+  height: 18px;
+}
+
+.polvNode.is-global .polvNodeTitle,
+.polvNode.is-global .polvNodeTitle.serif {
+  padding-right: 0;
+  margin: 0;
+  font-size: 26px;
+  line-height: 1.12;
+  -webkit-line-clamp: 3;
+}
+
+.polvNode.is-global .polvNodeGlobalStatus {
+  margin-top: 4px;
+}
+
+.polvNode.is-global .polvBadge {
+  font-size: 13px;
+  padding: 2px 8px;
+}
+
+.polvNode.is-global .polvExpandBtn {
+  top: 6px;
+  right: 6px;
+  width: 24px;
+  height: 24px;
+  opacity: 0.6;
 }
 
 .polvNode:hover {
@@ -1687,4 +1788,27 @@ button.polvCheckbox.checked {
 
 .polvRoadmapPhase .phaseTask:active {
   cursor: grabbing;
+}
+
+/* v33: ação destrutiva discreta no cabeçalho do board */
+.polvBoardActions .boardDelBtn {
+  width: 36px;
+  min-width: 36px;
+  height: 36px;
+  padding: 0;
+  justify-content: center;
+  align-self: flex-start;
+  border-color: transparent;
+  color: var(--lq-text-muted);
+  background: transparent;
+}
+
+.polvBoardActions .boardDelBtn:hover {
+  color: var(--lq-danger-text);
+  background: var(--lq-danger-bg);
+}
+
+.polvBoardActions .boardDelBtn svg {
+  width: 16px;
+  height: 16px;
 }

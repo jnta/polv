@@ -1,0 +1,128 @@
+- link "Ir para o canvas":
+  - /url: "#stage"
+- complementary "Navegação principal":
+  - img "Polv"
+  - button "Expandir menu lateral"
+  - navigation "Workspace":
+    - button "Visão global"
+    - button "Buscar nodes"
+    - button "Fábrica"
+    - button "Memória de contextos"
+  - button "Abrir board Checkout"
+  - button "Abrir board Roadmap de integrações"
+  - button "Abrir board Organização"
+  - button "Abrir board Operação"
+  - button "Adicionar board"
+  - button "Estados do sistema (demonstração)"
+  - button "Nova sessão"
+  - button "Configurações"
+- main "Configurações":
+  - heading "Configurações" [level=1]
+  - paragraph: Integrações, idioma, atalhos e dados locais.
+  - button "Voltar ao workspace"
+  - tablist "Seções de Configurações":
+    - tab "Integrações"
+    - tab "Idioma"
+    - tab "Dados locais" [selected]
+    - tab "Atalhos"
+    - tab "Sobre"
+  - status
+  - region "Dados locais":
+    - heading "Dados locais" [level=2]
+    - paragraph: Backup e restauração em JSON. Exportar inclui boards, nodes, relações e o nome do workspace.
+    - strong: Exportar backup
+    - text: 4 boards · 26 nodes neste workspace.
+    - button "Exportar JSON"
+    - strong: Importar backup
+    - text: Substitui os dados atuais pelos do arquivo. Exporte antes se quiser guardar o estado atual.
+    - button "Importar JSON"
+    - strong: Resetar dados locais
+    - text: Apaga boards, nodes, relações e preferências deste dispositivo e volta ao estado zero.
+    - button "Resetar dados"
+- dialog "Buscar nodes":
+  - heading "Buscar nodes" [level=2]
+  - button "Fechar busca"
+  - combobox "Buscar nodes" [expanded]
+  - combobox "Filtrar busca por tipo": Todos os tipos
+  - combobox "Filtrar busca por board": Todos os boards
+  - status: 26 nodes
+  - listbox "Resultados da busca":
+    - option "Pesquisa de checkout Nota · Checkout" [selected]:
+      - strong: Pesquisa de checkout
+      - text: Nota · Checkout
+    - option "PRD · Checkout em uma etapa Documento · Checkout":
+      - strong: PRD · Checkout em uma etapa
+      - text: Documento · Checkout
+    - option "Contexto · Redesenho do checkout Contexto · Checkout":
+      - strong: Contexto · Redesenho do checkout
+      - text: Contexto · Checkout
+    - option "Sessão · Ideação de checkout Sessão de agente · Checkout · snapshot ativo":
+      - strong: Sessão · Ideação de checkout
+      - text: Sessão de agente · Checkout · snapshot ativo
+    - option "Sessão · Revisão de critérios Sessão de agente · Checkout":
+      - strong: Sessão · Revisão de critérios
+      - text: Sessão de agente · Checkout
+    - option "Cotação de frete por CEP Task · Checkout":
+      - strong: Cotação de frete por CEP
+      - text: Task · Checkout
+    - option "Checkout em uma etapa Task · Checkout":
+      - strong: Checkout em uma etapa
+      - text: Task · Checkout
+    - option "Resumo do pedido com frete Task · Checkout":
+      - strong: Resumo do pedido com frete
+      - text: Task · Checkout
+    - option "Publicar em 5% dos usuários Aprovação · Checkout":
+      - strong: Publicar em 5% dos usuários
+      - text: Aprovação · Checkout
+    - option "Prévia · Resumo do pedido Artefato · Checkout":
+      - strong: Prévia · Resumo do pedido
+      - text: Artefato · Checkout
+    - option "Contratos de webhook Task · Roadmap · Fundação":
+      - strong: Contratos de webhook
+      - text: Task · Roadmap · Fundação
+    - option "Modelo de idempotência Task · Roadmap · Fundação":
+      - strong: Modelo de idempotência
+      - text: Task · Roadmap · Fundação
+    - option "Integração com adquirente Task · Roadmap · Fundação":
+      - strong: Integração com adquirente
+      - text: Task · Roadmap · Fundação
+    - option "Decisão · Webhooks idempotentes Nota · Roadmap · Fundação":
+      - strong: Decisão · Webhooks idempotentes
+      - text: Nota · Roadmap · Fundação
+    - option "Sincronização com ERP Task · Roadmap · Integrações essenciais":
+      - strong: Sincronização com ERP
+      - text: Task · Roadmap · Integrações essenciais
+    - option "Conciliação de pagamentos Task · Roadmap · Integrações essenciais":
+      - strong: Conciliação de pagamentos
+      - text: Task · Roadmap · Integrações essenciais
+    - option "Emissão de nota fiscal Task · Roadmap · Integrações essenciais":
+      - strong: Emissão de nota fiscal
+      - text: Task · Roadmap · Integrações essenciais
+    - option "Regra · Conciliação diária Nota · Roadmap · Integrações essenciais":
+      - strong: Regra · Conciliação diária
+      - text: Nota · Roadmap · Integrações essenciais
+    - option "Observabilidade de filas Task · Roadmap · Escala e confiabilidade":
+      - strong: Observabilidade de filas
+      - text: Task · Roadmap · Escala e confiabilidade
+    - option "Testes de carga Task · Roadmap · Escala e confiabilidade":
+      - strong: Testes de carga
+      - text: Task · Roadmap · Escala e confiabilidade
+    - option "Runbook de incidentes Task · Roadmap · Escala e confiabilidade":
+      - strong: Runbook de incidentes
+      - text: Task · Roadmap · Escala e confiabilidade
+    - option "Critério de saída · Operação Nota · Roadmap · Escala e confiabilidade":
+      - strong: Critério de saída · Operação
+      - text: Nota · Roadmap · Escala e confiabilidade
+    - option "Fluxo de entregas Kanban · Organização":
+      - strong: Fluxo de entregas
+      - text: Kanban · Organização
+    - option "Checklist de revisão Lista · Organização":
+      - strong: Checklist de revisão
+      - text: Lista · Organização
+    - option "Entrega do checkout Fábrica · Operação":
+      - strong: Entrega do checkout
+      - text: Fábrica · Operação
+    - option "Checkout em duas etapas Task · Operação":
+      - strong: Checkout em duas etapas
+      - text: Task · Operação
+- status: Workspace de exemplo carregado.

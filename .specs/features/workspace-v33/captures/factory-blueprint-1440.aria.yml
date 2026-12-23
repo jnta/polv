@@ -1,0 +1,59 @@
+- link "Ir para o canvas":
+  - /url: "#stage"
+- complementary "Navegação principal":
+  - img "Polv"
+  - button "Expandir menu lateral"
+  - navigation "Workspace":
+    - button "Visão global"
+    - button "Buscar nodes"
+    - button "Fábrica"
+    - button "Memória de contextos"
+  - button "Abrir board Checkout"
+  - button "Abrir board Roadmap de integrações"
+  - button "Abrir board Organização"
+  - button "Abrir board Operação"
+  - button "Adicionar board"
+  - button "Estados do sistema (demonstração)"
+  - button "Nova sessão"
+  - button "Configurações"
+- main "Fábrica":
+  - heading "Fábrica" [level=1]
+  - button "Fábrica de Produto"
+  - button "Ações da fábrica"
+  - tablist "Linha de produção":
+    - tab "Linha de descoberta" [selected]
+    - tab "Linha de manutenção"
+  - tablist "Visualização":
+    - tab "Blueprint" [selected]
+    - tab "Arquivos"
+    - tab "Recursos"
+    - tab "Métricas"
+  - text: "Foreman: coordenação · 0 repositórios · OFS v0.2.0 Válida Executável localmente"
+  - button "1 aviso"
+  - button "1 instância · Operação"
+  - region "Blueprint da Linha de descoberta":
+    - group "Blueprint da linha, percorra para os lados":
+      - text: Início Fim
+      - button "Triagem triagem Classifique a solicitação e registre os riscos conhecidos."
+      - button "Especificação produto 1 gate Escreva a especificação e proponha o escopo da entrega." [pressed]
+      - button "Revisão revisão Revise o escopo e aponte riscos ou ajustes antes da entrega."
+      - button "Entrega entrega Implemente, valide e registre o resultado final."
+    - text: condicional loop gate depois do estágio config 7c1a9e2b
+    - button "Ver arquivo OFS"
+    - complementary "Detalhes do estágio Especificação":
+      - text: Estágio
+      - heading "Especificação" [level=2]
+      - text: Gate
+      - strong: Aprovar escopo
+      - paragraph: Aprovar o escopo proposto para a entrega?
+      - paragraph: Resposta esperada Sim ou não, com justificativa.
+      - text: Prompt
+      - paragraph: Escreva a especificação e proponha o escopo da entrega.
+      - text: Worker
+      - strong: produto
+      - text: modelo padrão do OpenCode Transições
+      - list:
+        - listitem: Revisão quando precisa revisar
+        - listitem: Entrega quando já está bom
+      - button "Abrir este estágio no arquivo OFS"
+- status: Workspace de exemplo carregado.

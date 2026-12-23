@@ -1,0 +1,59 @@
+- link "Ir para o canvas":
+  - /url: "#stage"
+- button "Abrir navegação"
+- region "Filtros do canvas":
+  - button "Filtros"
+- main:
+  - heading "Polv — Workspace espacial" [level=1]
+  - text: Projeto· Board 04
+  - heading "Operação" [level=2]
+  - paragraph: "Fábrica em prática: uma instância da linha de descoberta rodando ordens vinculadas a tasks."
+  - button "Excluir board Operação"
+  - 'article "Fábrica: Entrega do checkout"':
+    - strong: Entrega do checkout
+    - button "Linha de descoberta"
+    - text: · Fábrica de Produto config 7c1a9e2b
+    - button "Abrir Sala"
+    - strong: 3 ativas
+    - text: Fila 1 Concluídas 4
+    - strong: Cadastro em duas etapas
+    - text: Aguardando seu gate · Aprovar escopo · Especificação
+    - button "Abrir Sala da Fábrica"
+    - 'button "Abrir Sala da Fábrica: Entrega do checkout"'
+  - 'article "Task: Checkout em duas etapas"':
+    - text: Task
+    - button "Filtrar por em execução": Em execução
+    - heading "Checkout em duas etapas" [level=3]
+    - paragraph: Concluir o pagamento na mesma página, sem redirecionar.
+    - text: Na fábrica · Linha de descoberta › Especificação · aguardando gate
+    - button "Abrir ordem"
+    - text: 0 de 2 critérios
+    - button "Filtrar por tag checkout": checkout
+    - button "Filtrar por tag pagamento": pagamento
+    - 'button "Abrir Sala da task: Checkout em duas etapas"'
+  - button "Relações"
+  - toolbar "Ferramentas do canvas":
+    - button "Selecionar e mover" [pressed]
+    - button "Mover canvas"
+    - button "Adicionar node"
+  - group "Zoom do canvas":
+    - button "Afastar"
+    - button "Zoom 64 por cento — restaurar 100%": 64%
+    - button "Aproximar"
+    - button "Enquadrar canvas"
+- dialog "Nova sessão":
+  - heading "Nova sessão" [level=2]
+  - paragraph: Escolha destino e contexto. Modelo e nome ficam como padrão até você mudar.
+  - button "Fechar"
+  - region "Destino":
+    - heading "Destino" [level=3]
+    - combobox "Board ou fase de destino": Operação
+  - region "Contexto 0 fontes · ≈ 0 tokens":
+    - heading "Contexto 0 fontes · ≈ 0 tokens" [level=3]
+    - paragraph: Sem contexto por enquanto. Você pode adicionar nodes agora ou depois.
+    - text: Adicionar contexto
+    - combobox "Adicionar node ao contexto": Adicionar node ao contexto…
+  - group: Modelo e nome OpenCode · Modelo padrão +
+  - button "Cancelar"
+  - button "Criar sessão"
+- status: Workspace de exemplo carregado.

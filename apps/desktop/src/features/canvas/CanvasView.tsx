@@ -33,7 +33,8 @@ import {
 import { useWorkspace } from "../../store/workspace";
 import { scopeOfNode } from "../search/search";
 import styles from "./Canvas.module.css";
-import { countQuick, filterLabel, matchesNode } from "./filters";
+import { countQuick, isDefaultFilter, matchesNode } from "./filters";
+import { GlobalOverview } from "./GlobalOverview";
 import {
   type BoardNodeData,
   EDGE_TYPES_MAP,
@@ -116,7 +117,7 @@ function RadixSelect({
   );
 }
 
-function BoardCanvasInner({ onOpenRail }: { onOpenRail?: () => void }) {
+function BoardCanvasInner() {
   const snapshot = useWorkspace((s) => s.snapshot) as WorkspaceSnapshot;
   const view = useWorkspace((s) => s.view);
   const filters = useWorkspace((s) => s.filters);
@@ -151,8 +152,14 @@ function BoardCanvasInner({ onOpenRail }: { onOpenRail?: () => void }) {
   const [busy, setBusy] = useState(false);
   const [spaceHeld, setSpaceHeld] = useState(false);
   const [relationOpen, setRelationOpen] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [legendOpen, setLegendOpen] = useState(false);
   const [fitReady, setFitReady] = useState(0);
   const canvasAreaRef = useRef<HTMLDivElement>(null);
+  const filterPanelRef = useRef<HTMLFieldSetElement>(null);
+  const filterToggleRef = useRef<HTMLButtonElement>(null);
+  const legendDockRef = useRef<HTMLDivElement>(null);
+  const legendToggleRef = useRef<HTMLButtonElement>(null);
   const { zoomIn, zoomOut, fitView, zoomTo, screenToFlowPosition, setViewport } = useReactFlow();
   const viewport = useViewport();
 
@@ -199,6 +206,51 @@ function BoardCanvasInner({ onOpenRail }: { onOpenRail?: () => void }) {
     () => baseScopeNodes.filter((n) => matchesNode(n, filters)),
     [baseScopeNodes, filters],
   );
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: close popovers whenever the view changes
+  useEffect(() => {
+    setFiltersOpen(false);
+    setLegendOpen(false);
+  }, [view]);
+
+  useEffect(() => {
+    if (!filtersOpen && !legendOpen) return;
+    function onPointerDown(event: PointerEvent) {
+      const target = event.target as HTMLElement | null;
+      if (!target) return;
+      if (filtersOpen) {
+        const inSelect = Boolean(
+          target.closest('[role="listbox"], [data-radix-popper-content-wrapper]'),
+        );
+        if (
+          !inSelect &&
+          !filterPanelRef.current?.contains(target) &&
+          !filterToggleRef.current?.contains(target)
+        ) {
+          setFiltersOpen(false);
+        }
+      }
+      if (legendOpen) {
+        if (!legendDockRef.current?.contains(target)) setLegendOpen(false);
+      }
+    }
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key !== t("ui.escape")) return;
+      if (filtersOpen) {
+        setFiltersOpen(false);
+        filterToggleRef.current?.focus();
+      } else if (legendOpen) {
+        setLegendOpen(false);
+        legendToggleRef.current?.focus();
+      }
+    }
+    document.addEventListener("pointerdown", onPointerDown);
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [filtersOpen, legendOpen]);
   const filteredIds = useMemo(() => new Set(filteredNodes.map((n) => n.id)), [filteredNodes]);
   const phaseOptions = useMemo(() => {
     if (activeBoard?.layout !== "roadmap") return [];
@@ -986,7 +1038,6 @@ function BoardCanvasInner({ onOpenRail }: { onOpenRail?: () => void }) {
   }, [fitReady, fitKey, applyCanvasFit]);
 
   const emptyBoard = activeBoard && activeBoard.layout !== "roadmap" && baseScopeNodes.length === 0;
-  const filterActive = filterLabel(filters) !== t("ui.tudo");
   const hasBoards = boards.length > 0;
   const availableTags = useMemo(() => {
     const tags = new Set<string>();
@@ -1003,84 +1054,172 @@ function BoardCanvasInner({ onOpenRail }: { onOpenRail?: () => void }) {
   if (!hasBoards) return null;
   if (isPhase && !activePhase) return null;
 
+  if (isGlobal) {
+    return (
+      <main id="stage" tabIndex={-1} className={styles.canvasShell}>
+        <GlobalOverview />
+      </main>
+    );
+  }
+
+  const activeFilterCount = [
+    filters.quick !== "all",
+    Boolean(filters.tag),
+    filters.type !== "all",
+    filters.phase !== "all",
+  ].filter(Boolean).length;
+  const defaultFilter = isDefaultFilter(filters);
+  const tagsRanked = [...availableTags]
+    .sort((a, b) => {
+      const ca = baseScopeNodes.filter((n) => (n.tags ?? []).includes(a)).length;
+      const cb = baseScopeNodes.filter((n) => (n.tags ?? []).includes(b)).length;
+      return cb - ca;
+    })
+    .slice(0, 4);
+  const visibleTags =
+    filters.tag && !tagsRanked.includes(filters.tag) ? [...tagsRanked, filters.tag] : tagsRanked;
+  const nodeCountLabel = defaultFilter
+    ? filteredNodes.length === 1
+      ? t("canvas.nodesCountOne", { count: filteredNodes.length })
+      : t("canvas.nodesCount", { count: filteredNodes.length })
+    : t("canvas.nodesCountOf", {
+        count: filteredNodes.length,
+        total: baseScopeNodes.length,
+      });
+
   return (
     <main id="stage" tabIndex={-1} className={styles.canvasShell}>
-      <div className={styles.filterBar}>
-        <button
-          type="button"
-          className={`iconBtn ${styles.mobileRailBtn}`}
-          aria-label={t("shell.openNav")}
-          title={t("ui.navegacao-do-workspace")}
-          onClick={() => onOpenRail?.()}
-        >
-          <Icon name="menu" size={20} />
-        </button>
-        <fieldset className={styles.filterChips} aria-label={t("ui.filtros-rapidos")}>
-          {QUICK_FILTERS.map((qf) => {
-            const count =
-              qf.value === "all"
-                ? baseScopeNodes.length
-                : countQuick(baseScopeNodes, filters, qf.value);
-            return (
+      <section
+        className={`${styles.filterBar} ${filtersOpen ? styles.filterBarOpen : styles.filterBarCollapsed}`}
+        aria-label={t("canvas.filtersRegion")}
+      >
+        {!filtersOpen ? (
+          <>
+            <button
+              ref={filterToggleRef}
+              type="button"
+              className={styles.filterToggle}
+              aria-expanded="false"
+              aria-controls="filterPanel"
+              onClick={() => setFiltersOpen(true)}
+            >
+              <Icon name="filter" size={14} />
+              {t("canvas.filters")}
+              {activeFilterCount > 0 ? (
+                <span className={styles.filterBadge}>{activeFilterCount}</span>
+              ) : null}
+            </button>
+            {!defaultFilter ? (
               <button
-                key={qf.value}
                 type="button"
-                className={`${styles.filterChip} ${filters.quick === qf.value ? styles.active : ""}`}
-                aria-pressed={filters.quick === qf.value}
-                onClick={() => setFilter({ quick: qf.value })}
+                className={styles.filterActiveReset}
+                aria-label={t("canvas.clearFilters")}
+                title={t("canvas.clearFilters")}
+                onClick={() => clearFilter()}
               >
-                {qf.label}
-                {qf.value !== "all" ? <span className={styles.chipCount}>{count}</span> : null}
+                <Icon name="close" size={14} />
               </button>
-            );
-          })}
-        </fieldset>
-        <span className={styles.filterSep} aria-hidden="true" />
-        <RadixSelect
-          className={styles.tagFilter}
-          label={t("ui.filtrar-por-tag")}
-          value={filters.tag ?? "all"}
-          onChange={(v) => setFilter({ tag: v === "all" ? null : v })}
-          options={[
-            { value: "all", label: t("ui.todas-as-tags") },
-            ...availableTags
-              .sort((a, b) => {
-                const ca = baseScopeNodes.filter((n) => (n.tags ?? []).includes(a)).length;
-                const cb = baseScopeNodes.filter((n) => (n.tags ?? []).includes(b)).length;
-                return cb - ca;
-              })
-              .map((tag) => ({ value: tag, label: tag })),
-          ]}
-        />
-        <RadixSelect
-          label={t("ui.filtrar-por-tipo-de-node")}
-          value={filters.type}
-          onChange={(v) => setFilter({ type: v })}
-          options={[
-            { value: "all", label: t("ui.todos-os-tipos") },
-            ...typeOptions.map((type) => ({ value: type, label: NODE_LABEL[type] })),
-          ]}
-        />
-        {phaseOptions.length > 0 ? (
-          <RadixSelect
-            label={t("ui.filtrar-por-fase")}
-            value={filters.phase}
-            onChange={(v) => setFilter({ phase: v })}
-            options={[{ value: "all", label: t("ui.todas-as-fases") }, ...phaseOptions]}
-          />
-        ) : null}
-        <span className={styles.filterBarSpacer} />
-        <span className={styles.filterCount}>
-          {filteredNodes.length}{" "}
-          {filteredNodes.length === 1 ? t("ui.nodeMinusculo") : t("ui.nodes")}
-          {filterActive ? ` · ${filterLabel(filters)}` : ""}
-        </span>
-        {filterActive ? (
-          <button type="button" className="btn ghost sm" onClick={() => clearFilter()}>
-            {t("common.clear")}
-          </button>
-        ) : null}
-      </div>
+            ) : null}
+          </>
+        ) : (
+          <fieldset
+            ref={filterPanelRef}
+            id="filterPanel"
+            className={styles.filterPanel}
+            aria-label={t("canvas.filtersRegion")}
+          >
+            <div className={styles.filterPanelHead}>
+              <strong>{t("canvas.filters")}</strong>
+              <span className={styles.filterCountPanel}>{nodeCountLabel}</span>
+              <button
+                type="button"
+                className="iconBtn"
+                aria-label={t("canvas.closeFilters")}
+                title={t("canvas.closeFilters")}
+                onClick={() => {
+                  setFiltersOpen(false);
+                  filterToggleRef.current?.focus();
+                }}
+              >
+                <Icon name="close" size={14} />
+              </button>
+            </div>
+            <div className={styles.filterPanelBody}>
+              <fieldset className={styles.filterChips} aria-label={t("ui.filtros-rapidos")}>
+                {QUICK_FILTERS.map((qf) => {
+                  const count =
+                    qf.value === "all"
+                      ? baseScopeNodes.length
+                      : countQuick(baseScopeNodes, filters, qf.value);
+                  return (
+                    <button
+                      key={qf.value}
+                      type="button"
+                      className={`${styles.filterChip} ${filters.quick === qf.value ? styles.active : ""}`}
+                      aria-pressed={filters.quick === qf.value}
+                      onClick={() => setFilter({ quick: qf.value })}
+                    >
+                      {qf.label}
+                      {qf.value !== "all" ? (
+                        <span className={styles.chipCount}>{count}</span>
+                      ) : null}
+                    </button>
+                  );
+                })}
+              </fieldset>
+              {visibleTags.length > 0 ? (
+                <fieldset className={styles.filterTagGroup} aria-label={t("canvas.filterTag")}>
+                  {visibleTags.map((tag) => (
+                    <button
+                      key={tag}
+                      type="button"
+                      className={styles.filterTagChip}
+                      aria-pressed={filters.tag === tag}
+                      onClick={() => setFilter({ tag: filters.tag === tag ? null : tag })}
+                    >
+                      # {tag}
+                    </button>
+                  ))}
+                </fieldset>
+              ) : null}
+              <RadixSelect
+                className={styles.tagFilter}
+                label={t("ui.filtrar-por-tag")}
+                value={filters.tag ?? "all"}
+                onChange={(v) => setFilter({ tag: v === "all" ? null : v })}
+                options={[
+                  { value: "all", label: t("ui.todas-as-tags") },
+                  ...availableTags.map((tag) => ({ value: tag, label: tag })),
+                ]}
+              />
+              <RadixSelect
+                label={t("ui.filtrar-por-tipo-de-node")}
+                value={filters.type}
+                onChange={(v) => setFilter({ type: v })}
+                options={[
+                  { value: "all", label: t("ui.todos-os-tipos") },
+                  ...typeOptions.map((type) => ({ value: type, label: NODE_LABEL[type] })),
+                ]}
+              />
+              {phaseOptions.length > 0 ? (
+                <RadixSelect
+                  label={t("ui.filtrar-por-fase")}
+                  value={filters.phase}
+                  onChange={(v) => setFilter({ phase: v })}
+                  options={[{ value: "all", label: t("ui.todas-as-fases") }, ...phaseOptions]}
+                />
+              ) : null}
+              <div className={styles.filterRight}>
+                {!defaultFilter ? (
+                  <button type="button" className="btn ghost sm" onClick={() => clearFilter()}>
+                    {t("common.clear")}
+                  </button>
+                ) : null}
+              </div>
+            </div>
+          </fieldset>
+        )}
+      </section>
 
       <div
         ref={canvasAreaRef}
@@ -1205,26 +1344,40 @@ function BoardCanvasInner({ onOpenRail }: { onOpenRail?: () => void }) {
         ) : null}
 
         <div className={styles.canvasBottom}>
-          <fieldset className={styles.legendBar} aria-label={t("canvas.legend")}>
-            {RELATION_FILTER_ORDER.map((rel) => {
-              const pressed = relationFilter.includes(rel);
-              return (
-                <button
-                  key={rel}
-                  type="button"
-                  className={styles.legendItem}
-                  aria-pressed={pressed}
-                  onClick={() => toggleRelation(rel)}
-                >
-                  <span
-                    className={`${styles.legendLine} ${styles[rel] ?? ""}`}
-                    aria-hidden="true"
-                  />
-                  {REL_LABEL[rel]}
-                </button>
-              );
-            })}
-          </fieldset>
+          <div className={styles.legendDock} ref={legendDockRef}>
+            {legendOpen ? (
+              <fieldset className={styles.legendPopover} aria-label={t("canvas.legend")}>
+                {RELATION_FILTER_ORDER.map((rel) => {
+                  const pressed = relationFilter.includes(rel);
+                  return (
+                    <button
+                      key={rel}
+                      type="button"
+                      className={styles.legendItem}
+                      aria-pressed={pressed}
+                      onClick={() => toggleRelation(rel)}
+                    >
+                      <span
+                        className={`${styles.legendLine} ${styles[rel] ?? ""}`}
+                        aria-hidden="true"
+                      />
+                      {REL_LABEL[rel]}
+                    </button>
+                  );
+                })}
+              </fieldset>
+            ) : null}
+            <button
+              ref={legendToggleRef}
+              type="button"
+              className={styles.legendToggle}
+              aria-expanded={legendOpen}
+              onClick={() => setLegendOpen((open) => !open)}
+            >
+              <Icon name="link" size={14} />
+              {t("canvas.legendToggle")}
+            </button>
+          </div>
 
           <div
             className={styles.toolDock}
@@ -1341,10 +1494,10 @@ function BoardCanvasInner({ onOpenRail }: { onOpenRail?: () => void }) {
   );
 }
 
-export function CanvasView({ onOpenRail }: { onOpenRail?: () => void } = {}) {
+export function CanvasView() {
   return (
     <ReactFlowProvider>
-      <BoardCanvasInner onOpenRail={onOpenRail} />
+      <BoardCanvasInner />
     </ReactFlowProvider>
   );
 }

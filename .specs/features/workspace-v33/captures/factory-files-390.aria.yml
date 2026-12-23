@@ -1,0 +1,11 @@
+- link "Ir para o canvas":
+  - /url: "#stage"
+- main "Fábrica":
+  - button "Voltar ao blueprint"
+  - button "factory.yaml"
+  - status
+  - button "Descartar alterações" [disabled]
+  - button "Salvar arquivo" [disabled]: Salvar
+  - button "Mais ações do editor"
+  - textbox "Conteúdo de factory.yaml": "schemaVersion: \"0.2.0\" name: Linha de descoberta description: Linha de produção definida em arquivos OFS. repositories: [] workerDefaults: {} blueprint: worker: coordenação start: to: triagem stages: triagem: displayName: Triagem worker: triagem prompt: | Classifique a solicitação e registre os riscos conhecidos. to: especificacao especificacao: displayName: Especificação worker: produto prompt: | Escreva a especificação e proponha o escopo da entrega. gates: Aprovar escopo: prompt: Aprovar o escopo proposto para a entrega? outputs: \"Sim ou não, com justificativa.\" to: - to: revisao when: precisa revisar - to: entrega when: já está bom revisao: displayName: Revisão worker: revisão prompt: | Revise o escopo e aponte riscos ou ajustes antes da entrega. to: - to: especificacao when: voltou com ajustes entrega: displayName: Entrega worker: entrega prompt: | Implemente, valide e registre o resultado final. to: end"
+- status: Workspace de exemplo carregado.

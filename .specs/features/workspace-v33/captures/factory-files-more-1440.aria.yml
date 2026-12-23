@@ -1,0 +1,32 @@
+- link "Ir para o canvas":
+  - /url: "#stage"
+- complementary "Navegação principal":
+  - img "Polv"
+  - button "Expandir menu lateral"
+  - navigation "Workspace":
+    - button "Visão global"
+    - button "Buscar nodes"
+    - button "Fábrica"
+    - button "Memória de contextos"
+  - button "Abrir board Checkout"
+  - button "Abrir board Roadmap de integrações"
+  - button "Abrir board Organização"
+  - button "Abrir board Operação"
+  - button "Adicionar board"
+  - button "Estados do sistema (demonstração)"
+  - button "Nova sessão"
+  - button "Configurações"
+- main "Fábrica":
+  - button "Voltar ao blueprint": Fábrica
+  - button "factory.yaml"
+  - text: Fábrica de Produto · Linha de descoberta
+  - status: Sem alterações
+  - button "Descartar alterações" [disabled]: Descartar
+  - button "Salvar arquivo" [disabled]: Salvar
+  - button "Mais ações do editor" [expanded]
+  - menu "Mais ações do editor":
+    - menuitem "Abrir pasta no editor"
+    - menuitem "Ver blueprint"
+    - menuitem "Como a edição funciona"
+  - textbox "Conteúdo de factory.yaml": "schemaVersion: \"0.2.0\" name: Linha de descoberta description: Linha de produção definida em arquivos OFS. repositories: [] workerDefaults: {} blueprint: worker: coordenação start: to: triagem stages: triagem: displayName: Triagem worker: triagem prompt: | Classifique a solicitação e registre os riscos conhecidos. to: especificacao especificacao: displayName: Especificação worker: produto prompt: | Escreva a especificação e proponha o escopo da entrega. gates: Aprovar escopo: prompt: Aprovar o escopo proposto para a entrega? outputs: \"Sim ou não, com justificativa.\" to: - to: revisao when: precisa revisar - to: entrega when: já está bom revisao: displayName: Revisão worker: revisão prompt: | Revise o escopo e aponte riscos ou ajustes antes da entrega. to: - to: especificacao when: voltou com ajustes entrega: displayName: Entrega worker: entrega prompt: | Implemente, valide e registre o resultado final. to: end"
+- status: Workspace de exemplo carregado.

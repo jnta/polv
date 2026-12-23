@@ -1,4 +1,4 @@
-/* Polv v0.4 — tokens base; tema claro único (padrão). */
+/* Polv v0.5 — tokens base; tema claro único (padrão). */
 :root {
   --lq-brand-plum: #2A1B38;
   --lq-brand-cream: #F5EDE3;
@@ -68,9 +68,13 @@
   --lq-focus: #7051A3;
   --lq-danger-text: #9B294B;
   --lq-warning-text: #A34417;
-  --lq-success-text: #5A4670;
+  --lq-success-text: #1B5E4A;
+  --lq-success-bg: #E4F2EB;
+  --lq-success-border: #2E8069;
+  --lq-success-solid: #1B5E4A;
+  --lq-success-solid-hover: #154A3A;
+  --lq-success-disabled: #6E8A81;
   --lq-info-text: #7051A3;
-  --lq-success-bg: #EEE8F7;
   --lq-info-bg: #F0EAFE;
   --lq-warning-bg: #FFF0E5;
   --lq-danger-bg: #FCE8EF;
@@ -88,7 +92,7 @@
   --lq-node-context-bg-back: #D8C7E6;
   --lq-node-context-border: #C3AED8;
   --lq-node-approval-border: #E5C7AE;
-  --lq-node-done-border: #9C89B8;
+  --lq-node-done-border: var(--lq-success-border);
 }
 @media (prefers-reduced-motion: reduce) {
   :root { --lq-duration-fast: 0ms; --lq-duration-normal: 0ms; --lq-duration-slow: 0ms; }

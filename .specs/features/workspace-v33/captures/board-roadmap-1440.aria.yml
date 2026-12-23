@@ -1,0 +1,102 @@
+- link "Ir para o canvas":
+  - /url: "#stage"
+- complementary "Navegação principal":
+  - img "Polv"
+  - button "Expandir menu lateral"
+  - navigation "Workspace":
+    - button "Visão global"
+    - button "Buscar nodes"
+    - button "Fábrica"
+    - button "Memória de contextos"
+  - button "Abrir board Checkout"
+  - button "Abrir board Roadmap de integrações"
+  - button "Abrir board Organização"
+  - button "Abrir board Operação"
+  - button "Adicionar board"
+  - button "Estados do sistema (demonstração)"
+  - button "Nova sessão"
+  - button "Configurações"
+- region "Filtros do canvas":
+  - button "Filtros"
+- main:
+  - heading "Polv — Workspace espacial" [level=1]
+  - text: Template· Roadmap · schema v1
+  - heading "Roadmap de integrações" [level=2]
+  - paragraph: Planejar integrações por fases e acompanhar entregas, aceites e impedimentos.
+  - button "Excluir board Roadmap de integrações"
+  - 'region "Fase 01: Fundação"':
+    - text: Fase 01
+    - heading "Fundação" [level=3]
+    - paragraph: Contratos, base de dados e a primeira integração ponta a ponta.
+    - text: 1 de 3 aceitas 1 impedido
+    - button "Concluída Contratos de webhook integração arquitetura":
+      - text: Concluída
+      - strong: Contratos de webhook
+      - text: integração arquitetura
+    - button "Em revisão Modelo de idempotência integração arquitetura":
+      - text: Em revisão
+      - strong: Modelo de idempotência
+      - text: integração arquitetura
+    - button "Em execução Integração com adquirente Impedida · Aguardando acesso à API de homologação integração pagamento":
+      - text: Em execução
+      - strong: Integração com adquirente
+      - text: Impedida · Aguardando acesso à API de homologação integração pagamento
+    - text: Nota da fase
+    - strong: Decisão · Webhooks idempotentes
+    - paragraph: Todo evento de pagamento recebe uma chave de idempotência antes de entrar na fila.
+    - button "Entregável"
+    - button "Abrir canvas"
+  - 'region "Fase 02: Integrações essenciais"':
+    - text: Fase 02
+    - heading "Integrações essenciais" [level=3]
+    - paragraph: Conectar pagamento, ERP e nota fiscal ao fluxo principal.
+    - text: 0 de 3 aceitas 1 impedido
+    - button "Em execução Sincronização com ERP integração erp":
+      - text: Em execução
+      - strong: Sincronização com ERP
+      - text: integração erp
+    - button "Em planejamento Conciliação de pagamentos Impedida · Depende de modelo de idempotência integração pagamento":
+      - text: Em planejamento
+      - strong: Conciliação de pagamentos
+      - text: Impedida · Depende de modelo de idempotência integração pagamento
+    - button "Em planejamento Emissão de nota fiscal integração fiscal":
+      - text: Em planejamento
+      - strong: Emissão de nota fiscal
+      - text: integração fiscal
+    - text: Nota da fase
+    - strong: Regra · Conciliação diária
+    - paragraph: O fechamento considera pagamentos capturados até 23h e reabre divergências no próximo dia útil.
+    - button "Entregável"
+    - button "Abrir canvas"
+  - 'region "Fase 03: Escala e confiabilidade"':
+    - text: Fase 03
+    - heading "Escala e confiabilidade" [level=3]
+    - paragraph: Observar, testar carga e documentar a operação.
+    - text: 0 de 3 aceitas
+    - button "Em planejamento Observabilidade de filas integração qualidade":
+      - text: Em planejamento
+      - strong: Observabilidade de filas
+      - text: integração qualidade
+    - button "Em planejamento Testes de carga integração qualidade":
+      - text: Em planejamento
+      - strong: Testes de carga
+      - text: integração qualidade
+    - button "Em planejamento Runbook de incidentes integração operação":
+      - text: Em planejamento
+      - strong: Runbook de incidentes
+      - text: integração operação
+    - text: Nota da fase
+    - strong: Critério de saída · Operação
+    - paragraph: Latência p95 abaixo de 400 ms e nenhum evento perdido sob carga antes de ampliar o rollout.
+    - button "Entregável"
+    - button "Abrir canvas"
+  - toolbar "Ferramentas do canvas":
+    - button "Selecionar e mover" [pressed]
+    - button "Mover canvas"
+    - button "Adicionar node"
+  - group "Zoom do canvas":
+    - button "Afastar"
+    - button "Zoom 92 por cento — restaurar 100%": 92%
+    - button "Aproximar"
+    - button "Enquadrar canvas"
+- status: Workspace de exemplo carregado.
