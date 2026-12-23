@@ -1,6 +1,6 @@
 // biome-ignore-all lint/a11y/noNoninteractiveTabindex: scrollable reading and conversation regions must be keyboard focusable
 import * as Dialog from "@radix-ui/react-dialog";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useMemo, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { AskCard } from "../../components/AskCard";
@@ -384,8 +384,7 @@ function TaskRoomDialog({ task, snapshot }: { task: PolvNode; snapshot: Workspac
 
   const [full, setFull] = useState(false);
   const [sending, setSending] = useState(false);
-  const [split, setSplit] = useState(46);
-  const [mobilePane, setMobilePane] = useState<"context" | "chats">("context");
+  const [chatOpen, setChatOpen] = useState(false);
   const [editingTask, setEditingTask] = useState(false);
   const [docId, setDocId] = useState<string | null>(null);
   const [docEditing, setDocEditing] = useState(false);
@@ -398,8 +397,8 @@ function TaskRoomDialog({ task, snapshot }: { task: PolvNode; snapshot: Workspac
   const [newCriterion, setNewCriterion] = useState("");
   const [criteriaOverride, setCriteriaOverride] = useState<Criterion[] | null>(null);
   const [draft, setDraft] = useState("");
-  const bodyRef = useRef<HTMLDivElement>(null);
   const logRef = useRef<HTMLDivElement>(null);
+  const roomRef = useRef<HTMLDivElement>(null);
 
   const lookup = useMemo(
     () => new Map(snapshot.nodes.map((node) => [node.id, node])),
@@ -662,7 +661,6 @@ function TaskRoomDialog({ task, snapshot }: { task: PolvNode; snapshot: Workspac
     setPicker(null);
     setDocId(id);
     setDocEditing(true);
-    setMobilePane("context");
     showToast(t("ui.novo-documento-criado-no-board-e-vincula"));
   }
 
@@ -702,7 +700,6 @@ function TaskRoomDialog({ task, snapshot }: { task: PolvNode; snapshot: Workspac
     }
     setActiveChatId(id);
     setPicker(null);
-    setMobilePane("chats");
     showToast(t("ui.conversa-vinculada-a-task"));
   }
 
@@ -742,7 +739,6 @@ function TaskRoomDialog({ task, snapshot }: { task: PolvNode; snapshot: Workspac
     await updateNode(task.id, { chats: [...chats, id] }, true);
     setActiveChatId(id);
     setPicker(null);
-    setMobilePane("chats");
     showToast(t("ui.nova-conversa-criada-no-board-e-vinculad"));
   }
 
@@ -825,43 +821,10 @@ function TaskRoomDialog({ task, snapshot }: { task: PolvNode; snapshot: Workspac
     }
   }
 
-  function onSplitPointerDown(event: React.PointerEvent<HTMLDivElement>) {
-    event.preventDefault();
-    const move = (ev: PointerEvent) => {
-      const rect = bodyRef.current?.getBoundingClientRect();
-      if (!rect || rect.width <= 0) return;
-      const pct = ((ev.clientX - rect.left) / rect.width) * 100;
-      setSplit(Math.min(70, Math.max(30, Math.round(pct))));
-    };
-    const up = () => {
-      window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", up);
-    };
-    window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", up);
-  }
-
-  function onSplitKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
-    if (event.key === "ArrowLeft") {
-      event.preventDefault();
-      setSplit((value) => Math.max(30, value - 4));
-    } else if (event.key === "ArrowRight") {
-      event.preventDefault();
-      setSplit((value) => Math.min(70, value + 4));
-    } else if (event.key === t("ui.home")) {
-      event.preventDefault();
-      setSplit(30);
-    } else if (event.key === t("ui.end")) {
-      event.preventDefault();
-      setSplit(70);
-    }
-  }
-
   function openReader(doc: PolvNode) {
     setDocId(doc.id);
     setDocEditing(false);
     setEditingTask(false);
-    setMobilePane("context");
   }
 
   function renderDocReader(doc: PolvNode) {
@@ -969,133 +932,511 @@ function TaskRoomDialog({ task, snapshot }: { task: PolvNode; snapshot: Workspac
   }
 
   const totalChats = chatNodes.length;
+  const complete = criteria.length > 0 && checkedCount === criteria.length;
+  const criteriaPct = criteria.length ? Math.round((checkedCount / criteria.length) * 100) : 0;
+  const supportCount = approvals.length + artifacts.length + docNodes.length;
+  const lastChatMessage = activeChat?.messages?.slice(-1)[0];
+  const decisionHint =
+    task.state === "done"
+      ? t("room.doneReason")
+      : task.state === "plan"
+        ? t("room.decisionDefaultPlan")
+        : task.state === "run"
+          ? task.impediment
+            ? t("ui.resolva-o-impedimento-antes-de-enviar-a-")
+            : t("room.decisionDefaultRun")
+          : reason || t("room.decisionDefaultReview");
 
   return (
     <Dialog.Root open onOpenChange={(next) => (!next ? closeRoom() : undefined)}>
       <Dialog.Portal>
         <Dialog.Overlay className="dialogOverlay" />
         <Dialog.Content
+          ref={roomRef}
           className={`${styles.room} ${full ? styles.full : ""}`}
-          style={{ ["--room-split" as string]: `${split}%` }}
+          tabIndex={-1}
           aria-labelledby="roomTitle"
           aria-describedby={undefined}
+          onOpenAutoFocus={(event) => {
+            event.preventDefault();
+            roomRef.current?.focus({ preventScroll: true });
+          }}
           onInteractOutside={(event) => event.preventDefault()}
         >
           <div className={styles.header}>
-            <div className={styles.headerRow}>
-              <Dialog.Title id="roomTitle" asChild>
-                <h2>{task.title}</h2>
-              </Dialog.Title>
-              <div className={styles.stateRow}>
-                <span
-                  className={`${styles.stateBadge} ${styles[`state_${task.state ?? "plan"}`] ?? ""}`}
-                >
-                  <Icon
-                    name={
-                      task.state === "done"
-                        ? "check"
-                        : task.state === "run"
-                          ? "play"
-                          : task.state === "review"
-                            ? "eye"
-                            : "clock"
-                    }
-                    size={12}
-                  />
-                  {TASK_STATE_LABEL[task.state ?? "plan"] ?? t("status.plan")}
+            <span className={styles.typeIcon} aria-hidden="true">
+              <Icon name="checkSquare" size={15} />
+            </span>
+            <Dialog.Title id="roomTitle" asChild>
+              <h2>{task.title}</h2>
+            </Dialog.Title>
+            <div className={styles.stateRow}>
+              <span
+                className={`${styles.stateBadge} ${styles[`state_${task.state ?? "plan"}`] ?? ""}`}
+              >
+                <Icon
+                  name={
+                    task.state === "done"
+                      ? "check"
+                      : task.state === "run"
+                        ? "play"
+                        : task.state === "review"
+                          ? "eye"
+                          : "clock"
+                  }
+                  size={12}
+                />
+                {TASK_STATE_LABEL[task.state ?? "plan"] ?? t("status.plan")}
+              </span>
+              {task.needs && task.state !== "done" ? (
+                <span className={styles.needsBadge}>
+                  <span className={styles.needsDot} aria-hidden="true" /> {t("task.needs")}
                 </span>
-                {task.needs && task.state !== "done" ? (
-                  <span className={styles.needsBadge}>
-                    <span className={styles.needsDot} aria-hidden="true" /> {t("task.needs")}
-                  </span>
-                ) : null}
-              </div>
-              <div className={styles.headerActions}>
-                <button
-                  type="button"
-                  className={`btn ghost sm ${styles.deleteAction}`}
-                  aria-label={t("ui.excluir-task-v0", { v0: task.title })}
-                  onClick={requestDelete}
-                >
-                  <Icon name="trash" size={13} /> {t("common.delete")}
-                </button>
-                <button
-                  type="button"
-                  className={`iconBtn ${styles.fullscreenBtn}`}
-                  aria-label={full ? t("ui.sair-da-tela-cheia") : t("ui.expandir-para-tela-cheia")}
-                  title={full ? t("ui.sair-da-tela-cheia") : t("ui.tela-cheia")}
-                  onClick={() => setFull((v) => !v)}
-                >
-                  <Icon name={full ? "fit" : "expand"} size={16} />
-                </button>
-                <button
-                  type="button"
-                  className="iconBtn"
-                  aria-label={t("ui.fechar-sala")}
-                  title={t("ui.fechar-sala")}
-                  onClick={closeRoom}
-                >
-                  <Icon name="close" size={17} />
-                </button>
-              </div>
+              ) : null}
             </div>
-            {task.impediment ? (
-              <div className={styles.impedimentBar} role="status">
-                <Icon name="alert" size={14} />
-                <span>
-                  {t("ui.impedida")} {task.impediment}
-                </span>
+            <div className={styles.headerActions}>
+              <button
+                type="button"
+                className={`btn secondary sm ${styles.chatToggle}`}
+                aria-expanded={chatOpen}
+                aria-controls="roomChatDrawer"
+                aria-label={totalChats ? `${t("ui.conversas")} ${totalChats}` : t("ui.conversas")}
+                title={t("ui.abrir-conversas-vinculadas")}
+                onClick={() => setChatOpen((open) => !open)}
+              >
+                <Icon name="chat" size={14} />
+                <span className={styles.btnLabel}>{t("ui.conversas")}</span>
+                {totalChats ? <span className={styles.count}>{totalChats}</span> : null}
+              </button>
+              <button
+                type="button"
+                className={`btn ghost sm ${styles.editToggle}`}
+                aria-label={t("ui.editar")}
+                title={t("ui.editar-task")}
+                onClick={() => {
+                  setEditingTask(true);
+                  setDocId(null);
+                  setDocEditing(false);
+                  setPicker(null);
+                }}
+              >
+                <Icon name="pencil" size={14} />
+                <span className={styles.btnLabel}>{t("ui.editar")}</span>
+              </button>
+              <button
+                type="button"
+                className={`iconBtn ${styles.deleteBtn}`}
+                aria-label={t("ui.excluir-task-v0", { v0: task.title })}
+                title={t("ui.excluir-task")}
+                onClick={requestDelete}
+              >
+                <Icon name="trash" size={15} />
+              </button>
+              <button
+                type="button"
+                className={`iconBtn ${styles.fullBtn}`}
+                aria-label={full ? t("ui.sair-da-tela-cheia") : t("ui.expandir-para-tela-cheia")}
+                title={full ? t("ui.sair-da-tela-cheia") : t("ui.tela-cheia")}
+                onClick={() => setFull((v) => !v)}
+              >
+                <Icon name={full ? "fit" : "expand"} size={16} />
+              </button>
+              <button
+                type="button"
+                className={`iconBtn ${styles.closeBtn}`}
+                aria-label={t("ui.fechar-sala")}
+                title={t("ui.fechar-sala")}
+                onClick={closeRoom}
+              >
+                <Icon name="close" size={17} />
+              </button>
+            </div>
+          </div>
+
+          <div className={styles.dossierWrap}>
+            {activeDoc ? (
+              <div className={styles.docPane}>{renderDocReader(activeDoc)}</div>
+            ) : editingTask ? (
+              <div className={styles.docPane}>
+                <div className={styles.docPaneHead}>
+                  <button
+                    type="button"
+                    className={styles.backLink}
+                    onClick={() => setEditingTask(false)}
+                  >
+                    <Icon name="arrowLeft" size={13} /> {t("room.backToDossier")}
+                  </button>
+                </div>
+                <div className={styles.editorScroll}>
+                  <TaskEditForm
+                    key={t("ui.v0-edit-v1", { v0: task.id, v1: task.version })}
+                    task={task}
+                    onDone={() => setEditingTask(false)}
+                  />
+                </div>
               </div>
-            ) : null}
-          </div>
-
-          <div className={styles.mobileTabs} role="tablist" aria-label={t("ui.secoes-da-sala")}>
-            <button
-              type="button"
-              role="tab"
-              className={styles.mobileTab}
-              aria-selected={mobilePane === "context"}
-              onClick={() => setMobilePane("context")}
-            >
-              <Icon name="context" size={14} /> {t("nodeType.context")}
-            </button>
-            <button
-              type="button"
-              role="tab"
-              className={styles.mobileTab}
-              aria-selected={mobilePane === "chats"}
-              onClick={() => setMobilePane("chats")}
-            >
-              <Icon name="chat" size={14} /> {t("ui.conversas")}{" "}
-              {totalChats ? <span>{totalChats}</span> : null}
-            </button>
-          </div>
-
-          <div className={styles.body} data-pane={mobilePane} ref={bodyRef}>
-            <section
-              className={`${styles.col} ${styles.contextCol}`}
-              aria-label={t("ui.contexto-da-task")}
-            >
-              {activeDoc ? (
-                renderDocReader(activeDoc)
-              ) : (
-                <>
-                  <div className={styles.contextHead}>
-                    <h3>{t("ui.contexto-da-task")}</h3>
-                    {!editingTask ? (
-                      <div className={styles.contextActions}>
-                        <button
-                          type="button"
-                          className="btn ghost sm"
-                          onClick={() => {
-                            setEditingTask(true);
-                            setDocId(null);
-                            setDocEditing(false);
-                            setPicker(null);
-                          }}
+            ) : (
+              <>
+                <div className={styles.dossierScroll}>
+                  <section className={styles.verdict} aria-label={t("ui.resumo-da-task")}>
+                    <div className={styles.verdictMain}>
+                      <span className={styles.kicker}>{t("ui.resultado-esperado")}</span>
+                      <h3 className={styles.goalTitle}>
+                        {task.goal || t("ui.sem-resultado-esperado-definido")}
+                      </h3>
+                      <div className={styles.goalMeta}>
+                        {(task.tags ?? []).map((tag) => (
+                          <span className="tag" key={tag}>
+                            {tag}
+                          </span>
+                        ))}
+                        <span className={styles.metaPill}>
+                          <Icon name="flag" size={11} />
+                          {taskLocationLabel(task, snapshot)}
+                        </span>
+                        <span className={styles.roomMeta}>
+                          ≈ {task.tokens} {t("ui.tokens-versao")} {task.version}
+                        </span>
+                      </div>
+                    </div>
+                    <div className={styles.verdictSide}>
+                      <div className={styles.progress}>
+                        <span
+                          className={`${styles.ring} ${complete ? styles.ringComplete : ""}`}
+                          style={{ "--pct": criteriaPct } as CSSProperties}
+                          aria-hidden="true"
                         >
-                          <Icon name="pencil" size={13} /> {t("ui.editar")}
-                        </button>
+                          <span className={styles.ringNum}>
+                            {checkedCount}/{criteria.length}
+                          </span>
+                        </span>
+                        <div className={styles.progressCopy}>
+                          <strong>{t("room.proofTitle")}</strong>
+                          <span>
+                            {t("room.criteriaProgress", {
+                              checked: checkedCount,
+                              total: criteria.length,
+                            })}
+                          </span>
+                        </div>
+                      </div>
+                      {activeChat ? (
+                        <div className={styles.agentLine}>
+                          <span className={styles.agentAvatar} aria-hidden="true">
+                            <Icon name="sparkle" size={14} />
+                          </span>
+                          <div>
+                            <strong>
+                              {activeChat.agent || "OpenCode"}
+                              {activeChat.status === "active"
+                                ? ` · ${t("room.liveShort").toLowerCase()}`
+                                : ""}
+                            </strong>
+                            <span>{activeChat.title}</span>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className={`${styles.agentLine} ${styles.agentQuiet}`}>
+                          <span className={styles.agentAvatar} aria-hidden="true">
+                            <Icon name="chat" size={14} />
+                          </span>
+                          <div>
+                            <strong>{t("room.noChatActive")}</strong>
+                            <span>{t("room.noChatActiveHint")}</span>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </section>
+
+                  {task.impediment ? (
+                    <div className={`${styles.callout} ${styles.calloutBlocker}`} role="alert">
+                      <span className={styles.calloutIcon} aria-hidden="true">
+                        <Icon name="alert" size={14} />
+                      </span>
+                      <div>
+                        <strong>{t("room.blockerTitle")}</strong>
+                        <p>{task.impediment}</p>
+                      </div>
+                    </div>
+                  ) : task.needs && task.state !== "done" ? (
+                    <div className={styles.callout}>
+                      <span className={styles.calloutIcon} aria-hidden="true">
+                        <Icon name="eye" size={14} />
+                      </span>
+                      <div>
+                        <strong>{t("task.needs")}</strong>
+                        <p>{reason || t("room.decisionDefaultReview")}</p>
+                      </div>
+                    </div>
+                  ) : null}
+
+                  <div className={styles.dossierGrid}>
+                    <section className={styles.proofCard} aria-labelledby="roomProofTitle">
+                      <header className={styles.blockHead}>
+                        <div>
+                          <span className={styles.kicker}>{t("room.proofKicker")}</span>
+                          <h3 id="roomProofTitle">{t("room.proofTitle")}</h3>
+                        </div>
+                        <span className={styles.blockCount}>
+                          {criteria.length
+                            ? `${checkedCount}/${criteria.length}`
+                            : t("room.noCriteria")}
+                        </span>
+                      </header>
+                      <div className={styles.proofTrack} aria-hidden="true">
+                        <i style={{ width: `${criteriaPct}%` }} />
+                      </div>
+                      <fieldset
+                        className={styles.criteriaList}
+                        aria-label={t("ui.criterios-de-aceite")}
+                      >
+                        {criteria.map((criterion, index) => (
+                          <div
+                            className={`${styles.crit} ${criterion.checked ? styles.critChecked : ""}`}
+                            key={`${criterion.text}-${criteria.findIndex((item) => item === criterion)}`}
+                          >
+                            <label>
+                              <input
+                                type="checkbox"
+                                checked={criterion.checked}
+                                aria-label={t("room.criteriaLabel", {
+                                  index: index + 1,
+                                  text: criterion.text,
+                                })}
+                                onChange={() => void toggleCriterion(index)}
+                              />
+                              <span className={styles.critText}>{criterion.text}</span>
+                              <span
+                                className={`${styles.critStatus} ${criterion.checked ? "" : styles.critStatusPending}`}
+                              >
+                                {criterion.checked ? t("ui.conferido") : t("room.missing")}
+                              </span>
+                            </label>
+                            <button
+                              type="button"
+                              className={styles.critRemove}
+                              aria-label={t("ui.remover-criterio-v0", { v0: criterion.text })}
+                              title={t("ui.remover-criterio")}
+                              onClick={() => void removeCriterion(index)}
+                            >
+                              <Icon name="close" size={13} />
+                            </button>
+                          </div>
+                        ))}
+                        {!criteria.length ? (
+                          <p className={styles.emptyLine}>
+                            {t("ui.nenhum-criterio-definido-adicione-o-prim")}
+                          </p>
+                        ) : null}
+                      </fieldset>
+                      <details className={styles.addCrit} open={criteria.length === 0}>
+                        <summary>
+                          <Icon name="plus" size={13} /> {t("room.addCriterion")}
+                        </summary>
+                        <form className={styles.inlineForm} onSubmit={(e) => void addCriterion(e)}>
+                          <label
+                            className="srOnly"
+                            htmlFor={t("ui.newcriterion-v0", { v0: task.id })}
+                          >
+                            {t("ui.novo-criterio-de-aceite")}
+                          </label>
+                          <input
+                            id={t("ui.newcriterion-v0", { v0: task.id })}
+                            name="criterion"
+                            placeholder={t("ui.adicionar-criterio-de-aceite")}
+                            aria-label={t("ui.novo-criterio-de-aceite")}
+                            autoComplete="off"
+                            value={newCriterion}
+                            onChange={(event) => setNewCriterion(event.target.value)}
+                          />
+                          <button type="submit" className="btn secondary sm">
+                            <Icon name="plus" size={13} /> {t("common.add")}
+                          </button>
+                        </form>
+                      </details>
+                    </section>
+
+                    <aside className={styles.support} aria-label={t("ui.apoio-da-task")}>
+                      <header className={styles.blockHead}>
+                        <div>
+                          <span className={styles.kicker}>{t("room.supportKicker")}</span>
+                          <h3>{t("room.supportTitle")}</h3>
+                        </div>
+                        <span className={styles.blockCount}>
+                          {supportCount === 1
+                            ? t("room.supportCountOne", { count: supportCount })
+                            : t("room.supportCountMany", { count: supportCount })}
+                        </span>
+                      </header>
+                      <div className={styles.evidenceGroups}>
+                        {hasApprovals ? (
+                          <div className={styles.evGroup}>
+                            <div className={styles.evGroupTitle}>
+                              <span>{t("ui.aprovacoes-e-artefatos")}</span>
+                              <span>{approvals.length + artifacts.length}</span>
+                            </div>
+                            {approvals.map((node) => {
+                              const pending = node.state === "pending";
+                              const status =
+                                node.state === "approved"
+                                  ? t("room.approved")
+                                  : node.state === "rejected"
+                                    ? t("room.rejected")
+                                    : t("room.pending");
+                              return (
+                                <div
+                                  className={`${styles.evItem} ${pending ? styles.evAttention : ""}`}
+                                  key={node.id}
+                                >
+                                  <button
+                                    type="button"
+                                    className={styles.evOpen}
+                                    title={t("ui.abrir-aprovacao")}
+                                    onClick={() => openFocusFromRoom(node.id)}
+                                  >
+                                    <span
+                                      className={`${styles.evIcon} ${styles.evIconApproval}`}
+                                      aria-hidden="true"
+                                    >
+                                      <Icon
+                                        name={
+                                          node.state === "approved"
+                                            ? "check"
+                                            : node.state === "rejected"
+                                              ? "close"
+                                              : "shield"
+                                        }
+                                        size={15}
+                                      />
+                                    </span>
+                                    <span className={styles.evTxt}>
+                                      <strong>{node.title}</strong>
+                                      <small>
+                                        {t("room.approvalPill")} · {status}
+                                      </small>
+                                    </span>
+                                  </button>
+                                  <span
+                                    className={`${styles.evPill} ${pending ? styles.evPillWarn : node.state === "approved" ? styles.evPillDone : ""}`}
+                                  >
+                                    {status}
+                                  </span>
+                                </div>
+                              );
+                            })}
+                            {artifacts.map((node) => (
+                              <div className={styles.evItem} key={node.id}>
+                                <button
+                                  type="button"
+                                  className={styles.evOpen}
+                                  title={t("ui.abrir-artefato")}
+                                  onClick={() => openFocusFromRoom(node.id)}
+                                >
+                                  <span className={styles.evIcon} aria-hidden="true">
+                                    <Icon name="layers" size={15} />
+                                  </span>
+                                  <span className={styles.evTxt}>
+                                    <strong>{node.title}</strong>
+                                    <small>
+                                      {t("ui.artefato")} · {node.meta || t("ui.previa")}
+                                    </small>
+                                  </span>
+                                </button>
+                                <span className={styles.evPill}>{t("room.previewPill")}</span>
+                              </div>
+                            ))}
+                          </div>
+                        ) : null}
+
+                        <div className={styles.evGroup}>
+                          <div className={styles.evGroupTitle}>
+                            <span>{t("ui.documentos-e-notas")}</span>
+                            <span>{docNodes.length}</span>
+                          </div>
+                          {docNodes.length ? (
+                            docNodes.map((doc) => (
+                              <div className={styles.evItem} key={doc.id}>
+                                <button
+                                  type="button"
+                                  className={styles.evOpen}
+                                  title={t("ui.ler-v0", { v0: doc.title })}
+                                  onClick={() => openReader(doc)}
+                                >
+                                  <span className={styles.evIcon} aria-hidden="true">
+                                    <Icon name={NODE_ICON[doc.type]} size={15} />
+                                  </span>
+                                  <span className={styles.evTxt}>
+                                    <strong>{doc.title}</strong>
+                                    <small>
+                                      {NODE_LABEL[doc.type] ?? doc.type} · ≈ {doc.tokens}{" "}
+                                      {t("ui.tokens")} · v{doc.version}
+                                    </small>
+                                  </span>
+                                </button>
+                                <button
+                                  type="button"
+                                  className={styles.evRemove}
+                                  aria-label={t("ui.desvincular-v0-da-task", { v0: doc.title })}
+                                  title={t("ui.desvincular-da-task")}
+                                  onClick={() => void unlinkDoc(doc)}
+                                >
+                                  <Icon name="close" size={13} />
+                                </button>
+                              </div>
+                            ))
+                          ) : (
+                            <p className={styles.emptyLine}>
+                              {t("ui.nenhum-documento-ou-nota-vinculado-use-d")}
+                            </p>
+                          )}
+                        </div>
+
+                        <div className={styles.evGroup}>
+                          <div className={styles.evGroupTitle}>
+                            <span>{t("room.chats")}</span>
+                            <span>{totalChats}</span>
+                          </div>
+                          {activeChat ? (
+                            <div className={`${styles.evItem} ${styles.evItemChat}`}>
+                              <button
+                                type="button"
+                                className={styles.evOpen}
+                                aria-expanded={chatOpen}
+                                title={t("ui.abrir-conversas")}
+                                onClick={() => setChatOpen(true)}
+                              >
+                                <span
+                                  className={`${styles.evIcon} ${styles.evIconChat}`}
+                                  aria-hidden="true"
+                                >
+                                  <Icon name="chat" size={15} />
+                                </span>
+                                <span className={styles.evTxt}>
+                                  <strong>{activeChat.title}</strong>
+                                  <small>
+                                    {lastChatMessage
+                                      ? `${lastChatMessage.role === "user" ? t("ui.voce") : activeChat.agent || t("ui.agente")}: ${lastChatMessage.text}`
+                                      : t("room.noMessages")}
+                                  </small>
+                                </span>
+                              </button>
+                              <span
+                                className={`${styles.evPill} ${activeChat.status === "active" ? styles.evPillLive : ""}`}
+                              >
+                                {totalChats > 1
+                                  ? totalChats
+                                  : activeChat.status === "active"
+                                    ? t("room.liveShort")
+                                    : t("room.chatShort")}
+                              </span>
+                            </div>
+                          ) : (
+                            <p className={styles.emptyLine}>{t("room.noChatYet")}</p>
+                          )}
+                        </div>
+                      </div>
+                      <div className={styles.evidenceFoot}>
                         <button
                           type="button"
                           className="btn ghost sm"
@@ -1103,632 +1444,455 @@ function TaskRoomDialog({ task, snapshot }: { task: PolvNode; snapshot: Workspac
                         >
                           <Icon name="plus" size={13} /> {t("nodeType.document")}
                         </button>
-                      </div>
-                    ) : null}
-                  </div>
-                  <div className={styles.contextScroll}>
-                    {editingTask ? (
-                      <TaskEditForm
-                        key={t("ui.v0-edit-v1", { v0: task.id, v1: task.version })}
-                        task={task}
-                        onDone={() => setEditingTask(false)}
-                      />
-                    ) : (
-                      <>
-                        <div className={styles.goalBox}>
-                          <small>{t("ui.resultado-esperado")}</small>
-                          <p>{task.goal || t("ui.sem-resultado-esperado-definido")}</p>
-                          <div className={styles.goalMeta}>
-                            {(task.tags ?? []).map((tag) => (
-                              <span className="tag" key={tag}>
-                                {tag}
-                              </span>
-                            ))}
-                            <span className={styles.metaPill}>
-                              <Icon name="flag" size={11} />
-                              {taskLocationLabel(task, snapshot)}
-                            </span>
-                            <span className={styles.roomMeta}>
-                              ≈ {task.tokens} {t("ui.tokens-versao")} {task.version}
-                            </span>
-                          </div>
-                        </div>
-
-                        <div className={styles.section}>
-                          <div className={styles.sectionHead}>
-                            <h3>{t("ui.documentos-e-notas")}</h3>
-                            <span className={styles.roomMeta}>
-                              {docNodes.length}{" "}
-                              {docNodes.length === 1 ? t("ui.fonte") : t("ui.fontes")} · ≈{" "}
-                              {docNodes.reduce((sum, d) => sum + (d.tokens || 0), 0)}{" "}
-                              {t("ui.tokens")}
-                            </span>
-                          </div>
-                          <div className={styles.itemList}>
-                            {docNodes.length ? (
-                              docNodes.map((doc) => (
-                                <div className={styles.item} key={doc.id}>
-                                  <button
-                                    type="button"
-                                    className={styles.itemOpen}
-                                    onClick={() => openReader(doc)}
-                                  >
-                                    <span className={styles.itemIcon} aria-hidden="true">
-                                      <Icon name={NODE_ICON[doc.type]} size={13} />
-                                    </span>
-                                    <span className={styles.itemTxt}>
-                                      <strong>{doc.title}</strong>
-                                      <small>
-                                        {NODE_LABEL[doc.type] ?? doc.type} · ≈ {doc.tokens}{" "}
-                                        {t("ui.tokens-v")}
-                                        {doc.version}
-                                      </small>
-                                    </span>
-                                  </button>
-                                  <button
-                                    type="button"
-                                    className={styles.iconBtn}
-                                    aria-label={t("ui.desvincular-v0-da-task", { v0: doc.title })}
-                                    title={t("ui.desvincular-da-task")}
-                                    onClick={() => void unlinkDoc(doc)}
-                                  >
-                                    <Icon name="close" size={13} />
-                                  </button>
-                                </div>
-                              ))
-                            ) : (
-                              <p className={styles.emptyLine}>
-                                {t("ui.nenhum-documento-ou-nota-vinculado-use-d")}
-                              </p>
-                            )}
-                          </div>
-                        </div>
-
-                        <div className={styles.section}>
-                          <div className={styles.sectionHead}>
-                            <h3>{t("ui.criterios-de-aceite")}</h3>
-                            <span className={styles.roomMeta}>
-                              {checkedCount} {t("ui.de.089153")} {criteria.length}{" "}
-                              {t("ui.conferidos")}
-                            </span>
-                          </div>
-                          <fieldset
-                            className={styles.criteria}
-                            aria-label={t("ui.criterios-de-aceite")}
-                          >
-                            {criteria.length ? (
-                              criteria.map((criterion, index) => (
-                                <div className={styles.critRow} key={criterion.text}>
-                                  <label
-                                    className={`${styles.critLabel} ${criterion.checked ? styles.checkedText : ""}`}
-                                  >
-                                    <input
-                                      type="checkbox"
-                                      checked={criterion.checked}
-                                      onChange={() => void toggleCriterion(index)}
-                                    />
-                                    <span>{criterion.text}</span>
-                                    {criterion.checked ? (
-                                      <span className={styles.critStatus}>{t("ui.conferido")}</span>
-                                    ) : null}
-                                  </label>
-                                  <button
-                                    type="button"
-                                    className={styles.iconBtn}
-                                    aria-label={t("ui.remover-criterio-v0", { v0: criterion.text })}
-                                    title={t("ui.remover-criterio")}
-                                    onClick={() => void removeCriterion(index)}
-                                  >
-                                    <Icon name="close" size={13} />
-                                  </button>
-                                </div>
-                              ))
-                            ) : (
-                              <p className={styles.emptyLine}>
-                                {t("ui.nenhum-criterio-definido-adicione-o-prim")}
-                              </p>
-                            )}
-                          </fieldset>
-                          <form
-                            className={styles.inlineForm}
-                            onSubmit={(e) => void addCriterion(e)}
-                          >
-                            <label
-                              className="srOnly"
-                              htmlFor={t("ui.newcriterion-v0", { v0: task.id })}
-                            >
-                              {t("ui.novo-criterio-de-aceite")}
-                            </label>
-                            <input
-                              id={t("ui.newcriterion-v0", { v0: task.id })}
-                              name="criterion"
-                              placeholder={t("ui.adicionar-criterio-de-aceite")}
-                              aria-label={t("ui.novo-criterio-de-aceite")}
-                              autoComplete="off"
-                              value={newCriterion}
-                              onChange={(event) => setNewCriterion(event.target.value)}
-                            />
-                            <button type="submit" className="btn ghost sm">
-                              <Icon name="plus" size={13} /> {t("common.add")}
-                            </button>
-                          </form>
-                        </div>
-
-                        {hasApprovals ? (
-                          <div className={styles.section}>
-                            <div className={styles.sectionHead}>
-                              <h3>{t("ui.aprovacoes-e-artefatos")}</h3>
-                              <span className={styles.roomMeta}>
-                                {approvals.length + artifacts.length}{" "}
-                                {approvals.length + artifacts.length === 1 ? "item" : "itens"}
-                              </span>
-                            </div>
-                            <div className={styles.itemList}>
-                              {approvals.map((node) => (
-                                <div className={styles.item} key={node.id}>
-                                  <button
-                                    type="button"
-                                    className={styles.itemOpen}
-                                    onClick={() => openFocusFromRoom(node.id)}
-                                  >
-                                    <span className={styles.itemIcon} aria-hidden="true">
-                                      <Icon name="shield" size={13} />
-                                    </span>
-                                    <span className={styles.itemTxt}>
-                                      <strong>{node.title}</strong>
-                                      <small>
-                                        {t("ui.aprovacao")}{" "}
-                                        {node.state === "pending"
-                                          ? t("ui.aguardando-decisao")
-                                          : node.state === "approved"
-                                            ? t("ui.aprovada")
-                                            : t("ui.recusada")}
-                                      </small>
-                                    </span>
-                                  </button>
-                                </div>
-                              ))}
-                              {artifacts.map((node) => (
-                                <div className={styles.item} key={node.id}>
-                                  <button
-                                    type="button"
-                                    className={styles.itemOpen}
-                                    onClick={() => openFocusFromRoom(node.id)}
-                                  >
-                                    <span className={styles.itemIcon} aria-hidden="true">
-                                      <Icon name="layers" size={13} />
-                                    </span>
-                                    <span className={styles.itemTxt}>
-                                      <strong>{node.title}</strong>
-                                      <small>
-                                        {t("ui.artefato")} {node.meta || t("ui.previa")}
-                                      </small>
-                                    </span>
-                                  </button>
-                                </div>
-                              ))}
-                            </div>
-                          </div>
-                        ) : null}
-                      </>
-                    )}
-                  </div>
-                  {!editingTask ? (
-                    <div className={styles.taskFoot}>
-                      {reason ? <p className={styles.actionReason}>{reason}</p> : null}
-                      <div className={styles.footActions}>
-                        {task.impediment ? (
-                          <button
-                            type="button"
-                            className="btn secondary"
-                            onClick={() => void clearImpediment()}
-                          >
-                            <Icon name="check" size={14} /> {t("ui.resolver-impedimento")}
-                          </button>
-                        ) : null}
-                        {task.state === "done" ? (
-                          <span className={styles.doneBadge}>
-                            <Icon name="check" size={14} />{" "}
-                            {t("ui.concluida-aceite-humano-registrado")}
-                          </span>
-                        ) : task.state === "plan" ? (
-                          <button
-                            type="button"
-                            className="btn primary"
-                            onClick={() => void transition("run")}
-                          >
-                            <Icon name="play" size={14} /> {t("ui.iniciar-execucao")}
-                          </button>
-                        ) : task.state === "run" ? (
-                          <button
-                            type="button"
-                            className="btn primary"
-                            disabled={Boolean(task.impediment)}
-                            onClick={() => void transition("review")}
-                          >
-                            <Icon name="eye" size={14} /> {t("ui.enviar-para-revisao")}
-                          </button>
-                        ) : (
-                          <button
-                            type="button"
-                            className="btn primary"
-                            disabled={acceptDisabled}
-                            onClick={() => void transition("done")}
-                          >
-                            <Icon name="check" size={14} /> {t("ui.aceitar-entrega")}
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  ) : null}
-                </>
-              )}
-            </section>
-
-            <hr
-              className={styles.splitter}
-              aria-orientation="vertical"
-              aria-label={t("ui.ajustar-largura-do-contexto")}
-              aria-valuemin={30}
-              aria-valuemax={70}
-              aria-valuenow={split}
-              tabIndex={0}
-              onPointerDown={onSplitPointerDown}
-              onKeyDown={onSplitKeyDown}
-            />
-
-            <section
-              className={`${styles.col} ${styles.chatsCol}`}
-              aria-label={t("ui.conversas-da-task")}
-            >
-              <div className={styles.tabsBar}>
-                <div
-                  className={styles.tabs}
-                  role="tablist"
-                  aria-label={t("ui.conversas-vinculadas")}
-                >
-                  {chatNodes.map((chat) => (
-                    <button
-                      key={chat.id}
-                      type="button"
-                      role="tab"
-                      className={styles.tab}
-                      aria-selected={activeChat?.id === chat.id}
-                      title={chat.title}
-                      onClick={() => {
-                        setActiveChatId(chat.id);
-                        setPicker(null);
-                        setDocId(null);
-                        setDocEditing(false);
-                        setMobilePane("chats");
-                      }}
-                    >
-                      <span
-                        className={`${styles.tabDot} ${chat.status === "active" ? "" : styles.tabDotMuted}`}
-                        aria-hidden="true"
-                      />
-                      <span className={styles.tabTitle}>{chat.title}</span>
-                    </button>
-                  ))}
-                </div>
-                <div className={styles.tabsActions}>
-                  {activeChat ? (
-                    <button
-                      type="button"
-                      className={styles.iconBtn}
-                      aria-label={t("ui.desvincular-conversa-v0", { v0: activeChat.title })}
-                      title={t("ui.desvincular-conversa-o-node-permanece-no")}
-                      onClick={() => void unlinkChat(activeChat)}
-                    >
-                      <Icon name="link" size={14} />
-                    </button>
-                  ) : null}
-                  <button
-                    type="button"
-                    className={styles.iconBtn}
-                    aria-label={t("ui.adicionar-conversa")}
-                    title={t("ui.adicionar-conversa")}
-                    onClick={() => setPicker(picker === "chat" ? null : "chat")}
-                  >
-                    <Icon name="plus" size={15} />
-                  </button>
-                </div>
-              </div>
-
-              {activeChat ? (
-                <>
-                  <div
-                    className={styles.chatLog}
-                    role="log"
-                    aria-label={t("ui.historico-da-conversa")}
-                    tabIndex={0}
-                    ref={logRef}
-                  >
-                    {(activeChat.messages ?? []).map((m) => (
-                      <div
-                        className={`${styles.msgRow} ${m.role === "user" ? styles.msgRowUser : ""}`}
-                        key={`${m.role}-${m.text}`}
-                      >
-                        <span
-                          className={`${styles.avatar} ${m.role === "user" ? "" : styles.avatarAgent}`}
-                          aria-hidden="true"
-                        >
-                          {m.role === "user" ? "V" : "P"}
-                        </span>
-                        <div>
-                          <div className={styles.msgMeta}>
-                            {m.role === "user" ? t("ui.voce") : activeChat.agent || t("ui.agente")}
-                          </div>
-                          <div className={styles.msgBubble}>{m.text}</div>
-                        </div>
-                      </div>
-                    ))}
-                    {activeChat.typing ? (
-                      <div className={styles.msgRow}>
-                        <span
-                          className={`${styles.avatar} ${styles.avatarAgent}`}
-                          aria-hidden="true"
-                        >
-                          P
-                        </span>
-                        <div>
-                          <div className={styles.msgMeta}>{activeChat.agent || t("ui.agente")}</div>
-                          <div className={styles.msgBubble} aria-hidden="true">
-                            {activeChat.streamText || ""}
-                          </div>
-                        </div>
-                      </div>
-                    ) : null}
-                    {activeChat.contextNotice ? (
-                      <div className="agentNotice" role="status">
-                        <span>{activeChat.contextNotice}</span>
-                      </div>
-                    ) : null}
-                    {activeChat.typing ? (
-                      <div className="agentRun" role="status" aria-live="polite">
-                        <span>{t("ui.opencode-esta-respondendo")}</span>
-                        <button
-                          type="button"
-                          className="btn secondary sm"
-                          onClick={() => void cancelChat()}
-                        >
-                          <Icon name="close" size={13} /> {t("common.cancel")}
-                        </button>
-                      </div>
-                    ) : null}
-                    {(activeChat.pendingAsks ?? []).length ? (
-                      <div className="askStack">
-                        {(activeChat.pendingAsks ?? []).map((ask) => (
-                          <AskCard key={ask.id} sessionId={activeChat.id} ask={ask} />
-                        ))}
-                      </div>
-                    ) : null}
-                    {activeChat.error ? (
-                      <div className="agentError" role="alert">
-                        <Icon name="alert" size={15} />
-                        <div>
-                          <strong>{t("ui.a-resposta-nao-foi-concluida")}</strong>
-                          <span>{activeChat.error}</span>
-                        </div>
-                        <button type="button" className="btn sm" onClick={() => void retryChat()}>
-                          <Icon name="refresh" size={13} /> {t("common.retry")}
-                        </button>
-                      </div>
-                    ) : null}
-                    {!activeChat.typing && !activeChat.error && activeChat.cancelled ? (
-                      <div className="agentNotice" role="status">
-                        <span>{t("ui.resposta-cancelada")}</span>
                         <button
                           type="button"
                           className="btn ghost sm"
-                          onClick={() => void retryChat()}
+                          onClick={() => setPicker(picker === "chat" ? null : "chat")}
                         >
-                          <Icon name="refresh" size={13} /> {t("common.retry")}
+                          <Icon name="link" size={13} /> {t("ui.vincular-conversa")}
                         </button>
                       </div>
-                    ) : null}
+                    </aside>
                   </div>
+                </div>
 
-                  <section className={styles.tray} aria-label={t("ui.contexto-da-conversa")}>
-                    <div className={styles.trayHead}>
-                      <strong>
-                        <Icon name="context" size={13} /> {t("ui.contexto-desta-conversa")}
-                      </strong>
-                      <span className={styles.roomMeta}>
-                        {activeIds.length} {activeIds.length === 1 ? t("ui.fonte") : t("ui.fontes")}{" "}
-                        · ≈ {trayTokens} {t("ui.tokens")}
-                      </span>
+                <footer className={styles.decisionBar}>
+                  <div className={styles.decisionCopy}>
+                    <p className={styles.actionReason}>{decisionHint}</p>
+                  </div>
+                  <div className={styles.decisionActions}>
+                    {task.impediment ? (
                       <button
                         type="button"
-                        className="btn ghost sm"
-                        aria-expanded={trayOpen}
-                        aria-controls={trayOpen ? "roomTrayBody" : undefined}
-                        onClick={() => setTrayOpen((open) => !open)}
+                        className="btn secondary"
+                        onClick={() => void clearImpediment()}
                       >
-                        {trayOpen ? t("ui.recolher") : t("ui.expandir")}
-                        <Icon name={trayOpen ? "chevronDown" : "chevronUp"} size={13} />
+                        <Icon name="check" size={14} /> {t("ui.resolver-impedimento")}
                       </button>
-                    </div>
-                    {trayOpen ? (
-                      <div className={styles.trayBody} id="roomTrayBody">
-                        <div className={styles.trayItems}>
-                          {activeTaskItems.length ? (
-                            <div className={styles.trayGroup}>
-                              <span className={styles.trayGroupLabel}>{t("ui.da-task")}</span>
-                              <div className={styles.trayChips}>
-                                {activeTaskItems.map((id) => {
-                                  const item = lookup.get(id);
-                                  if (!item) return null;
-                                  return (
-                                    <div className={styles.trayItem} key={id}>
-                                      <span className={styles.trayOrigin}>
-                                        {t("nodeType.task")}
-                                      </span>
-                                      <span className={styles.trayTitle} title={item.title}>
-                                        {item.title}
-                                      </span>
-                                      <small>
-                                        ≈ {item.tokens} {t("ui.tk")}
-                                      </small>
-                                      <button
-                                        type="button"
-                                        className={styles.trayRemove}
-                                        aria-label={t("ui.remover-v0-do-contexto-desta-conversa", {
-                                          v0: item.title,
-                                        })}
-                                        onClick={() => void removeContextItem(id)}
-                                      >
-                                        <Icon name="close" size={11} />
-                                      </button>
-                                    </div>
-                                  );
-                                })}
-                              </div>
-                            </div>
-                          ) : null}
-                          {activeOwnItems.length ? (
-                            <div className={styles.trayGroup}>
-                              <span className={styles.trayGroupLabel}>{t("ui.da-conversa")}</span>
-                              <div className={styles.trayChips}>
-                                {activeOwnItems.map((id) => {
-                                  const item = lookup.get(id);
-                                  if (!item) return null;
-                                  return (
-                                    <div className={styles.trayItem} key={id}>
-                                      <span className={styles.trayOrigin}>{t("ui.chat")}</span>
-                                      <span className={styles.trayTitle} title={item.title}>
-                                        {item.title}
-                                      </span>
-                                      <small>
-                                        ≈ {item.tokens} {t("ui.tk")}
-                                      </small>
-                                      <button
-                                        type="button"
-                                        className={styles.trayRemove}
-                                        aria-label={t("ui.remover-v0-do-contexto-desta-conversa", {
-                                          v0: item.title,
-                                        })}
-                                        onClick={() => void removeContextItem(id)}
-                                      >
-                                        <Icon name="close" size={11} />
-                                      </button>
-                                    </div>
-                                  );
-                                })}
-                              </div>
-                            </div>
-                          ) : null}
-                          {!activeIds.length ? (
-                            <p className={styles.emptyLine}>
-                              {t("ui.nenhum-contexto-ativo-o-agente-nao-lera-")}
-                            </p>
-                          ) : null}
-                        </div>
-                        {dirty.length ? (
-                          <div className={styles.dirtyBox}>
-                            <strong>
-                              {dirty.length === 1
-                                ? t("ui.1-fonte-mudou")
-                                : t("ui.v0-fontes-mudaram", { v0: dirty.length })}{" "}
-                              {t("ui.desde-o-ultimo-envio")}
-                            </strong>
-                            <span>
-                              {dirty
-                                .map((id) => lookup.get(id)?.title)
-                                .filter(Boolean)
-                                .join(", ") || t("ui.o-contexto-foi-ajustado")}
-                            </span>
-                            <div>
-                              <button
-                                type="button"
-                                className="btn sm"
-                                onClick={() => void sendUpdate()}
-                              >
-                                <Icon name="refresh" size={13} />{" "}
-                                {t("ui.enviar-atualizacao-ao-agente")}
-                              </button>
-                            </div>
-                          </div>
-                        ) : (
-                          <div className={styles.snapshotBox}>
-                            <Icon name="shield" size={13} />
-                            <span>
-                              {activeChat.snapshot
-                                ? t("ui.snapshot-ativo-v0-itens-versoes-fixadas-", {
-                                    v0: Object.keys(activeChat.snapshot).length,
-                                  })
-                                : t("ui.o-proximo-envio-fixa-o-snapshot-das-vers")}
-                            </span>
-                            {excludedCount ? (
-                              <button
-                                type="button"
-                                className={styles.linkBtn}
-                                onClick={() => void restoreExcluded()}
-                              >
-                                {t("ui.restaurar-removidos")}
-                                {excludedCount})
-                              </button>
-                            ) : null}
-                          </div>
-                        )}
-                      </div>
-                    ) : dirty.length ? (
-                      <div className={styles.trayCollapsedAlert}>
-                        <Icon name="alert" size={13} />
-                        {dirty.length === 1
-                          ? t("ui.1-fonte-mudou")
-                          : t("ui.v0-fontes-mudaram", { v0: dirty.length })}{" "}
-                        {t("ui.desde-o-ultimo-envio-expanda-para-revisa")}
-                      </div>
                     ) : null}
-                  </section>
-
-                  <div className={styles.composer}>
-                    <form
-                      className={styles.composerForm}
-                      onSubmit={(event) => void sendChatMessage(event)}
-                    >
-                      <textarea
-                        aria-label={t("ui.mensagem-para-v0", { v0: activeChat.title })}
-                        placeholder={
-                          activeChat.typing
-                            ? t("ui.respondendo-cancele-para-enviar-outra-me")
-                            : t("ui.pergunte-ou-peca-uma-mudanca")
-                        }
-                        rows={2}
-                        value={draft}
-                        disabled={activeChat.typing || sending}
-                        onChange={(event) => setDraft(event.target.value)}
-                      />
+                    {task.state === "done" ? (
+                      <span className={styles.donePill}>
+                        <Icon name="check" size={14} /> {t("ui.concluida-aceite-humano-registrado")}
+                      </span>
+                    ) : task.state === "plan" ? (
                       <button
-                        type="submit"
-                        aria-label={t("ui.enviar-mensagem")}
-                        disabled={activeChat.typing || sending}
+                        type="button"
+                        className="btn primary"
+                        onClick={() => void transition("run")}
                       >
-                        <Icon name="send" size={15} />
+                        <Icon name="play" size={14} /> {t("ui.iniciar-execucao")}
                       </button>
-                    </form>
+                    ) : task.state === "run" ? (
+                      <button
+                        type="button"
+                        className="btn primary"
+                        disabled={Boolean(task.impediment)}
+                        onClick={() => void transition("review")}
+                      >
+                        <Icon name="eye" size={14} /> {t("ui.enviar-para-revisao")}
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        className="btn primary"
+                        disabled={acceptDisabled}
+                        onClick={() => void transition("done")}
+                      >
+                        <Icon name="check" size={14} /> {t("ui.aceitar-entrega")}
+                      </button>
+                    )}
                   </div>
-                </>
-              ) : (
-                <div className={styles.chatEmpty}>
-                  <span className={styles.chatEmptyIcon} aria-hidden="true">
-                    <Icon name="chat" size={20} />
-                  </span>
-                  <h3>{t("ui.nenhuma-conversa-vinculada")}</h3>
-                  <p>{t("ui.vincule-uma-sessao-existente-ou-crie-uma")}</p>
-                  <div className={styles.chatEmptyActions}>
-                    <button type="button" className="btn primary" onClick={() => setPicker("chat")}>
-                      <Icon name="link" size={14} /> {t("ui.vincular-conversa")}
-                    </button>
-                    <button type="button" className="btn" onClick={() => void createChat()}>
-                      <Icon name="plus" size={14} /> {t("ui.nova-conversa")}
+                </footer>
+              </>
+            )}
+          </div>
+
+          {chatOpen ? (
+            <aside
+              className={styles.chatDrawer}
+              id="roomChatDrawer"
+              role="dialog"
+              aria-label={t("ui.conversas-da-task")}
+            >
+              <header className={styles.chatDrawerHead}>
+                <div>
+                  <span className={styles.kicker}>{t("room.chats")}</span>
+                  <strong>
+                    {totalChats === 1
+                      ? t("room.chatCountOne", { count: totalChats })
+                      : t("room.chatCountMany", { count: totalChats })}
+                  </strong>
+                </div>
+                <button
+                  type="button"
+                  className="iconBtn"
+                  aria-label={t("room.closeChats")}
+                  title={t("room.closeChats")}
+                  onClick={() => setChatOpen(false)}
+                >
+                  <Icon name="close" size={16} />
+                </button>
+              </header>
+              <section className={styles.chats} aria-label={t("ui.conversas-da-task")}>
+                <div className={styles.tabsBar}>
+                  <div
+                    className={styles.tabs}
+                    role="tablist"
+                    aria-label={t("ui.conversas-vinculadas")}
+                  >
+                    {chatNodes.map((chat) => (
+                      <button
+                        key={chat.id}
+                        type="button"
+                        role="tab"
+                        className={styles.tab}
+                        aria-selected={activeChat?.id === chat.id}
+                        title={chat.title}
+                        onClick={() => {
+                          setActiveChatId(chat.id);
+                          setPicker(null);
+                          setDocId(null);
+                          setDocEditing(false);
+                        }}
+                      >
+                        <span
+                          className={`${styles.tabDot} ${chat.status === "active" ? "" : styles.tabDotMuted}`}
+                          aria-hidden="true"
+                        />
+                        <span className={styles.tabTitle}>{chat.title}</span>
+                      </button>
+                    ))}
+                  </div>
+                  <div className={styles.tabsActions}>
+                    {activeChat ? (
+                      <button
+                        type="button"
+                        className={styles.iconBtn}
+                        aria-label={t("ui.desvincular-conversa-v0", { v0: activeChat.title })}
+                        title={t("ui.desvincular-conversa-o-node-permanece-no")}
+                        onClick={() => void unlinkChat(activeChat)}
+                      >
+                        <Icon name="link" size={14} />
+                      </button>
+                    ) : null}
+                    <button
+                      type="button"
+                      className={styles.iconBtn}
+                      aria-label={t("ui.adicionar-conversa")}
+                      title={t("ui.adicionar-conversa")}
+                      onClick={() => setPicker(picker === "chat" ? null : "chat")}
+                    >
+                      <Icon name="plus" size={15} />
                     </button>
                   </div>
                 </div>
-              )}
-            </section>
-          </div>
+
+                {activeChat ? (
+                  <>
+                    <div
+                      className={styles.chatLog}
+                      role="log"
+                      aria-label={t("ui.historico-da-conversa")}
+                      tabIndex={0}
+                      ref={logRef}
+                    >
+                      {(activeChat.messages ?? []).map((m) => (
+                        <div
+                          className={`${styles.msgRow} ${m.role === "user" ? styles.msgRowUser : ""}`}
+                          key={`${m.role}-${m.text}-${activeChat.messages?.findIndex((item) => item === m)}`}
+                        >
+                          <span
+                            className={`${styles.avatar} ${m.role === "user" ? "" : styles.avatarAgent}`}
+                            aria-hidden="true"
+                          >
+                            {m.role === "user" ? "V" : "P"}
+                          </span>
+                          <div>
+                            <div className={styles.msgMeta}>
+                              {m.role === "user"
+                                ? t("ui.voce")
+                                : activeChat.agent || t("ui.agente")}
+                            </div>
+                            <div className={styles.msgBubble}>{m.text}</div>
+                          </div>
+                        </div>
+                      ))}
+                      {activeChat.typing ? (
+                        <div className={styles.msgRow}>
+                          <span
+                            className={`${styles.avatar} ${styles.avatarAgent}`}
+                            aria-hidden="true"
+                          >
+                            P
+                          </span>
+                          <div>
+                            <div className={styles.msgMeta}>
+                              {activeChat.agent || t("ui.agente")}
+                            </div>
+                            <div className={styles.msgBubble} aria-hidden="true">
+                              {activeChat.streamText || ""}
+                            </div>
+                          </div>
+                        </div>
+                      ) : null}
+                      {activeChat.contextNotice ? (
+                        <div className="agentNotice" role="status">
+                          <span>{activeChat.contextNotice}</span>
+                        </div>
+                      ) : null}
+                      {activeChat.typing ? (
+                        <div className="agentRun" role="status" aria-live="polite">
+                          <span>{t("ui.opencode-esta-respondendo")}</span>
+                          <button
+                            type="button"
+                            className="btn secondary sm"
+                            onClick={() => void cancelChat()}
+                          >
+                            <Icon name="close" size={13} /> {t("common.cancel")}
+                          </button>
+                        </div>
+                      ) : null}
+                      {(activeChat.pendingAsks ?? []).length ? (
+                        <div className="askStack">
+                          {(activeChat.pendingAsks ?? []).map((ask) => (
+                            <AskCard key={ask.id} sessionId={activeChat.id} ask={ask} />
+                          ))}
+                        </div>
+                      ) : null}
+                      {activeChat.error ? (
+                        <div className="agentError" role="alert">
+                          <Icon name="alert" size={15} />
+                          <div>
+                            <strong>{t("ui.a-resposta-nao-foi-concluida")}</strong>
+                            <span>{activeChat.error}</span>
+                          </div>
+                          <button type="button" className="btn sm" onClick={() => void retryChat()}>
+                            <Icon name="refresh" size={13} /> {t("common.retry")}
+                          </button>
+                        </div>
+                      ) : null}
+                      {!activeChat.typing && !activeChat.error && activeChat.cancelled ? (
+                        <div className="agentNotice" role="status">
+                          <span>{t("ui.resposta-cancelada")}</span>
+                          <button
+                            type="button"
+                            className="btn ghost sm"
+                            onClick={() => void retryChat()}
+                          >
+                            <Icon name="refresh" size={13} /> {t("common.retry")}
+                          </button>
+                        </div>
+                      ) : null}
+                    </div>
+
+                    <section className={styles.tray} aria-label={t("ui.contexto-da-conversa")}>
+                      <div className={styles.trayHead}>
+                        <strong>
+                          <Icon name="context" size={13} /> {t("ui.contexto-desta-conversa")}
+                        </strong>
+                        <span className={styles.roomMeta}>
+                          {activeIds.length}{" "}
+                          {activeIds.length === 1 ? t("ui.fonte") : t("ui.fontes")} · ≈ {trayTokens}{" "}
+                          {t("ui.tokens")}
+                        </span>
+                        <button
+                          type="button"
+                          className="btn ghost sm"
+                          aria-expanded={trayOpen}
+                          aria-controls={trayOpen ? "roomTrayBody" : undefined}
+                          onClick={() => setTrayOpen((open) => !open)}
+                        >
+                          {trayOpen ? t("ui.recolher") : t("ui.expandir")}
+                          <Icon name={trayOpen ? "chevronDown" : "chevronUp"} size={13} />
+                        </button>
+                      </div>
+                      {trayOpen ? (
+                        <div className={styles.trayBody} id="roomTrayBody">
+                          <div className={styles.trayItems}>
+                            {activeTaskItems.length ? (
+                              <div className={styles.trayGroup}>
+                                <span className={styles.trayGroupLabel}>{t("ui.da-task")}</span>
+                                <div className={styles.trayChips}>
+                                  {activeTaskItems.map((id) => {
+                                    const item = lookup.get(id);
+                                    if (!item) return null;
+                                    return (
+                                      <div className={styles.trayItem} key={id}>
+                                        <span className={styles.trayOrigin}>
+                                          {t("nodeType.task")}
+                                        </span>
+                                        <span className={styles.trayTitle} title={item.title}>
+                                          {item.title}
+                                        </span>
+                                        <small>
+                                          ≈ {item.tokens} {t("ui.tk")}
+                                        </small>
+                                        <button
+                                          type="button"
+                                          className={styles.trayRemove}
+                                          aria-label={t(
+                                            "ui.remover-v0-do-contexto-desta-conversa",
+                                            { v0: item.title },
+                                          )}
+                                          onClick={() => void removeContextItem(id)}
+                                        >
+                                          <Icon name="close" size={11} />
+                                        </button>
+                                      </div>
+                                    );
+                                  })}
+                                </div>
+                              </div>
+                            ) : null}
+                            {activeOwnItems.length ? (
+                              <div className={styles.trayGroup}>
+                                <span className={styles.trayGroupLabel}>{t("ui.da-conversa")}</span>
+                                <div className={styles.trayChips}>
+                                  {activeOwnItems.map((id) => {
+                                    const item = lookup.get(id);
+                                    if (!item) return null;
+                                    return (
+                                      <div className={styles.trayItem} key={id}>
+                                        <span className={styles.trayOrigin}>{t("ui.chat")}</span>
+                                        <span className={styles.trayTitle} title={item.title}>
+                                          {item.title}
+                                        </span>
+                                        <small>
+                                          ≈ {item.tokens} {t("ui.tk")}
+                                        </small>
+                                        <button
+                                          type="button"
+                                          className={styles.trayRemove}
+                                          aria-label={t(
+                                            "ui.remover-v0-do-contexto-desta-conversa",
+                                            { v0: item.title },
+                                          )}
+                                          onClick={() => void removeContextItem(id)}
+                                        >
+                                          <Icon name="close" size={11} />
+                                        </button>
+                                      </div>
+                                    );
+                                  })}
+                                </div>
+                              </div>
+                            ) : null}
+                            {!activeIds.length ? (
+                              <p className={styles.emptyLine}>
+                                {t("ui.nenhum-contexto-ativo-o-agente-nao-lera-")}
+                              </p>
+                            ) : null}
+                          </div>
+                          {dirty.length ? (
+                            <div className={styles.dirtyBox}>
+                              <strong>
+                                {dirty.length === 1
+                                  ? t("ui.1-fonte-mudou")
+                                  : t("ui.v0-fontes-mudaram", { v0: dirty.length })}{" "}
+                                {t("ui.desde-o-ultimo-envio")}
+                              </strong>
+                              <span>
+                                {dirty
+                                  .map((id) => lookup.get(id)?.title)
+                                  .filter(Boolean)
+                                  .join(", ") || t("ui.o-contexto-foi-ajustado")}
+                              </span>
+                              <div>
+                                <button
+                                  type="button"
+                                  className="btn sm"
+                                  onClick={() => void sendUpdate()}
+                                >
+                                  <Icon name="refresh" size={13} />{" "}
+                                  {t("ui.enviar-atualizacao-ao-agente")}
+                                </button>
+                              </div>
+                            </div>
+                          ) : (
+                            <div className={styles.snapshotBox}>
+                              <Icon name="shield" size={13} />
+                              <span>
+                                {activeChat.snapshot
+                                  ? t("ui.snapshot-ativo-v0-itens-versoes-fixadas-", {
+                                      v0: Object.keys(activeChat.snapshot).length,
+                                    })
+                                  : t("ui.o-proximo-envio-fixa-o-snapshot-das-vers")}
+                              </span>
+                              {excludedCount ? (
+                                <button
+                                  type="button"
+                                  className={styles.linkBtn}
+                                  onClick={() => void restoreExcluded()}
+                                >
+                                  {t("ui.restaurar-removidos")}
+                                  {excludedCount})
+                                </button>
+                              ) : null}
+                            </div>
+                          )}
+                        </div>
+                      ) : dirty.length ? (
+                        <div className={styles.trayCollapsedAlert}>
+                          <Icon name="alert" size={13} />
+                          {dirty.length === 1
+                            ? t("ui.1-fonte-mudou")
+                            : t("ui.v0-fontes-mudaram", { v0: dirty.length })}{" "}
+                          {t("ui.desde-o-ultimo-envio-expanda-para-revisa")}
+                        </div>
+                      ) : null}
+                    </section>
+
+                    <div className={styles.composer}>
+                      <form
+                        className={styles.composerForm}
+                        onSubmit={(event) => void sendChatMessage(event)}
+                      >
+                        <textarea
+                          aria-label={t("ui.mensagem-para-v0", { v0: activeChat.title })}
+                          placeholder={
+                            activeChat.typing
+                              ? t("ui.respondendo-cancele-para-enviar-outra-me")
+                              : t("ui.pergunte-ou-peca-uma-mudanca")
+                          }
+                          rows={2}
+                          value={draft}
+                          disabled={activeChat.typing || sending}
+                          onChange={(event) => setDraft(event.target.value)}
+                        />
+                        <button
+                          type="submit"
+                          aria-label={t("ui.enviar-mensagem")}
+                          disabled={activeChat.typing || sending}
+                        >
+                          <Icon name="send" size={15} />
+                        </button>
+                      </form>
+                    </div>
+                  </>
+                ) : (
+                  <div className={styles.chatEmpty}>
+                    <span className={styles.chatEmptyIcon} aria-hidden="true">
+                      <Icon name="chat" size={20} />
+                    </span>
+                    <h3>{t("ui.nenhuma-conversa-vinculada")}</h3>
+                    <p>{t("ui.vincule-uma-sessao-existente-ou-crie-uma")}</p>
+                    <div className={styles.chatEmptyActions}>
+                      <button
+                        type="button"
+                        className="btn primary"
+                        onClick={() => setPicker("chat")}
+                      >
+                        <Icon name="link" size={14} /> {t("ui.vincular-conversa")}
+                      </button>
+                      <button type="button" className="btn" onClick={() => void createChat()}>
+                        <Icon name="plus" size={14} /> {t("ui.nova-conversa")}
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </section>
+            </aside>
+          ) : null}
 
           {picker ? (
             <RoomPicker

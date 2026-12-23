@@ -217,6 +217,7 @@ test("S9 task scope isolates active context per Task and excluded context is not
   await page.getByRole("button", { name: "Abrir board Checkout", exact: true }).click();
   await page.getByRole("button", { name: "Abrir Sala da task: Checkout em uma etapa" }).click();
   const room = page.getByRole("dialog", { name: "Checkout em uma etapa" });
+  await room.getByRole("button", { name: /^Conversas/ }).click();
   const trayRegion = room.getByRole("region", { name: "Contexto da conversa" });
   await trayRegion.getByRole("button", { name: "Expandir", exact: true }).click();
   await trayRegion
@@ -224,18 +225,25 @@ test("S9 task scope isolates active context per Task and excluded context is not
     .click();
   await room.getByLabel("Mensagem para Sessão · Ideação de checkout").fill("Pergunta task A");
   await room.getByRole("button", { name: "Enviar mensagem" }).click();
-  await expect(room.getByText("Resposta mock: Pergunta task A")).toBeVisible({ timeout: 10000 });
+  await expect(
+    room
+      .getByRole("log", { name: "Histórico da conversa" })
+      .getByText("Resposta mock: Pergunta task A"),
+  ).toBeVisible({ timeout: 10000 });
   await page.keyboard.press("Escape");
 
   await page
     .getByRole("button", { name: "Abrir Sala da task: Resumo do pedido com frete" })
     .click();
   const roomB = page.getByRole("dialog", { name: "Resumo do pedido com frete" });
+  await roomB.getByRole("button", { name: /^Conversas/ }).click();
   await roomB.getByLabel("Mensagem para Sessão · Ideação de checkout").fill("Pergunta task B");
   await roomB.getByRole("button", { name: "Enviar mensagem" }).click();
-  await expect(roomB.getByText("Resposta mock: Pergunta task B")).toBeVisible({
-    timeout: 10000,
-  });
+  await expect(
+    roomB
+      .getByRole("log", { name: "Histórico da conversa" })
+      .getByText("Resposta mock: Pergunta task B"),
+  ).toBeVisible({ timeout: 10000 });
 
   const creates = await mockRequests(request, "/api/session", "POST", true);
   expect(creates.length).toBe(2);

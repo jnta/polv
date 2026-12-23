@@ -21,7 +21,7 @@ test.beforeEach(async ({ request }) => {
   await seedExample(request);
 });
 
-test("S8 task room header, splitter, fullscreen, mobile tabs and focus restore", async ({
+test("S8 task room dossier, conversations drawer, fullscreen and focus restore", async ({
   page,
 }) => {
   await page.goto("/");
@@ -30,30 +30,24 @@ test("S8 task room header, splitter, fullscreen, mobile tabs and focus restore",
 
   await expect(room.getByRole("heading", { name: "Checkout em uma etapa" })).toBeVisible();
   await expect(room.getByText("Em execução")).toBeVisible();
-  await expect(room.getByText("Impedida · Aguardando acesso à API de pagamentos")).toBeVisible();
+  await expect(room.getByText("Aguardando acesso à API de pagamentos")).toBeVisible();
   await expect(
     room.getByRole("button", { name: "Excluir task: Checkout em uma etapa" }),
   ).toBeVisible();
-  const contextRegion = room.getByRole("region", { name: "Contexto da task" });
-  const chatsRegion = room.getByRole("region", { name: "Conversas da task" });
-  await expect(contextRegion).toBeVisible();
-  await expect(chatsRegion).toBeVisible();
+  await expect(room.getByRole("region", { name: "Critérios de aceite" })).toBeVisible();
+  await expect(room.getByRole("complementary", { name: "Apoio da task" })).toBeVisible();
+  await expect(room.getByText("0 de 2 conferidos")).toBeVisible();
 
-  const separator = room.getByRole("separator", { name: "Ajustar largura do contexto" });
-  await expect(separator).toHaveAttribute("aria-valuenow", "46");
-  await separator.focus();
-  await page.keyboard.press("ArrowRight");
-  await expect(separator).toHaveAttribute("aria-valuenow", "50");
-  await page.keyboard.press("ArrowLeft");
-  await page.keyboard.press("ArrowLeft");
-  await expect(separator).toHaveAttribute("aria-valuenow", "42");
-  await page.keyboard.press("End");
-  await expect(separator).toHaveAttribute("aria-valuenow", "70");
-  await page.keyboard.press("Home");
-  await expect(separator).toHaveAttribute("aria-valuenow", "30");
+  const chatToggle = room.getByRole("button", { name: /^Conversas/ });
+  await expect(chatToggle).toHaveAttribute("aria-expanded", "false");
+  await chatToggle.click();
+  const chatsRegion = room.getByRole("region", { name: "Conversas da task" });
+  await expect(chatsRegion).toBeVisible();
   await expect(
     room.getByRole("tablist", { name: "Conversas vinculadas" }).getByRole("tab"),
   ).toHaveCount(1);
+  await room.getByRole("button", { name: "Fechar conversas" }).click();
+  await expect(chatsRegion).toHaveCount(0);
 
   await room.getByRole("button", { name: "Expandir para tela cheia" }).click();
   await expect(room.getByRole("button", { name: "Sair da tela cheia" })).toBeVisible();
@@ -72,16 +66,9 @@ test("S8 task room header, splitter, fullscreen, mobile tabs and focus restore",
   await page.getByRole("button", { name: "Abrir Sala da task: Checkout em uma etapa" }).click();
   const mobileRoom = page.getByRole("dialog", { name: "Checkout em uma etapa" });
   await expect(mobileRoom).toBeVisible();
-  const mobileTabs = mobileRoom.getByRole("tablist", { name: "Seções da Sala" });
-  await expect(mobileTabs.getByRole("tab", { name: "Contexto" })).toHaveAttribute(
-    "aria-selected",
-    "true",
-  );
-  await expect(mobileRoom.getByRole("region", { name: "Contexto da task" })).toBeVisible();
-  await expect(mobileRoom.getByRole("region", { name: "Conversas da task" })).toBeHidden();
-  await mobileTabs.getByRole("tab", { name: /Conversas/ }).click();
+  await expect(mobileRoom.getByRole("region", { name: "Critérios de aceite" })).toBeVisible();
+  await mobileRoom.getByRole("button", { name: /^Conversas/ }).click();
   await expect(mobileRoom.getByRole("region", { name: "Conversas da task" })).toBeVisible();
-  await expect(mobileRoom.getByRole("region", { name: "Contexto da task" })).toBeHidden();
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth > window.innerWidth,
   );
@@ -109,25 +96,26 @@ test("S8 task edit, criteria undo, impede, transitions and human acceptance", as
   await expect(page.getByText("“Checkout em uma etapa” enviada para revisão.")).toBeVisible();
   await expect(room.getByRole("button", { name: "Aceitar entrega" })).toBeDisabled();
   await expect(
-    room.getByText("Marque 2 critérios pendentes para habilitar o aceite."),
+    room.getByText("Marque 2 critérios pendentes para habilitar o aceite.").first(),
   ).toBeVisible();
 
   const criterion = room.getByRole("checkbox", {
-    name: "O pagamento acontece na mesma página.",
+    name: /O pagamento acontece na mesma página/,
   });
   await criterion.check();
   await expect(room.getByText("1 de 2 conferidos")).toBeVisible();
   await criterion.uncheck();
   await expect(room.getByText("0 de 2 conferidos")).toBeVisible();
   await criterion.check();
-  await room.getByRole("checkbox", { name: "O pedido mantém os dados ao voltar." }).check();
+  await room.getByRole("checkbox", { name: /O pedido mantém os dados ao voltar/ }).check();
   await expect(room.getByText("2 de 2 conferidos")).toBeVisible();
   await expect(room.getByRole("button", { name: "Aceitar entrega" })).toBeEnabled();
 
+  await room.getByText("Adicionar critério").click();
   const newCriterion = room.getByLabel("Novo critério de aceite");
   await newCriterion.fill("Critério adicional S8");
   await newCriterion.press("Enter");
-  await expect(room.getByRole("checkbox", { name: "Critério adicional S8" })).toBeVisible();
+  await expect(room.getByRole("checkbox", { name: /Critério adicional S8/ })).toBeVisible();
   await expect(room.getByText("2 de 3 conferidos")).toBeVisible();
   await room.getByRole("button", { name: "Remover critério: Critério adicional S8" }).click();
   await expect(room.getByText("2 de 2 conferidos")).toBeVisible();
@@ -197,10 +185,12 @@ test("S8 room document reader, editor, picker linking, new document and unlink u
   await page.goto("/");
   await page.getByRole("button", { name: "Abrir board Checkout", exact: true }).click();
   const room = await openTask(page, "Checkout em uma etapa");
+  await room.getByRole("button", { name: /^Conversas/ }).click();
   const chatsRegion = room.getByRole("region", { name: "Conversas da task" });
   await expect(
     chatsRegion.getByRole("tab", { name: "Sessão · Ideação de checkout" }),
   ).toBeVisible();
+  await room.getByRole("button", { name: "Fechar conversas" }).click();
 
   await room.getByRole("button", { name: /^PRD · Checkout em uma etapa Documento/ }).click();
   await expect(
@@ -208,8 +198,7 @@ test("S8 room document reader, editor, picker linking, new document and unlink u
   ).toBeVisible();
   await expect(room.getByRole("heading", { name: "Problema", level: 4 })).toBeVisible();
   await expect(room.getByRole("button", { name: "Voltar ao Contexto" })).toBeVisible();
-  await expect(chatsRegion).toBeVisible();
-  await room.getByRole("button", { name: "Editar" }).click();
+  await room.getByRole("button", { name: "Editar", exact: true }).last().click();
   await room.getByLabel("Título").fill("PRD editado S8");
   await room
     .getByLabel("Conteúdo")
@@ -286,6 +275,7 @@ test("S8 room conversations tabs, picker link/unlink undo, new chat and empty st
   await page.goto("/");
   await page.getByRole("button", { name: "Abrir board Checkout", exact: true }).click();
   const room = await openTask(page, "Checkout em uma etapa");
+  await room.getByRole("button", { name: /^Conversas/ }).click();
   const chats = room.getByRole("region", { name: "Conversas da task" });
   const chatTab = chats.getByRole("tab", { name: "Sessão · Ideação de checkout" });
   await expect(chatTab).toHaveAttribute("aria-selected", "true");
@@ -339,9 +329,13 @@ test("S8 room conversations tabs, picker link/unlink undo, new chat and empty st
   await page.keyboard.press("Escape");
 
   const emptyRoom = await openTask(page, "Cotação de frete por CEP");
-  await expect(emptyRoom.getByText("Nenhuma conversa vinculada")).toBeVisible();
-  await expect(emptyRoom.getByRole("button", { name: "Vincular conversa" })).toBeVisible();
-  await expect(emptyRoom.getByRole("button", { name: "Nova conversa" })).toBeVisible();
+  await emptyRoom.getByRole("button", { name: /^Conversas/ }).click();
+  const emptyChats = emptyRoom.getByRole("region", { name: "Conversas da task" });
+  await expect(
+    emptyChats.getByRole("heading", { name: "Nenhuma conversa vinculada" }),
+  ).toBeVisible();
+  await expect(emptyChats.getByRole("button", { name: "Vincular conversa" })).toBeVisible();
+  await expect(emptyChats.getByRole("button", { name: "Nova conversa" })).toBeVisible();
 });
 
 test("S8 conversation tray starts collapsed, expands, removes/restores context and updates dirty snapshot", async ({
@@ -351,6 +345,7 @@ test("S8 conversation tray starts collapsed, expands, removes/restores context a
   await page.goto("/");
   await page.getByRole("button", { name: "Abrir board Checkout", exact: true }).click();
   const room = await openTask(page, "Checkout em uma etapa");
+  await room.getByRole("button", { name: /^Conversas/ }).click();
   const chats = room.getByRole("region", { name: "Conversas da task" });
   const tray = chats.getByRole("region", { name: "Contexto da conversa" });
   const toggle = tray.getByRole("button", { name: "Expandir" });
@@ -382,20 +377,24 @@ test("S8 conversation tray starts collapsed, expands, removes/restores context a
   await expect(page.getByText("Ação desfeita.")).toBeVisible();
   await expect(tray.getByText("Pesquisa de checkout")).toBeVisible();
 
+  await room.getByRole("button", { name: "Fechar conversas" }).click();
   // edit doc inside room to make the chat snapshot dirty
   await room.getByRole("button", { name: /^PRD · Checkout em uma etapa Documento/ }).click();
-  await room.getByRole("button", { name: "Editar" }).click();
+  await room.getByRole("button", { name: "Editar", exact: true }).last().click();
   await room.getByLabel("Conteúdo").fill("## Problema\n\nNovo texto do PRD.");
   await room.getByRole("button", { name: "Salvar documento" }).click();
   await room.getByRole("button", { name: "Voltar ao Contexto" }).click();
-  await expect(tray.getByText(/1 fonte mudou desde o último envio/)).toBeVisible();
-  await expect(tray.getByRole("button", { name: "Enviar atualização ao agente" })).toBeVisible();
-  await tray.getByRole("button", { name: "Enviar atualização ao agente" }).click();
+  await room.getByRole("button", { name: /^Conversas/ }).click();
+  const chats2 = room.getByRole("region", { name: "Conversas da task" });
+  const tray2 = chats2.getByRole("region", { name: "Contexto da conversa" });
+  await expect(tray2.getByText(/1 fonte mudou desde o último envio/)).toBeVisible();
+  await expect(tray2.getByRole("button", { name: "Enviar atualização ao agente" })).toBeVisible();
+  await tray2.getByRole("button", { name: "Enviar atualização ao agente" }).click();
   await expect(
     page.getByText("Contexto atualizado; nova sessão do agente iniciada.").first(),
   ).toBeVisible();
-  await expect(tray.getByText(/1 fonte mudou desde o último envio/)).toHaveCount(0);
-  await expect(tray.getByText(/Snapshot ativo · 2 itens/)).toBeVisible();
+  await expect(tray2.getByText(/1 fonte mudou desde o último envio/)).toHaveCount(0);
+  await expect(tray2.getByText(/Snapshot ativo · 2 itens/)).toBeVisible();
   data = await loadData(request);
   const chat = data.nodes.find((n: { id: string }) => n.id === "session-checkout");
   expect(chat.snapshot["doc-prd"]).toBe(3);
@@ -428,6 +427,7 @@ test("S8 room opens approval and returns to the same task while same chat scopes
   await page.getByRole("button", { name: "Abrir Sala da task: Checkout em uma etapa" }).click();
   const checkoutRoom = page.getByRole("dialog", { name: "Checkout em uma etapa" });
   await expect(checkoutRoom).toBeVisible();
+  await checkoutRoom.getByRole("button", { name: /^Conversas/ }).click();
   const chats = checkoutRoom.getByRole("region", { name: "Conversas da task" });
   await chats.getByRole("button", { name: "Expandir" }).click();
   const tray = chats.getByRole("region", { name: "Contexto da conversa" });
