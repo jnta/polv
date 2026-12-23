@@ -286,11 +286,26 @@ fn start_systemd_opencode_service(unit: &str, state_file: &std::path::Path) -> b
     if !status.success() {
         return false;
     }
-    let deadline = std::time::Instant::now() + Duration::from_secs(5);
+    let deadline = std::time::Instant::now() + Duration::from_secs(10);
     while std::time::Instant::now() < deadline {
         if let Some(cfg) = read_service_file(state_file) {
-            if request(&cfg, "GET", "/api/info", None, 1).is_ok() {
-                return true;
+            let info_ok = request(&cfg, "GET", "/api/info", None, 1).is_ok();
+            if info_ok {
+                if let Ok(models) = request(&cfg, "GET", "/api/model", None, 2) {
+                    let has_chat_model = models
+                        .get("data")
+                        .and_then(|v| v.as_array())
+                        .map(|items| {
+                            items.iter().any(|item| {
+                                item.get("type").and_then(|v| v.as_str()) == Some("chat")
+                                    && item.get("enabled").and_then(|v| v.as_bool()) != Some(false)
+                            })
+                        })
+                        .unwrap_or(false);
+                    if has_chat_model {
+                        return true;
+                    }
+                }
             }
         }
         std::thread::sleep(Duration::from_millis(50));
