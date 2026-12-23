@@ -4,7 +4,7 @@ use tauri::State;
 
 macro_rules! command {
     ($name:ident) => {
-        #[tauri::command]
+        #[tauri::command(async)]
         pub fn $name(state: State<'_, AppState>, args: Option<Value>) -> Result<Value, ApiError> {
             dispatch(
                 &state.db_path,
