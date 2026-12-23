@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatTokens, parseUsage, unwrapEnvelope } from "./usage";
+import { formatTokens, limitBars, parseUsage, unwrapEnvelope } from "./usage";
 
 const NOW = new Date(2026, 11, 20, 0, 0, 0).getTime();
 const RESETS = new Date(2027, 0, 1, 0, 0, 0).getTime();
@@ -65,6 +65,24 @@ describe("usage parsing", () => {
     expect(parsed?.verdictLabel).toBe("Acima do limite projetado");
     expect(parsed?.consequence).toContain("acabam em");
     expect(parsed?.consequence).toContain("antes de renovar");
+  });
+
+  it("exposes exactly three limit bars (5h, week, month) with resets", () => {
+    const parsed = parseUsage(fixture(), NOW);
+    const bars = limitBars(parsed);
+    expect(bars.map((b) => b.key)).toEqual(["rolling", "weekly", "monthly"]);
+    expect(bars.map((b) => b.percent)).toEqual([20, 40, 55]);
+    expect(bars[0].resetsAt).toBe(NOW + 3_600_000);
+    expect(bars[2].resetsAt).toBe(RESETS);
+    const partial = fixture();
+    delete (partial.limits.data as { go: Record<string, unknown> }).go.weekly;
+    expect(limitBars(parseUsage(partial, NOW))[1]).toMatchObject({
+      key: "weekly",
+      percent: null,
+      limited: false,
+      resetsAt: null,
+    });
+    expect(limitBars(null).every((b) => b.percent === null)).toBe(true);
   });
 
   it("reports limited monthly windows explicitly", () => {

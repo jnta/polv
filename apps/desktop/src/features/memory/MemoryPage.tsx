@@ -97,6 +97,7 @@ export function MemoryPage() {
   const [query, setQuery] = useState("");
   const [board, setBoard] = useState("all");
   const [onlySnapshot, setOnlySnapshot] = useState(false);
+  const [tab, setTab] = useState<"all" | "contexts" | "sessions">("all");
   const headingRef = useRef<HTMLHeadingElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
 
@@ -124,6 +125,14 @@ export function MemoryPage() {
   const visibleSessions = sessions.filter(
     (n) => (!onlySnapshot || Boolean(n.snapshot)) && memoryMatch(n, snapshot, query, board),
   );
+  const contextsShown = tab === "sessions" ? [] : visibleContexts;
+  const sessionsShown = tab === "contexts" ? [] : visibleSessions;
+  const itemCount =
+    tab === "contexts"
+      ? visibleContexts.length
+      : tab === "sessions"
+        ? visibleSessions.length
+        : visibleContexts.length + visibleSessions.length;
 
   function openNode(node: PolvNode) {
     setFocusId(node.id);
@@ -162,22 +171,23 @@ export function MemoryPage() {
     <main className={styles.page} aria-label={t("shell.memory")}>
       <div className={styles.inner}>
         <header className={styles.head}>
-          <div>
+          <div className={styles.titleRow}>
             <h1 ref={headingRef} tabIndex={-1} data-memory-heading>
               {t("ui.memoria")}
             </h1>
-            <p>{t("ui.contextos-reutilizaveis-sessoes-e-snapsh")}</p>
-          </div>
-          <div className={styles.stats}>
-            <span>
-              {contexts.length} {contexts.length === 1 ? "contexto" : "contextos"}
-            </span>
-            <span>
-              {sessions.length} {sessions.length === 1 ? t("ui.sessao") : t("ui.sessoes")}
-            </span>
-            <span>
-              {snapshotCount} {t("ui.com-snapshot")}
-            </span>
+            <div className={styles.stats}>
+              {[
+                t(contexts.length === 1 ? "memory.contextOne" : "memory.contextMany", {
+                  count: contexts.length,
+                }),
+                t(sessions.length === 1 ? "memory.sessionOne" : "memory.sessionMany", {
+                  count: sessions.length,
+                }),
+                t(snapshotCount === 1 ? "memory.snapshotOne" : "memory.snapshotMany", {
+                  count: snapshotCount,
+                }),
+              ].join(" · ")}
+            </div>
           </div>
         </header>
 
@@ -221,6 +231,32 @@ export function MemoryPage() {
           </button>
         </fieldset>
 
+        <div className={styles.tabsRow}>
+          <div className={styles.tabs} role="tablist" aria-label={t("memory.tabsLabel")}>
+            {(
+              [
+                ["all", t("ui.tudo"), visibleContexts.length + visibleSessions.length],
+                ["contexts", t("memory.tabContexts"), visibleContexts.length],
+                ["sessions", t("memory.tabSessions"), visibleSessions.length],
+              ] as Array<["all" | "contexts" | "sessions", string, number]>
+            ).map(([key, label, count]) => (
+              <button
+                key={key}
+                type="button"
+                role="tab"
+                aria-selected={tab === key}
+                className={`${styles.tab} ${tab === key ? styles.tabActive : ""}`}
+                onClick={() => setTab(key)}
+              >
+                {label} <span className={styles.tabCount}>{count}</span>
+              </button>
+            ))}
+          </div>
+          <span className={styles.itemsCount}>
+            {t(itemCount === 1 ? "memory.itemOne" : "memory.itemMany", { count: itemCount })}
+          </span>
+        </div>
+
         {!hasAny ? (
           <div className={styles.empty}>
             <span className={styles.emptyIcon}>
@@ -234,7 +270,11 @@ export function MemoryPage() {
               </button>
             </div>
           </div>
-        ) : visibleContexts.length === 0 && visibleSessions.length === 0 ? (
+        ) : visibleContexts.length === 0 &&
+          visibleSessions.length === 0 &&
+          (tab === "all" ||
+            (tab === "contexts" && visibleContexts.length === 0) ||
+            (tab === "sessions" && visibleSessions.length === 0)) ? (
           <div className={styles.empty}>
             <span className={styles.emptyIcon}>
               <Icon name="search" size={22} />
@@ -260,18 +300,32 @@ export function MemoryPage() {
               </button>
             </div>
           </div>
+        ) : itemCount === 0 ? (
+          <div className={styles.empty}>
+            <span className={styles.emptyIcon}>
+              <Icon name="search" size={22} />
+            </span>
+            <h2>{t("ui.nenhum-resultado-com-estes-filtros")}</h2>
+            <p>{t("ui.ajuste-a-busca-ou-o-board-para-encontrar")}</p>
+            <div className={styles.emptyActions}>
+              <button type="button" className="btn secondary" onClick={clearFilters}>
+                {t("ui.limpar-filtros")}
+              </button>
+            </div>
+          </div>
         ) : (
           <div className={styles.list}>
-            {!onlySnapshot && visibleContexts.length > 0 ? (
+            {contextsShown.length > 0 ? (
               <section className={styles.section} aria-labelledby="memCtxTitle">
                 <div className={styles.sectionHead}>
                   <h2 id="memCtxTitle">{t("ui.contextos-reutilizaveis")}</h2>
                   <span>
-                    {visibleContexts.length}{" "}
-                    {visibleContexts.length === 1 ? "contexto" : "contextos"}
+                    {t(contextsShown.length === 1 ? "memory.contextOne" : "memory.contextMany", {
+                      count: contextsShown.length,
+                    })}
                   </span>
                 </div>
-                {visibleContexts.map((node) => (
+                {contextsShown.map((node) => (
                   <div className={styles.row} key={node.id}>
                     <span className={styles.icon} aria-hidden="true">
                       <Icon name={NODE_ICON[node.type]} size={16} />
@@ -290,16 +344,12 @@ export function MemoryPage() {
                       ) : null}
                     </div>
                     <div className={styles.actions}>
-                      <button
-                        type="button"
-                        className="btn secondary"
-                        onClick={() => openNode(node)}
-                      >
+                      <button type="button" className="btn ghost sm" onClick={() => openNode(node)}>
                         <Icon name="arrowUpRight" size={14} /> {t("ui.abrir-contexto")}
                       </button>
                       <button
                         type="button"
-                        className="btn primary"
+                        className="btn primary sm"
                         onClick={() => {
                           const refs = (node.refs ?? []).filter((id) =>
                             snapshot.nodes.some((n) => n.id === id),
@@ -322,16 +372,17 @@ export function MemoryPage() {
               </section>
             ) : null}
 
-            {visibleSessions.length > 0 ? (
+            {sessionsShown.length > 0 ? (
               <section className={styles.section} aria-labelledby="memSessTitle">
                 <div className={styles.sectionHead}>
                   <h2 id="memSessTitle">{t("ui.sessoes-e-snapshots")}</h2>
                   <span>
-                    {visibleSessions.length}{" "}
-                    {visibleSessions.length === 1 ? t("ui.sessao") : t("ui.sessoes")}
+                    {t(sessionsShown.length === 1 ? "memory.sessionOne" : "memory.sessionMany", {
+                      count: sessionsShown.length,
+                    })}
                   </span>
                 </div>
-                {visibleSessions.map((node) => (
+                {sessionsShown.map((node) => (
                   <div className={styles.row} key={node.id}>
                     <span className={styles.icon} aria-hidden="true">
                       <Icon name="sparkle" size={16} />
@@ -361,11 +412,7 @@ export function MemoryPage() {
                       ) : null}
                     </div>
                     <div className={styles.actions}>
-                      <button
-                        type="button"
-                        className="btn secondary"
-                        onClick={() => openNode(node)}
-                      >
+                      <button type="button" className="btn ghost sm" onClick={() => openNode(node)}>
                         <Icon name="arrowUpRight" size={14} /> {t("ui.abrir-sessao")}
                       </button>
                     </div>

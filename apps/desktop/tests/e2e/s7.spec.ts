@@ -190,15 +190,15 @@ test("S7 memory new session wizard opens on step 2 prefilled, creates session an
   await page.getByRole("button", { name: "Nova sessão com contexto" }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByRole("heading", { name: "Nova sessão" })).toBeVisible();
-  await expect(dialog.getByText(/Passo 2 de 3 · Contexto/)).toBeVisible();
+  await expect(dialog.getByRole("heading", { name: "Contexto" })).toBeVisible();
   await expect(dialog.getByText("Pesquisa de checkout")).toBeVisible();
   await expect(dialog.getByText("PRD · Checkout em uma etapa")).toBeVisible();
   await dialog.getByRole("button", { name: "Remover Pesquisa de checkout do contexto" }).click();
   await expect(
     dialog.getByRole("button", { name: "Remover Pesquisa de checkout do contexto" }),
   ).toHaveCount(0);
-  await dialog.getByRole("button", { name: "Continuar" }).click();
-  await expect(dialog.getByText(/Passo 3 de 3 · Agente e nome/)).toBeVisible();
+  await expect(dialog.getByLabel("Nome da sessão")).toBeHidden();
+  await dialog.locator("summary").click();
   const title = dialog.getByLabel("Nome da sessão");
   await expect(title).toHaveValue("Sessão · Redesenho do checkout");
   await title.fill("");

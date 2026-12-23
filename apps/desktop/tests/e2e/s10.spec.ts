@@ -63,17 +63,12 @@ function buildStats() {
   };
 }
 
-function expectedIdeal(nowMs = Date.now()) {
-  const { start, end } = monthBounds(nowMs);
-  return Math.round(Math.min(1, Math.max(0, (nowMs - start) / (end - start))) * 100);
-}
-
 test.beforeEach(async ({ request }) => {
   await request.post(`${MOCK}/__mock/reset`, { data: {} });
   await seedExample(request);
 });
 
-test("S10 settings page opens from rail, navigates sections with focus, shows about and is responsive", async ({
+test("S10 settings page opens from rail, navigates tabs with focus, shows about and is responsive", async ({
   page,
 }) => {
   await page.goto("/");
@@ -84,29 +79,53 @@ test("S10 settings page opens from rail, navigates sections with focus, shows ab
   const main = page.getByRole("main", { name: "Configurações" });
   await expect(main).toBeVisible();
   await expect(page.getByRole("region", { name: "Filtros do canvas" })).toHaveCount(0);
-  await expect(page.getByRole("complementary", { name: "Sobre Configurações" })).toBeVisible();
-  await expect(page.getByRole("navigation", { name: "Seções de Configurações" })).toBeVisible();
+  await expect(page.getByRole("complementary", { name: "Sobre Configurações" })).toHaveCount(0);
+  await expect(main.getByText("Integrações, idioma, atalhos e dados locais.")).toBeVisible();
+  const tabs = main.getByRole("tablist", { name: "Seções de Configurações" });
+  await expect(tabs.getByRole("tab")).toHaveText([
+    "Integrações",
+    "Idioma",
+    "Dados locais",
+    "Atalhos",
+    "Sobre",
+  ]);
+  await expect(tabs.getByRole("tab", { name: "Integrações" })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await expect(main.getByRole("region", { name: "Integrações" })).toBeVisible();
+  await expect(main.getByRole("tabpanel").getByRole("heading", { level: 2 })).toHaveCount(1);
 
-  await page.getByRole("link", { name: "Sobre" }).click();
+  await tabs.getByRole("tab", { name: "Sobre" }).click();
   const aboutHeading = main.getByRole("heading", { level: 2, name: "Sobre" });
   await expect(aboutHeading).toBeFocused();
-  await expect(page.getByRole("link", { name: "Sobre" })).toHaveAttribute(
-    "aria-current",
-    "location",
-  );
+  await expect(tabs.getByRole("tab", { name: "Sobre" })).toHaveAttribute("aria-selected", "true");
+  await expect(tabs.locator('[role="tab"][aria-selected="true"]')).toHaveCount(1);
   await expect(main.getByText("Polv · Workspace espacial")).toBeVisible();
   await expect(main.getByText("0.1.0", { exact: true })).toBeVisible();
-  await expect(main.getByText("Polv v0.4 · tema claro único")).toBeVisible();
+  await expect(main.getByText("Design System Polv v0.5", { exact: true })).toBeVisible();
   await expect(main.getByText(/local first/)).toBeVisible();
-  await expect(main.getByText(/tema escuro/i)).toHaveCount(0);
+  await expect(main.getByText(/v0\.4|tema escuro/i)).toHaveCount(0);
 
-  await page.getByRole("link", { name: "Dados locais" }).click();
+  await tabs.getByRole("tab", { name: "Dados locais" }).click();
   await expect(main.getByRole("heading", { level: 2, name: "Dados locais" })).toBeFocused();
-  await expect(main.getByText(/3 boards · 24 nodes neste workspace/)).toBeVisible();
-  await page.getByRole("link", { name: "Atalhos" }).click();
+  await expect(main.getByText(/\d+ boards · \d+ nodes neste workspace/)).toBeVisible();
+  await expect(main.getByRole("button", { name: "Exportar JSON" })).toBeVisible();
+  await expect(main.getByRole("button", { name: "Importar JSON" })).toBeVisible();
+  await expect(main.getByRole("button", { name: "Resetar dados" })).toBeVisible();
+  await tabs.getByRole("tab", { name: "Atalhos" }).click();
   const keysHeading = main.getByRole("heading", { level: 2, name: "Atalhos de teclado" });
   await expect(keysHeading).toBeFocused();
   await expect(main.getByText("Ctrl")).toBeVisible();
+
+  // Teclado: setas mudam a aba ativa.
+  await tabs.getByRole("tab", { name: "Idioma" }).focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(tabs.getByRole("tab", { name: "Dados locais" })).toBeFocused();
+  await expect(tabs.getByRole("tab", { name: "Dados locais" })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
 
   for (const width of [1440, 900, 640, 320]) {
     await page.setViewportSize({ width, height: 860 });
@@ -154,24 +173,23 @@ test("S10 integrations reads real OpenCode usage and handles recheck, data:null 
   const codex = list.getByRole("listitem").filter({ hasText: "Codex" });
   await expect(codex.getByText("Não encontrado")).toBeVisible();
 
-  await expect(opencode.getByRole("heading", { name: "Uso de tokens · OpenCode" })).toBeVisible();
-  await expect(opencode.getByText(/Ciclo 1–\d+ .* · renova em 1 /)).toBeVisible();
-  await expect(opencode.getByText("1,5 mil")).toBeVisible();
-  await expect(opencode.getByText(/10% do limite mensal/)).toBeVisible();
-  await expect(opencode.getByText("Dentro do limite projetado")).toBeVisible();
-  await expect(opencode.getByText(/No ritmo atual, os tokens duram até a renovação/)).toBeVisible();
-  await expect(opencode.getByText(/Ponto ideal hoje · \d+%/)).toBeVisible();
-  const ideal = expectedIdeal();
-  await expect(
-    opencode.getByText(new RegExp(`Ponto ideal hoje · (${ideal - 1}|${ideal}|${ideal + 1})%`)),
-  ).toBeVisible();
-  await expect(opencode.getByRole("img")).toHaveAttribute(
+  await expect(opencode.getByRole("heading", { name: "Uso do OpenCode" })).toBeVisible();
+  const bars = opencode.getByRole("progressbar");
+  await expect(bars).toHaveCount(3);
+  await expect(opencode.getByText("Limite de 5 horas")).toBeVisible();
+  await expect(opencode.getByText("Limite de 1 semana")).toBeVisible();
+  await expect(opencode.getByText("Limite de 1 mês")).toBeVisible();
+  await expect(bars.nth(0)).toHaveAttribute("aria-label", /Limite de 5 horas: 5% usado/);
+  await expect(bars.nth(1)).toHaveAttribute("aria-label", /Limite de 1 semana: 8% usado/);
+  await expect(bars.nth(2)).toHaveAttribute(
     "aria-label",
-    /Uso do ciclo: 10% do limite mensal/,
+    /Limite de 1 mês: 10% usado.*Renova em 1 /,
   );
-  await expect(opencode.getByText("Janela móvel")).toBeVisible();
-  await expect(opencode.getByText(/12,5 de 50 usado/)).toBeVisible();
-  await expect(opencode.getByText(/2 sessões · 4 prompts · custo 0,42/)).toBeVisible();
+  await expect(bars.nth(2)).toHaveAttribute("aria-valuenow", "10");
+  await expect(opencode.getByText(/renova em 1 /)).toHaveCount(1);
+  await expect(
+    opencode.getByText(/12,5 de 50|Ponto ideal|Dentro do limite|Janela móvel|tokens usados/),
+  ).toHaveCount(0);
   await expect(main.getByText(/5,40 mi|dados de exemplo|HARNESS_USAGE/)).toHaveCount(0);
 
   const before = await requestCount(request, "/api/experimental/usage/limits");
@@ -183,14 +201,14 @@ test("S10 integrations reads real OpenCode usage and handles recheck, data:null 
   await expect(
     page.getByRole("status").filter({ hasText: "Integrações verificadas." }),
   ).toBeVisible();
-  await expect(opencode.getByText("Acima do limite projetado")).toBeVisible();
-  await expect(opencode.getByText(/No ritmo atual, os tokens acabam em/)).toBeVisible();
+  await expect(bars.nth(2)).toHaveAttribute("aria-label", /Limite de 1 mês: 99% usado/);
+  await expect(bars.nth(2)).toHaveAttribute("aria-valuenow", "99");
   expect(await requestCount(request, "/api/experimental/usage/limits")).toBeGreaterThan(before);
 
   await configureMock(request, { limits: null });
   await main.getByRole("button", { name: "Verificar novamente" }).click();
   await expect(opencode.getByText(/Uso indisponível: faça login no OpenCode/)).toBeVisible();
-  await expect(opencode.getByRole("img")).toHaveCount(0);
+  await expect(opencode.getByRole("progressbar")).toHaveCount(0);
 
   await configureMock(request, { limits: buildLimits(10), failUsage: true });
   await main.getByRole("button", { name: "Verificar novamente" }).click();
@@ -198,7 +216,7 @@ test("S10 integrations reads real OpenCode usage and handles recheck, data:null 
   await expect(alert).toContainText("falha simulada no uso");
   await configureMock(request, { failUsage: false });
   await alert.getByRole("button", { name: "Tentar de novo" }).click();
-  await expect(opencode.getByText("Dentro do limite projetado")).toBeVisible();
+  await expect(opencode.getByRole("progressbar")).toHaveCount(3);
 });
 
 test("S10 stats API failure shows inline error with retry instead of zero usage", async ({
@@ -219,10 +237,13 @@ test("S10 stats API failure shows inline error with retry instead of zero usage"
     .filter({ hasText: "OpenCode" });
   const alert = opencode.getByRole("alert");
   await expect(alert).toContainText("falha simulada nas estatísticas de uso");
-  await expect(opencode.getByText(/0 tokens|40% do limite mensal/)).toHaveCount(0);
+  await expect(opencode.getByRole("progressbar")).toHaveCount(0);
   await configureMock(request, { failStats: false });
   await alert.getByRole("button", { name: "Tentar de novo" }).click();
-  await expect(opencode.getByText(/40% do limite mensal/)).toBeVisible();
+  await expect(opencode.getByRole("progressbar").nth(2)).toHaveAttribute(
+    "aria-label",
+    /Limite de 1 mês: 40% usado/,
+  );
 });
 
 test("S10 local data exports, validates import, refreshes on focus and resets with confirmation", async ({
@@ -230,8 +251,10 @@ test("S10 local data exports, validates import, refreshes on focus and resets wi
   request,
 }) => {
   await page.goto("/");
+  await page.getByRole("button", { name: "Expandir menu lateral" }).click();
   await page.getByRole("button", { name: "Configurações" }).click();
   const main = page.getByRole("main", { name: "Configurações" });
+  await main.getByRole("tab", { name: "Dados locais" }).click();
 
   await request.post("http://127.0.0.1:4174/__ipc/workspace_update_name", {
     data: { name: "Alterado por fora" },
@@ -321,6 +344,7 @@ test("S10 local data exports, validates import, refreshes on focus and resets wi
   expect(importedData.preferences).toEqual({});
 
   await page.getByRole("button", { name: "Configurações" }).click();
+  await main.getByRole("tab", { name: "Dados locais" }).click();
   await main.getByRole("button", { name: "Resetar dados" }).click();
   const confirm = page.getByRole("dialog");
   await expect(confirm.getByRole("heading", { name: "Resetar dados locais?" })).toBeVisible();

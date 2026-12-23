@@ -379,3 +379,272 @@
     gap: var(--lq-space-8, 8px);
   }
 }
+
+/* v33 — Memória compacta com abas reais */
+.page {
+  padding: 22px clamp(16px, 4vw, 64px) 36px;
+}
+
+.inner {
+  max-width: 1240px;
+  margin: 0 auto;
+  gap: 14px;
+}
+
+.head {
+  align-items: center;
+}
+
+.titleRow {
+  display: flex;
+  align-items: baseline;
+  gap: 8px 16px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.head h1 {
+  font: 600 24px / 1.2 var(--lq-font-sans);
+  letter-spacing: -0.02em;
+  margin: 0;
+}
+
+.stats {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 12.5px;
+  color: var(--lq-text-muted);
+}
+
+.filters {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  min-height: 40px;
+  gap: 10px;
+}
+
+.searchWrap {
+  flex: 1 1 24rem;
+}
+
+.search {
+  min-height: 40px;
+  border: 1px solid var(--lq-border-control);
+  border-radius: var(--lq-radius-8);
+  background: var(--lq-surface);
+  padding-left: 36px;
+  font-size: 13px;
+}
+
+.search::placeholder {
+  color: var(--lq-text-muted);
+}
+
+.selectTrigger {
+  min-height: 40px;
+  min-width: 150px;
+  padding: 0 12px;
+  border: 1px solid var(--lq-border-control);
+  border-radius: var(--lq-radius-8);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.check {
+  font-size: 12.5px;
+  gap: 8px;
+  padding: 0 4px;
+}
+
+.check input {
+  width: 18px;
+  height: 18px;
+}
+
+.clear {
+  font-size: 12.5px;
+  text-decoration: none;
+  margin-left: auto;
+}
+
+.clear:hover:not(:disabled) {
+  background: transparent;
+  text-decoration: underline;
+}
+
+.tabsRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--lq-border);
+  padding-bottom: 8px;
+}
+
+.tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  background: var(--lq-neutral-bg);
+  border-radius: var(--lq-radius-pill);
+  max-width: 100%;
+}
+
+.tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  background: transparent;
+  border-radius: var(--lq-radius-pill);
+  min-height: 30px;
+  padding: 5px 12px;
+  font: 500 12px / 1.2 var(--lq-font-sans);
+  color: var(--lq-text-muted);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.tab:hover {
+  color: var(--lq-text);
+}
+
+.tabActive {
+  background: var(--lq-surface);
+  color: var(--lq-text);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgb(42 27 56 / 10%);
+}
+
+.tabCount {
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+}
+
+.tab:focus-visible {
+  outline: 2px solid var(--lq-focus);
+  outline-offset: 1px;
+}
+
+.itemsCount {
+  font-size: 12px;
+  color: var(--lq-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.list {
+  gap: 12px;
+}
+
+.section {
+  border-radius: var(--lq-radius-16);
+  padding: 0 16px;
+}
+
+.sectionHead {
+  padding: 12px 0;
+}
+
+.sectionHead h2 {
+  font: 600 12.5px / 1.35 var(--lq-font-sans);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--lq-text);
+}
+
+.row {
+  align-items: center;
+  padding: 14px 0;
+}
+
+.icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: var(--lq-info-bg);
+  border-color: var(--lq-brand-lavender);
+}
+
+.txt strong {
+  font-size: 14px;
+}
+
+.meta {
+  font-size: 11.5px;
+}
+
+.actions .btn {
+  min-height: 32px;
+  font-size: 12px;
+  padding: 0 10px;
+}
+
+.actions :global(.btn.ghost) {
+  color: var(--lq-info-text);
+}
+
+.actions :global(.btn.primary) {
+  min-height: 36px;
+  padding: 0 14px;
+}
+
+@media (max-width: 640px) {
+  .page {
+    padding: 16px 12px 28px;
+  }
+
+  .inner {
+    gap: 12px;
+  }
+
+  .head h1 {
+    font-size: 21px;
+  }
+
+  .filters {
+    gap: 8px;
+  }
+
+  .searchWrap {
+    flex-basis: 100%;
+  }
+
+  .boardWrap {
+    flex: 1 1 140px;
+    min-width: 0;
+  }
+
+  .clear {
+    margin-left: 0;
+  }
+
+  .tabs {
+    width: 100%;
+  }
+
+  .tab {
+    flex: 1 1 0;
+    justify-content: center;
+    padding: 5px 6px;
+    font-size: 11.5px;
+  }
+
+  .row {
+    align-items: flex-start;
+  }
+
+  .actions {
+    margin-left: 0;
+    width: 100%;
+  }
+
+  .actions :global(.btn) {
+    flex: 1 1 auto;
+  }
+}

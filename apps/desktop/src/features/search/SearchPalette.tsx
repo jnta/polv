@@ -198,25 +198,13 @@ export function SearchPalette() {
             inputRef.current?.select();
           }}
         >
-          <div className={styles.head}>
-            <div>
-              <Dialog.Title id="searchTitle" asChild>
-                <h2>{t("shell.search")}</h2>
-              </Dialog.Title>
-              <Dialog.Description id="searchDesc">
-                {t("ui.busca-local-em-titulo-texto-e-tags-filtr")}
-              </Dialog.Description>
-            </div>
-            <button
-              type="button"
-              className="iconBtn"
-              aria-label={t("common.close")}
-              onClick={closeSearch}
-            >
-              <Icon name="close" size={17} />
-            </button>
-          </div>
-          <div className={styles.body}>
+          <Dialog.Title id="searchTitle" asChild>
+            <h2 className="srOnly">{t("shell.search")}</h2>
+          </Dialog.Title>
+          <Dialog.Description id="searchDesc" className="srOnly">
+            {t("ui.busca-local-em-titulo-texto-e-tags-filtr")}
+          </Dialog.Description>
+          <div className={styles.inputRow}>
             <input
               ref={inputRef}
               className={styles.input}
@@ -237,6 +225,16 @@ export function SearchPalette() {
               }}
               onKeyDown={onInputKeyDown}
             />
+            <button
+              type="button"
+              className={styles.closeBtn}
+              aria-label={t("search.close")}
+              onClick={closeSearch}
+            >
+              <Icon name="close" size={18} />
+            </button>
+          </div>
+          <div className={styles.body}>
             <div className={styles.filters}>
               <FilterSelect
                 label={t("ui.filtrar-busca-por-tipo")}
@@ -421,10 +419,6 @@ export function SearchPalette() {
               </span>
               <span>
                 <kbd>{t("ui.esc")}</kbd> {t("ui.fechar")}
-              </span>
-              <span>
-                <kbd>{t("ui.ctrl")}</kbd>
-                <kbd>K</kbd> {t("ui.abrir-a-busca")}
               </span>
             </div>
           </div>

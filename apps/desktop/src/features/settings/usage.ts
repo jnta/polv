@@ -13,6 +13,15 @@ export interface UsageBudget {
   resetsAt?: number;
 }
 
+export type LimitKey = "rolling" | "weekly" | "monthly";
+
+export interface LimitBar {
+  key: LimitKey;
+  percent: number | null;
+  limited: boolean;
+  resetsAt: number | null;
+}
+
 export interface UsageSummary {
   windows: { key: string; label: string; window: UsageWindow }[];
   budgets: UsageBudget[];
@@ -163,6 +172,19 @@ export function formatCompactNumber(value: number): string {
 }
 
 export const formatTokens = formatCompactNumber;
+
+export function limitBars(summary: UsageSummary | null): LimitBar[] {
+  const keys: LimitKey[] = ["rolling", "weekly", "monthly"];
+  return keys.map((key) => {
+    const found = summary?.windows.find((item) => item.key === key)?.window;
+    return {
+      key,
+      percent: found ? found.percent : null,
+      limited: found?.limited ?? false,
+      resetsAt: found?.resetsAt ?? null,
+    };
+  });
+}
 
 export function formatAmount(value: number): string {
   if (!Number.isFinite(value)) return "0";

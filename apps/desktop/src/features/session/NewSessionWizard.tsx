@@ -16,13 +16,6 @@ import { useWorkspace } from "../../store/workspace";
 import { scopeOfNode } from "../search/search";
 import styles from "./NewSessionWizard.module.css";
 
-const STEP_NAMES = [t("ui.destino"), t("nodeType.context"), t("ui.agente-e-nome")];
-const STEP_INTROS = [
-  t("ui.escolha-onde-a-sessao-nasce-no-workspace"),
-  t("ui.decida-o-que-o-agente-pode-ler-nesta-ses"),
-  t("ui.escolha-o-runtime-local-e-de-um-nome-a-s"),
-];
-
 interface DestinationOption {
   value: string;
   label: string;
@@ -47,14 +40,14 @@ function WizardSelect({
   onChange,
   options,
   triggerRef,
-  stepFocus,
+  focusKey,
 }: {
   label: string;
   value: string;
   onChange: (value: string) => void;
   options: DestinationOption[];
   triggerRef?: React.Ref<HTMLButtonElement>;
-  stepFocus?: boolean;
+  focusKey?: string;
 }) {
   return (
     <Select.Root value={value} onValueChange={onChange}>
@@ -62,7 +55,7 @@ function WizardSelect({
         ref={triggerRef}
         className={styles.selectTrigger}
         aria-label={label}
-        data-step-focus={stepFocus ? "" : undefined}
+        data-focus-key={focusKey}
       >
         <Select.Value />
         <Select.Icon>
@@ -93,7 +86,6 @@ export function NewSessionWizard() {
   const closeNewSession = useWorkspace((s) => s.closeNewSession);
   const createSession = useWorkspace((s) => s.createSession);
 
-  const [step, setStep] = useState(1);
   const [scope, setScope] = useState<string | null>(null);
   const [context, setContext] = useState<string[]>([]);
   const [title, setTitle] = useState(t("ui.sessao-nova-exploracao"));
@@ -105,15 +97,18 @@ export function NewSessionWizard() {
   const [submitting, setSubmitting] = useState(false);
   const [addValue, setAddValue] = useState("__add__");
   const titleRef = useRef<HTMLInputElement>(null);
-  const stepRef = useRef<HTMLDivElement>(null);
+  const scopeRef = useRef<HTMLButtonElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
   const createRef = useRef<HTMLButtonElement>(null);
+  const detailsRef = useRef<HTMLDetailsElement>(null);
   const focusCreateRef = useRef(false);
+  const initialStep = useRef(1);
 
   const requestId = request?.id ?? 0;
-  // biome-ignore lint/correctness/useExhaustiveDependencies: reset the wizard only when a new request opens it
+  // biome-ignore lint/correctness/useExhaustiveDependencies: reset the dialog only when a new request opens it
   useEffect(() => {
     if (!request) return;
-    setStep(request.step);
+    initialStep.current = request.step;
     setScope(request.scope);
     setContext(request.contextIds);
     setTitle(request.suggestedTitle ?? t("ui.sessao-nova-exploracao"));
@@ -158,18 +153,26 @@ export function NewSessionWizard() {
     void loadRuntimes();
   }, [requestId]);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: focus the first relevant field when opening
   useEffect(() => {
     if (!request) return;
     const timer = requestAnimationFrame(() => {
-      if (step === 3) {
+      if (initialStep.current === 3) {
+        if (detailsRef.current) detailsRef.current.open = true;
         titleRef.current?.focus();
         return;
       }
-      const first = stepRef.current?.querySelector<HTMLElement>("[data-step-focus]");
-      first?.focus();
+      if (initialStep.current === 2) {
+        const first = bodyRef.current?.querySelector<HTMLElement>("[data-focus-key='context']");
+        if (first) {
+          first.focus();
+          return;
+        }
+      }
+      scopeRef.current?.focus();
     });
     return () => cancelAnimationFrame(timer);
-  }, [step, request]);
+  }, [requestId, request]);
 
   const dests = useMemo(() => (snapshot ? destinationOptions(snapshot) : []), [snapshot]);
 
@@ -218,14 +221,11 @@ export function NewSessionWizard() {
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
-    if (step < 3) {
-      setError(null);
-      setStep((s) => s + 1);
-      return;
-    }
     const clean = title.replace(/\s+/g, " ").trim();
     if (!clean) {
       setTitleError(true);
+      if (detailsRef.current) detailsRef.current.open = true;
+      requestAnimationFrame(() => titleRef.current?.focus());
       return;
     }
     if (!scope) {
@@ -260,12 +260,19 @@ export function NewSessionWizard() {
     }
   }
 
+  const selectedRuntime = runtimeInfo?.options.find((option) => option.id === runtime);
+  const runtimeSummary = runtimeLoading
+    ? t("session.runtimeChecking")
+    : selectedRuntime
+      ? `${selectedRuntime.agent} · ${selectedRuntime.model}`
+      : t("session.runtimeUnavailableSummary");
+
   const errors: FormErrorItem[] = titleError
     ? [
         {
           fieldId: "nsTitle",
           label: t("ui.nome-da-sessao"),
-          message: t("ui.de-um-nome-a-sessao"),
+          message: t("session.nameError"),
         },
       ]
     : [];
@@ -280,10 +287,16 @@ export function NewSessionWizard() {
           aria-describedby="newSessionDesc"
           onOpenAutoFocus={(event) => {
             event.preventDefault();
-            if (step === 3) titleRef.current?.focus();
-            else {
-              const first = stepRef.current?.querySelector<HTMLElement>("[data-step-focus]");
-              first?.focus();
+            if (initialStep.current === 3) {
+              if (detailsRef.current) detailsRef.current.open = true;
+              titleRef.current?.focus();
+            } else if (initialStep.current === 2) {
+              const first = bodyRef.current?.querySelector<HTMLElement>(
+                "[data-focus-key='context']",
+              );
+              (first ?? scopeRef.current)?.focus();
+            } else {
+              scopeRef.current?.focus();
             }
           }}
         >
@@ -297,8 +310,7 @@ export function NewSessionWizard() {
                   <h2>{t("shell.newSession")}</h2>
                 </Dialog.Title>
                 <Dialog.Description id="newSessionDesc">
-                  {t("ui.passo")} {step} {t("ui.de-3")} {STEP_NAMES[step - 1]}.{" "}
-                  {STEP_INTROS[step - 1]}
+                  {t("session.dialogDesc")}
                 </Dialog.Description>
               </div>
             </div>
@@ -311,291 +323,274 @@ export function NewSessionWizard() {
               <Icon name="close" size={17} />
             </button>
           </div>
-          <div className={styles.body}>
-            <div className={styles.steps} aria-hidden="true">
-              {STEP_NAMES.map((name, index) => (
-                <span
-                  key={name}
-                  className={`${styles.step} ${
-                    index + 1 === step
-                      ? styles.stepCurrent
-                      : index + 1 < step
-                        ? styles.stepDone
-                        : ""
-                  }`}
-                >
-                  <b>{index + 1}</b>
-                  {name}
-                </span>
-              ))}
-            </div>
 
-            <form onSubmit={(e) => void submit(e)} noValidate>
-              <div className={styles.stepPane} ref={stepRef}>
-                {step === 1 ? (
-                  <>
-                    <div className={styles.field}>
-                      <span>{t("ui.board-ou-fase-de-destino")}</span>
-                      <WizardSelect
-                        label={t("ui.board-ou-fase-de-destino")}
-                        stepFocus
-                        value={scope ?? ""}
-                        onChange={(value) => {
-                          setScope(value);
-                          setContext((prev) =>
-                            prev.filter((id) => {
-                              const node = snapshot.nodes.find((n) => n.id === id);
-                              return node && scopeOfNode(node) === value;
-                            }),
-                          );
-                          setError(null);
-                        }}
-                        options={dests}
-                      />
-                    </div>
-                    <p className={styles.hint}>
-                      {t("ui.a-sessao-nasce-neste-board-no-centro-da-")}
-                    </p>
-                  </>
-                ) : null}
+          <form className={styles.form} onSubmit={(e) => void submit(e)} noValidate>
+            <div className={styles.body} ref={bodyRef}>
+              <section className={styles.section} aria-labelledby="nsDestination">
+                <h3 id="nsDestination" className={styles.sectionTitle}>
+                  {t("ui.destino")}
+                </h3>
+                <WizardSelect
+                  label={t("ui.board-ou-fase-de-destino")}
+                  triggerRef={scopeRef}
+                  value={scope ?? ""}
+                  onChange={(value) => {
+                    setScope(value);
+                    setContext((prev) =>
+                      prev.filter((id) => {
+                        const node = snapshot.nodes.find((n) => n.id === id);
+                        return node && scopeOfNode(node) === value;
+                      }),
+                    );
+                    setError(null);
+                  }}
+                  options={dests}
+                />
+              </section>
 
-                {step === 2 ? (
-                  <>
-                    <div className={styles.ctxHead}>
-                      <span>
-                        <strong>{items.length}</strong>{" "}
-                        {items.length === 1 ? t("ui.fonte") : t("ui.fontes")} {t("ui.no-contexto")}{" "}
-                        {tokens} {t("ui.tokens")}
+              <section className={styles.section} aria-labelledby="nsContext">
+                <div className={styles.sectionHeadRow}>
+                  <h3 id="nsContext" className={styles.sectionTitle}>
+                    {t("nodeType.context")}{" "}
+                    <span className={styles.sectionMeta}>
+                      {items.length} {items.length === 1 ? t("ui.fonte") : t("ui.fontes")} · ≈{" "}
+                      {tokens} {t("ui.tokens")}
+                    </span>
+                  </h3>
+                </div>
+                {items.length ? (
+                  <div className={styles.chips}>
+                    {items.map((node) => (
+                      <span className={styles.chip} key={node.id}>
+                        <span className={styles.chipIcon} aria-hidden="true">
+                          <Icon name={NODE_ICON[node.type]} size={13} />
+                        </span>
+                        <span className={styles.chipTxt}>
+                          <strong>{node.title}</strong>
+                          <small>
+                            {NODE_LABEL[node.type]} · ≈ {node.tokens} {t("ui.tokens-v")}
+                            {node.version}
+                          </small>
+                        </span>
+                        <button
+                          type="button"
+                          className={styles.chipRemove}
+                          data-focus-key={
+                            initialStep.current === 2 && items[0]?.id === node.id
+                              ? "context"
+                              : undefined
+                          }
+                          aria-label={t("ui.remover-v0-do-contexto", { v0: node.title })}
+                          onClick={() => removeContext(node.id)}
+                        >
+                          <Icon name="close" size={13} />
+                        </button>
                       </span>
-                    </div>
-                    {items.length ? (
-                      <div className={styles.chips}>
-                        {items.map((node) => (
-                          <span className={styles.chip} key={node.id}>
-                            <span className={styles.chipIcon} aria-hidden="true">
-                              <Icon name={NODE_ICON[node.type]} size={13} />
-                            </span>
-                            <span className={styles.chipTxt}>
-                              <strong>{node.title}</strong>
-                              <small>
-                                {NODE_LABEL[node.type]} · ≈ {node.tokens} {t("ui.tokens-v")}
-                                {node.version}
-                              </small>
+                    ))}
+                  </div>
+                ) : (
+                  <p className={styles.emptyCtx}>{t("session.contextEmpty")}</p>
+                )}
+                <div className={styles.inlineField}>
+                  <span className={styles.inlineLabel}>{t("ui.adicionar-contexto")}</span>
+                  {candidates.length ? (
+                    <WizardSelect
+                      label={t("ui.adicionar-node-ao-contexto-picker")}
+                      focusKey={!items.length ? "context" : undefined}
+                      value={addValue}
+                      onChange={(value) => {
+                        setAddValue(value);
+                        addContextNode(value);
+                      }}
+                      options={addOptions}
+                    />
+                  ) : (
+                    <p className={styles.hint}>
+                      {t("ui.nenhum-outro-node-neste-destino-ainda-cr")}
+                    </p>
+                  )}
+                </div>
+              </section>
+
+              <details ref={detailsRef} className={styles.advanced}>
+                <summary className={styles.advancedSummary}>
+                  <span className={styles.advancedLabel}>{t("session.advancedSummary")}</span>
+                  <span className={styles.advancedMeta}>{runtimeSummary}</span>
+                  <span className={styles.advancedIcon} aria-hidden="true">
+                    +
+                  </span>
+                </summary>
+                <div className={styles.advancedBody}>
+                  <section className={styles.advancedSection} aria-labelledby="nsAgent">
+                    <h3 id="nsAgent" className={styles.advancedTitle}>
+                      {t("ui.agente-e-modelo")}
+                    </h3>
+                    {runtimeLoading ? (
+                      <p className={styles.runtimeNote} role="status">
+                        <span className={styles.spinner} aria-hidden="true" />{" "}
+                        {t("session.runtimeChecking")}
+                      </p>
+                    ) : runtimeInfo ? (
+                      <>
+                        <div
+                          className={styles.runtimeList}
+                          role="radiogroup"
+                          aria-label={t("ui.agente-e-modelo")}
+                        >
+                          {runtimeInfo.options.map((option) => (
+                            <label
+                              key={option.id}
+                              className={styles.runtimeCard}
+                              data-disabled={!option.available}
+                            >
+                              <input
+                                type="radio"
+                                name="runtime"
+                                value={option.id}
+                                checked={runtime === option.id}
+                                disabled={!option.available}
+                                onChange={() => {
+                                  setRuntime(option.id);
+                                  setError(null);
+                                }}
+                              />
+                              <span className={styles.runtimeName}>
+                                {option.agent} · {option.model}
+                              </span>
+                              <span
+                                className={
+                                  option.available ? styles.runtimeOk : styles.runtimeMissing
+                                }
+                              >
+                                {option.available ? t("ui.disponivel") : t("ui.nao-encontrado")}
+                              </span>
+                            </label>
+                          ))}
+                        </div>
+                        {runtimeInfo.opencodeAvailable ? (
+                          <p className={styles.runtimeNoteOk} role="status">
+                            <Icon name="check" size={14} />{" "}
+                            {t("session.runtimeFound", { v: runtimeInfo.opencodeVersion ?? "" })}
+                          </p>
+                        ) : (
+                          <div className={styles.runtimeNoteWarn} role="status">
+                            <Icon name="alert" size={14} />
+                            <span>
+                              {runtimeInfo.detail ??
+                                t("ui.opencode-nao-encontrado-neste-dispositiv")}
                             </span>
                             <button
                               type="button"
-                              className={styles.chipRemove}
-                              data-step-focus={items[0]?.id === node.id ? "" : undefined}
-                              aria-label={t("ui.remover-v0-do-contexto", { v0: node.title })}
-                              onClick={() => removeContext(node.id)}
+                              className="btn secondary sm"
+                              onClick={() => void loadRuntimes(true)}
                             >
-                              <Icon name="close" size={13} />
+                              <Icon name="refresh" size={13} /> {t("ui.verificar-novamente")}
                             </button>
-                          </span>
-                        ))}
-                      </div>
-                    ) : (
-                      <p className={styles.emptyCtx}>
-                        {t("ui.sem-contexto-por-enquanto-voce-pode-adic")}
-                      </p>
-                    )}
-                    {candidates.length ? (
-                      <div className={styles.field}>
-                        <span>{t("ui.adicionar-contexto")}</span>
-                        <WizardSelect
-                          label={t("ui.adicionar-node-ao-contexto-picker")}
-                          value={addValue}
-                          onChange={(value) => {
-                            setAddValue(value);
-                            addContextNode(value);
-                          }}
-                          options={addOptions}
-                        />
-                      </div>
-                    ) : (
-                      <p className={styles.hint}>
-                        {t("ui.nenhum-outro-node-neste-destino-ainda-cr")}
-                      </p>
-                    )}
-                    <p className={styles.hint}>
-                      {t("ui.o-agente-le-apenas-o-que-esta-aqui-ao-cr")}
-                    </p>
-                  </>
-                ) : null}
-
-                {step === 3 ? (
-                  <>
-                    <div className={styles.field}>
-                      <span>{t("ui.agente-e-modelo")}</span>
-                      {runtimeLoading ? (
-                        <p className={styles.runtimeNote} role="status">
-                          <span className={styles.spinner} aria-hidden="true" />{" "}
-                          {t("ui.consultando-o-opencode-local")}
-                        </p>
-                      ) : runtimeInfo ? (
-                        <>
-                          <div
-                            className={styles.runtimeList}
-                            role="radiogroup"
-                            aria-label={t("ui.agente-e-modelo")}
-                          >
-                            {runtimeInfo.options.map((option) => (
-                              <label
-                                key={option.id}
-                                className={styles.runtimeCard}
-                                data-disabled={!option.available}
-                              >
-                                <input
-                                  type="radio"
-                                  name="runtime"
-                                  value={option.id}
-                                  checked={runtime === option.id}
-                                  disabled={!option.available}
-                                  onChange={() => {
-                                    setRuntime(option.id);
-                                    setError(null);
-                                  }}
-                                />
-                                <span>
-                                  {option.agent} · {option.model}
-                                </span>
-                                <span className={styles.runtimeMeta}>
-                                  {option.available ? t("ui.disponivel") : t("ui.nao-encontrado")}
-                                </span>
-                              </label>
-                            ))}
                           </div>
-                          {runtimeInfo.opencodeAvailable ? (
-                            <p className={styles.runtimeNote} role="status">
-                              <Icon name="check" size={14} /> {t("ui.opencode")}{" "}
-                              {runtimeInfo.opencodeVersion ?? ""}{" "}
-                              {t("ui.disponivel-neste-dispositivo")}
-                            </p>
-                          ) : (
-                            <div className={styles.runtimeNote} role="status">
-                              <Icon name="alert" size={14} />
-                              <span>
-                                {runtimeInfo.detail ??
-                                  t("ui.opencode-nao-encontrado-neste-dispositiv")}
-                              </span>
-                              <button
-                                type="button"
-                                className="btn secondary sm"
-                                onClick={() => void loadRuntimes(true)}
-                              >
-                                <Icon name="refresh" size={13} /> {t("ui.verificar-novamente")}
-                              </button>
-                            </div>
-                          )}
-                        </>
-                      ) : (
-                        <div className={styles.runtimeNote} role="status">
-                          <Icon name="alert" size={14} />
-                          <span>{t("ui.opencode-nao-encontrado-neste-dispositiv")}</span>
-                          <button
-                            type="button"
-                            className="btn secondary sm"
-                            onClick={() => void loadRuntimes(true)}
-                          >
-                            <Icon name="refresh" size={13} /> {t("ui.verificar-novamente")}
-                          </button>
-                        </div>
-                      )}
-                    </div>
+                        )}
+                      </>
+                    ) : (
+                      <div className={styles.runtimeNoteWarn} role="status">
+                        <Icon name="alert" size={14} />
+                        <span>{t("ui.opencode-nao-encontrado-neste-dispositiv")}</span>
+                        <button
+                          type="button"
+                          className="btn secondary sm"
+                          onClick={() => void loadRuntimes(true)}
+                        >
+                          <Icon name="refresh" size={13} /> {t("ui.verificar-novamente")}
+                        </button>
+                      </div>
+                    )}
+                  </section>
+
+                  <section className={styles.advancedSection} aria-labelledby="nsName">
+                    <h3 id="nsName" className={styles.advancedTitle}>
+                      {t("session.nameSection")}
+                    </h3>
                     <FormErrorSummary id="newSessionErrorSummary" errors={errors} />
-                    <label className={styles.field} htmlFor="nsTitle">
-                      <span>{t("ui.nome-da-sessao")}</span>
-                      <input
-                        ref={titleRef}
-                        id="nsTitle"
-                        className={styles.input}
-                        name="title"
-                        type="text"
-                        maxLength={120}
-                        autoComplete="off"
-                        value={title}
-                        aria-invalid={titleError}
-                        aria-describedby={titleError ? "nsTitleErr" : undefined}
-                        onChange={(event) => {
-                          setTitle(event.target.value);
-                          if (titleError && event.target.value.trim()) setTitleError(false);
-                        }}
-                      />
-                      {titleError ? (
-                        <span className={styles.titleErr} id="nsTitleErr">
-                          {t("ui.de-um-nome-a-sessao")}
-                        </span>
-                      ) : null}
-                    </label>
+                    <input
+                      ref={titleRef}
+                      id="nsTitle"
+                      className={`input ${styles.input}`}
+                      name="title"
+                      type="text"
+                      maxLength={120}
+                      autoComplete="off"
+                      required
+                      aria-label={t("ui.nome-da-sessao")}
+                      aria-invalid={titleError}
+                      aria-describedby={titleError ? "nsTitleErr" : undefined}
+                      value={title}
+                      onChange={(event) => {
+                        setTitle(event.target.value);
+                        if (titleError && event.target.value.trim()) setTitleError(false);
+                      }}
+                    />
+                    {titleError ? (
+                      <span className={styles.titleErr} id="nsTitleErr" role="alert">
+                        {t("session.nameError")}
+                      </span>
+                    ) : null}
                     <p className={styles.snapshot}>
                       <Icon name="shield" size={15} />
                       <span>
-                        {t("ui.snapshot-inicial")} {items.length}{" "}
-                        {items.length === 1 ? t("ui.fonte") : t("ui.fontes")} · ≈ {tokens}{" "}
-                        {t("ui.tokens-fixados-nas-versoes-atuais-o-agen")}
+                        {t("session.snapshotNote", {
+                          count: items.length,
+                          sources:
+                            items.length === 1 ? t("session.sourceOne") : t("session.sourceMany"),
+                          tokens,
+                        })}
                       </span>
                     </p>
-                    {error ? (
-                      <div className={styles.error} role="alert">
-                        <Icon name="alert" size={15} />
-                        <div className={styles.errorText}>
-                          <strong>{t("ui.nao-foi-possivel-iniciar-a-sessao")}</strong>
-                          <span>{error}</span>
-                        </div>
-                        <div className={styles.errorActions}>
-                          <button
-                            type="button"
-                            className="btn secondary sm"
-                            onClick={() => {
-                              setError(null);
-                              void loadRuntimes(true);
-                            }}
-                          >
-                            <Icon name="refresh" size={13} /> {t("common.retry")}
-                          </button>
-                        </div>
-                      </div>
-                    ) : null}
-                  </>
-                ) : null}
-              </div>
+                  </section>
+                </div>
+              </details>
+            </div>
 
-              <div className={styles.actions}>
-                {step > 1 ? (
+            {error ? (
+              <div className={styles.error} role="alert">
+                <Icon name="alert" size={15} />
+                <div className={styles.errorText}>
+                  <strong>{t("ui.nao-foi-possivel-iniciar-a-sessao")}</strong>
+                  <span>{error}</span>
+                </div>
+                <div className={styles.errorActions}>
                   <button
                     type="button"
-                    className="btn secondary"
-                    disabled={submitting}
+                    className="btn secondary sm"
                     onClick={() => {
                       setError(null);
-                      setStep((s) => Math.max(1, s - 1));
+                      void loadRuntimes(true);
                     }}
                   >
-                    <Icon name="arrowLeft" size={14} /> {t("common.back")}
+                    <Icon name="refresh" size={13} /> {t("common.retry")}
                   </button>
-                ) : (
-                  <button type="button" className="btn secondary" onClick={closeNewSession}>
-                    {t("common.cancel")}
-                  </button>
-                )}
-                <button
-                  ref={createRef}
-                  type="submit"
-                  className="btn primary"
-                  disabled={submitting || (step === 3 && runtimeLoading)}
-                >
-                  {step < 3 ? (
-                    t("ui.continuar")
-                  ) : (
-                    <>
-                      <Icon name="sparkle" size={14} />
-                      {submitting ? "Criando…" : t("ui.criar-sessao")}
-                    </>
-                  )}
-                </button>
+                </div>
               </div>
-            </form>
-          </div>
+            ) : null}
+
+            <div className={styles.v33Actions}>
+              <button type="button" className="btn ghost" onClick={closeNewSession}>
+                {t("common.cancel")}
+              </button>
+              <button
+                ref={createRef}
+                type="submit"
+                className={`btn primary ${styles.createBtn}`}
+                disabled={submitting || runtimeLoading}
+              >
+                {submitting ? (
+                  t("ui.criando")
+                ) : (
+                  <>
+                    <Icon name="sparkle" size={14} />
+                    {t("ui.criar-sessao")}
+                  </>
+                )}
+              </button>
+            </div>
+          </form>
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

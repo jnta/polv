@@ -675,7 +675,6 @@ export const ptBR = {
   "ui.permissao-solicitada": "Permissão solicitada:",
   "ui.permitir-uma-vez": "Permitir uma vez",
   "ui.pesquisa-de-checkout": "Pesquisa de checkout",
-  "ui.polv-v0-4-tema-claro-unico": "Polv v0.4 · tema claro único",
   "ui.polv-workspace-espacial": "Polv · Workspace espacial",
   "ui.ponto-ideal-hoje": "Ponto ideal hoje ·",
   "ui.portugues-brasil": "Português (Brasil)",
@@ -1132,12 +1131,15 @@ export const ptBR = {
   "settings.data.nodeMany": "nodes",
   "ui.criando": "Criando…",
   "ui.nova-task": "Nova task",
-  "session.dialogDesc": "Escolha onde a sessão nasce, o que o agente pode ler e qual modelo usar.",
+  "session.dialogDesc":
+    "Escolha destino e contexto. Modelo e nome ficam como padrão até você mudar.",
   "session.destinationHint":
     "A sessão nasce no centro da tela. Se já houver algo ali, procura o espaço livre mais próximo.",
   "session.contextEmpty": "Sem contexto por enquanto. Você pode adicionar nodes agora ou depois.",
   "session.contextHint":
     "O agente lê apenas o que está aqui. As versões atuais são fixadas em um snapshot.",
+  "session.advancedSummary": "Modelo e nome",
+  "session.runtimeUnavailableSummary": "Runtime local indisponível",
   "session.runtimeChecking": "Consultando o OpenCode local…",
   "session.runtimeFound": "OpenCode {v} disponível neste dispositivo.",
   "session.nameError": "Dê um nome à sessão.",
@@ -1328,6 +1330,19 @@ export const ptBR = {
   "factory.fileGroupBenchmarks": "benchmarks/",
   "factory.fileGroupImports": "imports/",
   "factory.fileGroupSettings": "settings/",
+  "memory.tabsLabel": "Tipo de memória",
+  "memory.tabContexts": "Contextos",
+  "memory.tabSessions": "Sessões",
+  "memory.contextOne": "{count} contexto",
+  "memory.contextMany": "{count} contextos",
+  "memory.sessionOne": "{count} sessão",
+  "memory.sessionMany": "{count} sessões",
+  "memory.snapshotOne": "{count} com snapshot",
+  "memory.snapshotMany": "{count} com snapshot",
+  "memory.itemOne": "{count} item",
+  "memory.itemMany": "{count} itens",
+  "search.close": "Fechar busca",
+  "settings.about.designSystem": "Design System Polv v0.5",
 } as const;
 
 export type MessageKey = keyof typeof ptBR;

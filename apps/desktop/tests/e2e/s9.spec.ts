@@ -45,11 +45,16 @@ test("S9 wizard lists real runtime models, blocks unavailable runtime and retrie
   request,
 }) => {
   await page.goto("/");
-  await expect(page.getByRole("button", { name: "Nova sessão", exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Nova sessão", exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: "Nova sessão", exact: true }).first(),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Nova sessão", exact: true }).first().click();
   let wizard = page.getByRole("dialog", { name: "Nova sessão" });
   await expect(wizard.getByRole("heading", { name: "Destino" })).toBeVisible();
   await expect(wizard.getByRole("heading", { name: "Contexto" })).toBeVisible();
+  await expect(wizard.locator("summary")).toContainText("Modelo e nome");
+  await expect(wizard.getByRole("heading", { name: "Agente e modelo" })).toBeHidden();
+  await wizard.locator("summary").click();
   await expect(wizard.getByRole("heading", { name: "Agente e modelo" })).toBeVisible();
   const group = wizard.getByRole("radiogroup", { name: "Agente e modelo" });
   await expect(group).toBeVisible();
@@ -75,8 +80,9 @@ test("S9 wizard lists real runtime models, blocks unavailable runtime and retrie
   await page.keyboard.press("Escape");
 
   await configureMock(request, { unavailable: true });
-  await page.getByRole("button", { name: "Nova sessão", exact: true }).click();
+  await page.getByRole("button", { name: "Nova sessão", exact: true }).first().click();
   wizard = page.getByRole("dialog", { name: "Nova sessão" });
+  await wizard.locator("summary").click();
   await expect(wizard.getByRole("radio", { name: /OpenCode · não encontrado/ })).toBeDisabled();
   await expect(wizard.getByText(/OpenCode parado|não encontrado/).first()).toBeVisible();
   await wizard.getByLabel("Nome da sessão").fill("Sessão bloqueada");
