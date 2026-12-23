@@ -151,8 +151,6 @@ function BoardCanvasInner() {
 
   const [rfNodes, setRfNodes] = useState<FlowNode[]>([]);
   const [busy, setBusy] = useState(false);
-  const [spaceHeld, setSpaceHeld] = useState(false);
-  const spaceHeldRef = useRef(false);
   const [relationOpen, setRelationOpen] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [legendOpen, setLegendOpen] = useState(false);
@@ -162,17 +160,8 @@ function BoardCanvasInner() {
   const filterToggleRef = useRef<HTMLButtonElement>(null);
   const legendDockRef = useRef<HTMLDivElement>(null);
   const legendToggleRef = useRef<HTMLButtonElement>(null);
-  const { zoomIn, zoomOut, fitView, zoomTo, screenToFlowPosition, setViewport, getViewport } =
-    useReactFlow();
-  const spacePanRef = useRef<{
-    pointerId: number;
-    startX: number;
-    startY: number;
-    viewport: { x: number; y: number; zoom: number };
-  } | null>(null);
+  const { zoomIn, zoomOut, fitView, zoomTo, screenToFlowPosition, setViewport } = useReactFlow();
   const viewport = useViewport();
-
-  const activeTool = spaceHeld ? "hand" : tool;
   const boards = useMemo(
     () => Object.values(snapshot.boards).sort((a, b) => a.y - b.y || a.x - b.x),
     [snapshot.boards],
@@ -277,6 +266,7 @@ function BoardCanvasInner() {
 
   const handleOpenNode = useCallback(
     (node: PolvNode, event?: React.MouseEvent) => {
+      if (tool === "hand") return;
       if (event && (event.shiftKey || event.metaKey || event.ctrlKey)) {
         const cur = useWorkspace.getState().selected;
         selectNodes(cur.includes(node.id) ? cur.filter((id) => id !== node.id) : [...cur, node.id]);
@@ -288,11 +278,12 @@ function BoardCanvasInner() {
       } else if (node.type === "task") setRoomTaskId(node.id);
       else setFocusId(node.id);
     },
-    [selectNodes, setFocusId, setRoomTaskId, openFactoryRoom],
+    [tool, selectNodes, setFocusId, setRoomTaskId, openFactoryRoom],
   );
 
   const handleOpenNodeById = useCallback(
     (id: string) => {
+      if (tool === "hand") return;
       const target = lookup[id];
       if (!target) return;
       selectNodes([id]);
@@ -301,7 +292,7 @@ function BoardCanvasInner() {
       } else if (target.type === "task") setRoomTaskId(id);
       else setFocusId(id);
     },
-    [lookup, selectNodes, setFocusId, setRoomTaskId, openFactoryRoom],
+    [tool, lookup, selectNodes, setFocusId, setRoomTaskId, openFactoryRoom],
   );
 
   const updateNode = useWorkspace((s) => s.updateNode);
@@ -530,7 +521,7 @@ function BoardCanvasInner() {
           height: n.h,
           data: makeNodeData(n) as unknown as Record<string, unknown>,
           selected: selected.includes(n.id),
-          draggable: activeTool === "select",
+          draggable: tool === "select",
           zIndex: 2,
         });
       }
@@ -593,7 +584,7 @@ function BoardCanvasInner() {
             height: n.h,
             data: makeNodeData(n) as unknown as Record<string, unknown>,
             selected: selected.includes(n.id),
-            draggable: activeTool === "select",
+            draggable: tool === "select",
             zIndex: 2,
           });
         }
@@ -620,7 +611,7 @@ function BoardCanvasInner() {
           height: n.h,
           data: makeNodeData(n) as unknown as Record<string, unknown>,
           selected: selected.includes(n.id),
-          draggable: activeTool === "select",
+          draggable: tool === "select",
           zIndex: 2,
         });
       }
@@ -635,7 +626,7 @@ function BoardCanvasInner() {
     filteredNodes,
     filteredIds,
     selected,
-    activeTool,
+    tool,
     isGlobal,
     activeBoard,
     phaseParent,
@@ -908,7 +899,7 @@ function BoardCanvasInner() {
       if (e.key === "v" || e.key === "V") {
         setTool("select");
       } else if (e.key === "h" || e.key === "H") {
-        setTool("hand");
+        setTool(useWorkspace.getState().tool === "hand" ? "select" : "hand");
       } else if (e.key === "n" || e.key === "N") {
         void createAtCenter("note");
       } else if (e.key === "t" || e.key === "T") {
@@ -926,101 +917,6 @@ function BoardCanvasInner() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [setTool, zoomIn, zoomOut, zoomTo, clearSelection, createAtCenter]);
-
-  useEffect(() => {
-    function canPanWithSpace(target: EventTarget | null): boolean {
-      if (
-        document.querySelector(
-          '[role="dialog"], [role="menu"], [data-radix-popper-content-wrapper]',
-        )
-      ) {
-        return false;
-      }
-      const el = target instanceof HTMLElement ? target : null;
-      if (!el) return true;
-      return !el.closest('input, textarea, select, [contenteditable="true"], [role="textbox"]');
-    }
-    function isSpaceEvent(e: KeyboardEvent): boolean {
-      return e.code === "Space" || e.key === " " || e.key === "Spacebar" || e.keyCode === 32;
-    }
-    function onKeyDown(e: KeyboardEvent) {
-      if (!isSpaceEvent(e)) return;
-      if (e.repeat) {
-        if (spaceHeldRef.current) e.preventDefault();
-        return;
-      }
-      if (!canPanWithSpace(e.target)) return;
-      e.preventDefault();
-      spaceHeldRef.current = true;
-      setSpaceHeld(true);
-    }
-    function onKeyUp(e: KeyboardEvent) {
-      if (isSpaceEvent(e)) {
-        spaceHeldRef.current = false;
-        setSpaceHeld(false);
-      }
-    }
-    function onBlur() {
-      spaceHeldRef.current = false;
-      setSpaceHeld(false);
-    }
-    window.addEventListener("keydown", onKeyDown, true);
-    window.addEventListener("keyup", onKeyUp, true);
-    window.addEventListener("blur", onBlur);
-    return () => {
-      window.removeEventListener("keydown", onKeyDown, true);
-      window.removeEventListener("keyup", onKeyUp, true);
-      window.removeEventListener("blur", onBlur);
-    };
-  }, []);
-
-  const handleCanvasPointerDown = useCallback(
-    (e: React.PointerEvent<HTMLDivElement>) => {
-      if (!spaceHeldRef.current || e.button !== 0) return;
-      if (document.querySelector('[role="dialog"], [role="menu"]')) return;
-      const current = getViewport();
-      spacePanRef.current = {
-        pointerId: e.pointerId,
-        startX: e.clientX,
-        startY: e.clientY,
-        viewport: current,
-      };
-      e.preventDefault();
-      e.stopPropagation();
-      e.currentTarget.setPointerCapture(e.pointerId);
-    },
-    [getViewport],
-  );
-
-  const handleCanvasPointerMove = useCallback(
-    (e: React.PointerEvent<HTMLDivElement>) => {
-      const pan = spacePanRef.current;
-      if (!pan || pan.pointerId !== e.pointerId) return;
-      e.preventDefault();
-      void setViewport(
-        {
-          x: pan.viewport.x + (e.clientX - pan.startX),
-          y: pan.viewport.y + (e.clientY - pan.startY),
-          zoom: pan.viewport.zoom,
-        },
-        { duration: 0 },
-      );
-    },
-    [setViewport],
-  );
-
-  const handleCanvasPointerEnd = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
-    const pan = spacePanRef.current;
-    if (!pan || pan.pointerId !== e.pointerId) return;
-    spacePanRef.current = null;
-    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
-      e.currentTarget.releasePointerCapture(e.pointerId);
-    }
-  }, []);
-
-  const handleCanvasLostPointerCapture = useCallback(() => {
-    spacePanRef.current = null;
-  }, []);
 
   const applyCanvasFit = useCallback(() => {
     const el = canvasAreaRef.current;
@@ -1296,13 +1192,8 @@ function BoardCanvasInner() {
 
       <div
         ref={canvasAreaRef}
-        className={`${styles.canvasArea} ${activeTool === "hand" ? styles.hand : ""}`}
+        className={`${styles.canvasArea} ${tool === "hand" ? styles.hand : ""}`}
         data-view={view}
-        onPointerDownCapture={handleCanvasPointerDown}
-        onPointerMove={handleCanvasPointerMove}
-        onPointerUp={handleCanvasPointerEnd}
-        onPointerCancel={handleCanvasPointerEnd}
-        onLostPointerCapture={handleCanvasLostPointerCapture}
       >
         <ReactFlow
           key={`${view}-${boards.length}`}
@@ -1315,8 +1206,8 @@ function BoardCanvasInner() {
           onPaneClick={() => clearSelection()}
           nodesConnectable={false}
           elementsSelectable={false}
-          nodesDraggable={activeTool === "select"}
-          panOnDrag={activeTool === "hand" ? true : [1, 2]}
+          nodesDraggable={tool === "select"}
+          panOnDrag={tool === "hand" ? true : [1, 2]}
           selectionOnDrag={false}
           zoomOnDoubleClick={false}
           minZoom={0.15}
@@ -1466,7 +1357,7 @@ function BoardCanvasInner() {
               type="button"
               className={styles.toolBtn}
               aria-label={t("canvas.select")}
-              aria-pressed={activeTool === "select"}
+              aria-pressed={tool === "select"}
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => setTool("select")}
             >
@@ -1474,9 +1365,9 @@ function BoardCanvasInner() {
             </button>
             <button
               type="button"
-              className={`${styles.toolBtn} ${spaceHeld ? styles.toolBtnTemp : ""}`}
+              className={styles.toolBtn}
               aria-label={t("canvas.hand")}
-              aria-pressed={activeTool === "hand"}
+              aria-pressed={tool === "hand"}
               title={t("canvas.handHint")}
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => setTool("hand")}

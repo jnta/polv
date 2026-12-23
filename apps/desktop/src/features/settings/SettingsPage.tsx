@@ -18,7 +18,6 @@ const SHORTCUTS: { keys: string[]; label: string }[] = [
   { keys: [t("ui.shift"), "clique"], label: t("settings.shortcut.multiSelect") },
   { keys: ["V"], label: t("settings.shortcut.selectTool") },
   { keys: ["H"], label: t("settings.shortcut.handTool") },
-  { keys: [t("ui.espaco")], label: t("settings.shortcut.tempHand") },
   { keys: ["N"], label: t("settings.shortcut.newNote") },
   { keys: ["T"], label: t("settings.shortcut.newTask") },
   { keys: ["+", "−"], label: t("settings.shortcut.zoom") },

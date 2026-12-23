@@ -134,26 +134,28 @@ test("S3 + menu creates a task and opens its room, then Escape returns to the bo
   expect(created.criteria).toHaveLength(1);
 });
 
-test("S3 canvas cursor follows tool and Space temporarily enables hand panning", async ({
-  page,
-}) => {
+test("S3 canvas cursor follows tool and H toggles hand panning", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Abrir board Checkout", exact: true }).click();
   const pane = page.locator(".react-flow__pane");
   const hand = page.getByRole("button", { name: "Mão" });
   const select = page.getByRole("button", { name: "Selecionar" });
   const cursor = () => pane.evaluate((el) => getComputedStyle(el).cursor);
+  const viewport = page.locator(".react-flow__viewport");
 
+  await expect(select).toHaveAttribute("aria-pressed", "true");
+  await expect(hand).toHaveAttribute("aria-pressed", "false");
   await expect.poll(cursor).toBe("default");
   await hand.click();
   await expect(hand).toHaveAttribute("aria-pressed", "true");
+  await expect(select).toHaveAttribute("aria-pressed", "false");
   await expect.poll(cursor).toBe("grab");
   await select.click();
+  await expect(select).toHaveAttribute("aria-pressed", "true");
   await expect.poll(cursor).toBe("default");
 
-  const viewport = page.locator(".react-flow__viewport");
   const before = await viewport.evaluate((el) => (el as HTMLElement).style.transform);
-  await page.keyboard.down("Space");
+  await page.keyboard.press("h");
   await expect(hand).toHaveAttribute("aria-pressed", "true");
   await expect(select).toHaveAttribute("aria-pressed", "false");
   await expect.poll(cursor).toBe("grab");
@@ -161,15 +163,15 @@ test("S3 canvas cursor follows tool and Space temporarily enables hand panning",
   await page.mouse.down();
   await page.mouse.move(1290, 220, { steps: 6 });
   await page.mouse.up();
-  await page.keyboard.up("Space");
   const after = await viewport.evaluate((el) => (el as HTMLElement).style.transform);
   expect(after).not.toBe(before);
+  await page.keyboard.press("h");
   await expect(hand).toHaveAttribute("aria-pressed", "false");
   await expect(select).toHaveAttribute("aria-pressed", "true");
   await expect.poll(cursor).toBe("default");
 });
 
-test("S3 Space hand panning works after closing a focus dialog", async ({ page }) => {
+test("S3 H toggles hand after closing a dialog and from toolbar focus", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Abrir board Checkout", exact: true }).click();
   await page.locator('.polvNode[data-node-id="note-research"] .polvExpandBtn').click();
@@ -179,61 +181,39 @@ test("S3 Space hand panning works after closing a focus dialog", async ({ page }
 
   const pane = page.locator(".react-flow__pane");
   const hand = page.getByRole("button", { name: "Mão" });
-  const viewport = page.locator(".react-flow__viewport");
-  const cursor = () => pane.evaluate((el) => getComputedStyle(el).cursor);
-  const before = await viewport.evaluate((el) => (el as HTMLElement).style.transform);
-
-  await page.keyboard.down("Space");
-  await expect(hand).toHaveAttribute("aria-pressed", "true");
-  await expect.poll(cursor).toBe("grab");
-  await page.mouse.move(1340, 260);
-  await page.mouse.down();
-  await page.mouse.move(1280, 210, { steps: 6 });
-  await page.mouse.up();
-  await page.keyboard.up("Space");
-  const after = await viewport.evaluate((el) => (el as HTMLElement).style.transform);
-  expect(after).not.toBe(before);
-  await expect(hand).toHaveAttribute("aria-pressed", "false");
-});
-
-test("S3 Space hand panning works when focus is on a toolbar button", async ({ page }) => {
-  await page.goto("/");
-  await page.getByRole("button", { name: "Abrir board Checkout", exact: true }).click();
-  const pane = page.locator(".react-flow__pane");
-  const hand = page.getByRole("button", { name: "Mão" });
+  const select = page.getByRole("button", { name: "Selecionar" });
   const viewport = page.locator(".react-flow__viewport");
   const cursor = () => pane.evaluate((el) => getComputedStyle(el).cursor);
 
-  await page.getByRole("button", { name: "Filtros" }).focus();
-  await page.mouse.move(1340, 260);
-  const before = await viewport.evaluate((el) => (el as HTMLElement).style.transform);
-  await page.keyboard.down("Space");
+  await page.keyboard.press("h");
   await expect(hand).toHaveAttribute("aria-pressed", "true");
+  await expect(select).toHaveAttribute("aria-pressed", "false");
   await expect.poll(cursor).toBe("grab");
-  await page.mouse.down();
-  await page.mouse.move(1280, 210, { steps: 6 });
-  await page.mouse.up();
-  await page.keyboard.up("Space");
-  const after = await viewport.evaluate((el) => (el as HTMLElement).style.transform);
-  expect(after).not.toBe(before);
-  await expect(page.getByRole("button", { name: "Fechar filtros" })).toHaveCount(0);
-
+  const before = await viewport.evaluate((el) => (el as HTMLElement).style.transform);
   const node = page.locator('.polvNode[data-node-id="note-research"]');
   const box = await node.boundingBox();
   expect(box).not.toBeNull();
   if (box) {
-    await page.keyboard.down("Space");
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await page.mouse.down();
     await page.mouse.move(box.x + box.width / 2 + 60, box.y + box.height / 2 + 40, {
       steps: 6,
     });
     await page.mouse.up();
-    await page.keyboard.up("Space");
   }
-  const afterNodeDrag = await viewport.evaluate((el) => (el as HTMLElement).style.transform);
-  expect(afterNodeDrag).not.toBe(after);
+  const after = await viewport.evaluate((el) => (el as HTMLElement).style.transform);
+  expect(after).not.toBe(before);
   await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.keyboard.press("h");
+  await expect(hand).toHaveAttribute("aria-pressed", "false");
+  await expect(select).toHaveAttribute("aria-pressed", "true");
+
+  await page.getByRole("button", { name: "Filtros" }).focus();
+  await page.keyboard.press("h");
+  await expect(hand).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "Fechar filtros" })).toHaveCount(0);
+  await page.keyboard.press("h");
+  await expect(select).toHaveAttribute("aria-pressed", "true");
 });
 
 test("S3 node drag is not limited to the invisible board rectangle", async ({ page, request }) => {
