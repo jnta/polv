@@ -1000,13 +1000,17 @@ function TaskRoomDialog({ task, snapshot }: { task: PolvNode; snapshot: Workspac
                 className={`btn secondary sm ${styles.chatToggle}`}
                 aria-expanded={chatOpen}
                 aria-controls="roomChatDrawer"
-                aria-label={totalChats ? `${t("ui.conversas")} ${totalChats}` : t("ui.conversas")}
                 title={t("ui.abrir-conversas-vinculadas")}
                 onClick={() => setChatOpen((open) => !open)}
               >
                 <Icon name="chat" size={14} />
                 <span className={styles.btnLabel}>{t("ui.conversas")}</span>
-                {totalChats ? <span className={styles.count}>{totalChats}</span> : null}
+                {totalChats ? (
+                  <>
+                    {" "}
+                    <span className={styles.count}>{totalChats}</span>
+                  </>
+                ) : null}
               </button>
               <button
                 type="button"

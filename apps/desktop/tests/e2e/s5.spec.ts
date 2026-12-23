@@ -59,7 +59,8 @@ test("S5 initial board templates create independent instances", async ({ page, r
   await page.getByRole("button", { name: "Novo board" }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("Nome do board").fill("Meu Kanban");
-  await dialog.getByRole("radio", { name: /Kanban/ }).check();
+  await dialog.getByText("Kanban", { exact: true }).click();
+  await expect(dialog.getByRole("radio", { name: "Kanban" })).toBeChecked();
   await dialog.getByRole("button", { name: "Criar board" }).click();
   await expect(page.getByRole("heading", { name: "Meu Kanban" })).toBeVisible();
   await expect(page.locator(".polvNode-kanban")).toHaveCount(1);
