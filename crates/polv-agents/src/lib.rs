@@ -158,19 +158,14 @@ pub fn sandbox_dir(hash: &str) -> PathBuf {
     app_data_root().join("agent-sandboxes").join(hash)
 }
 
-pub fn discover_config() -> Option<OpenCodeConfig> {
-    let url_env = std::env::var("POLV_OPENCODE_URL")
+fn env_value(name: &str) -> Option<String> {
+    std::env::var(name)
         .ok()
-        .filter(|s| !s.trim().is_empty());
-    let pwd_env = std::env::var("POLV_OPENCODE_PASSWORD")
-        .ok()
-        .filter(|s| !s.trim().is_empty());
-    if let (Some(url), Some(password)) = (url_env.clone(), pwd_env.clone()) {
-        return Some(OpenCodeConfig {
-            url: url.trim_end_matches('/').to_string(),
-            password,
-        });
-    }
+        .map(|value| value.trim().to_string())
+        .filter(|value| !value.is_empty())
+}
+
+fn service_state_path() -> PathBuf {
     let state_base = std::env::var("XDG_STATE_HOME")
         .ok()
         .filter(|s| !s.trim().is_empty())
@@ -179,20 +174,121 @@ pub fn discover_config() -> Option<OpenCodeConfig> {
             let home = std::env::var("HOME").unwrap_or_else(|_| ".".into());
             PathBuf::from(home).join(".local").join("state")
         });
-    let state_file = std::env::var("POLV_OPENCODE_SERVICE_FILE")
+    state_base.join("opencode").join("service.json")
+}
+
+fn read_service_file(path: &std::path::Path) -> Option<OpenCodeConfig> {
+    let raw = std::fs::read_to_string(path).ok()?;
+    let value = serde_json::from_str::<Value>(&raw).ok()?;
+    if let Some(pid) = value.get("pid").and_then(|v| v.as_u64()) {
+        #[cfg(target_os = "linux")]
+        if pid > 0 && !std::path::Path::new(&format!("/proc/{pid}")).exists() {
+            return None;
+        }
+    }
+    let url = value.get("url").and_then(|v| v.as_str())?.trim();
+    let password = value.get("password").and_then(|v| v.as_str())?.trim();
+    if url.is_empty() || password.is_empty() {
+        return None;
+    }
+    Some(OpenCodeConfig {
+        url: url.trim_end_matches('/').to_string(),
+        password: password.to_string(),
+    })
+}
+
+fn find_opencode_binary() -> Option<PathBuf> {
+    if let Some(bin) = env_value("POLV_OPENCODE_BIN") {
+        let path = PathBuf::from(bin);
+        return path.is_file().then_some(path);
+    }
+    if let Some(raw_path) = std::env::var_os("PATH") {
+        for dir in std::env::split_paths(&raw_path) {
+            let candidate = dir.join("opencode");
+            if candidate.is_file() {
+                return Some(candidate);
+            }
+        }
+    }
+    let mut candidates = Vec::new();
+    if let Ok(home) = std::env::var("HOME") {
+        let home = PathBuf::from(home);
+        candidates.push(home.join(".local/share/mise/shims/opencode"));
+        candidates.push(home.join(".local/bin/opencode"));
+        candidates.push(home.join(".opencode/bin/opencode"));
+    }
+    candidates.push(PathBuf::from("/usr/local/bin/opencode"));
+    candidates.push(PathBuf::from("/usr/bin/opencode"));
+    candidates.into_iter().find(|path| path.is_file())
+}
+
+fn start_opencode_service(binary: &std::path::Path, state_file: &std::path::Path) -> bool {
+    use std::process::{Command, Stdio};
+    let Ok(mut child) = Command::new(binary)
+        .args(["service", "start"])
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+    else {
+        return false;
+    };
+    let deadline = std::time::Instant::now() + Duration::from_secs(3);
+    loop {
+        if read_service_file(state_file).is_some() {
+            return true;
+        }
+        match child.try_wait() {
+            Ok(Some(_)) => return read_service_file(state_file).is_some(),
+            Ok(None) => {
+                if std::time::Instant::now() >= deadline {
+                    let _ = child.kill();
+                    let _ = child.wait();
+                    return read_service_file(state_file).is_some();
+                }
+                std::thread::sleep(Duration::from_millis(40));
+            }
+            Err(_) => {
+                let _ = child.kill();
+                return read_service_file(state_file).is_some();
+            }
+        }
+    }
+}
+
+pub fn discover_config() -> Option<OpenCodeConfig> {
+    let url_env = env_value("POLV_OPENCODE_URL");
+    let pwd_env = env_value("POLV_OPENCODE_PASSWORD");
+    if let (Some(url), Some(password)) = (url_env.clone(), pwd_env.clone()) {
+        return Some(OpenCodeConfig {
+            url: url.trim_end_matches('/').to_string(),
+            password,
+        });
+    }
+    let service_override = env_value("POLV_OPENCODE_SERVICE_FILE");
+    let state_file = service_override
+        .as_deref()
         .map(PathBuf::from)
-        .unwrap_or_else(|_| state_base.join("opencode").join("service.json"));
-    if let Ok(raw) = std::fs::read_to_string(&state_file) {
-        if let Ok(value) = serde_json::from_str::<Value>(&raw) {
-            if let (Some(url), Some(password)) = (
-                value.get("url").and_then(|v| v.as_str()),
-                value.get("password").and_then(|v| v.as_str()),
-            ) {
-                if !url.trim().is_empty() && !password.trim().is_empty() {
-                    return Some(OpenCodeConfig {
-                        url: url_env.unwrap_or_else(|| url.trim_end_matches('/').to_string()),
-                        password: pwd_env.unwrap_or_else(|| password.to_string()),
-                    });
+        .unwrap_or_else(service_state_path);
+    if let Some(file_cfg) = read_service_file(&state_file) {
+        return Some(OpenCodeConfig {
+            url: url_env.unwrap_or_else(|| file_cfg.url.trim_end_matches('/').to_string()),
+            password: pwd_env.unwrap_or(file_cfg.password),
+        });
+    }
+    let autostart_disabled = env_value("POLV_OPENCODE_AUTOSTART")
+        .map(|v| {
+            matches!(
+                v.to_ascii_lowercase().as_str(),
+                "0" | "false" | "off" | "no"
+            )
+        })
+        .unwrap_or(false);
+    if service_override.is_none() && url_env.is_none() && pwd_env.is_none() && !autostart_disabled {
+        if let Some(binary) = find_opencode_binary() {
+            if start_opencode_service(&binary, &state_file) {
+                if let Some(file_cfg) = read_service_file(&state_file) {
+                    return Some(file_cfg);
                 }
             }
         }
@@ -1037,6 +1133,40 @@ mod tests {
         assert_eq!(calls.len(), 2);
         assert!(calls[0].1.contains("/usage/limits"));
         assert!(calls[1].1.contains("/session/stats"));
+    }
+
+    #[test]
+    fn service_file_is_read_without_env() {
+        let dir = tempfile_dir();
+        let file = dir.join("service-unit.json");
+        std::fs::write(&file, r#"{"url":"http://127.0.0.1:4555/","password":"pw"}"#).unwrap();
+        let cfg = read_service_file(&file).unwrap();
+        assert_eq!(cfg.url, "http://127.0.0.1:4555");
+        assert_eq!(cfg.password, "pw");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn start_opencode_service_reads_registry_after_starting() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile_dir();
+        let state_file = dir.join("started-service.json");
+        let script = dir.join("fake-opencode.sh");
+        let payload = r#"{"url":"http://127.0.0.1:4666","password":"pw"}"#;
+        std::fs::write(
+            &script,
+            format!(
+                "#!/bin/sh\nprintf '%s' '{payload}' > '{}'\n",
+                state_file.display()
+            ),
+        )
+        .unwrap();
+        let mut perms = std::fs::metadata(&script).unwrap().permissions();
+        perms.set_mode(0o755);
+        std::fs::set_permissions(&script, perms).unwrap();
+        assert!(start_opencode_service(&script, &state_file));
+        let cfg = read_service_file(&state_file).unwrap();
+        assert_eq!(cfg.url, "http://127.0.0.1:4666");
     }
 
     fn tempfile_dir() -> PathBuf {
