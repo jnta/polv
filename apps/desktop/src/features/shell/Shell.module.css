@@ -108,26 +108,9 @@
 }
 
 .boardLetter {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
   width: 24px;
   height: 24px;
   border-radius: 6px;
-  background: var(--lq-brand-mauve);
-  color: var(--lq-primary-bg);
-  font-size: 11px;
-  font-weight: 700;
-  flex: none;
-}
-
-.boardLetter.lavender {
-  background: var(--lq-brand-lavender);
-}
-
-.boardLetter.orange {
-  background: var(--lq-brand-orange);
-  color: var(--lq-primary-bg);
 }
 
 .boardCount {

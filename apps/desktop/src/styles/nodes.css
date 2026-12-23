@@ -99,16 +99,6 @@
   font-size: var(--lq-font-caption);
   flex: none;
   border: 1px solid var(--lq-border);
-  color: var(--lq-primary-bg);
-  background: var(--lq-brand-mauve);
-}
-
-.polvBoardIcon.lavender {
-  background: var(--lq-brand-lavender);
-}
-
-.polvBoardIcon.orange {
-  background: var(--lq-brand-orange);
 }
 
 .polvBoardTitleWrap {
@@ -132,27 +122,7 @@
   font-weight: 600;
 }
 
-.polvBoardKicker .boardLetter,
-.polvRoadmapPhase .boardLetter {
-  width: 22px;
-  height: 22px;
-  border-radius: 6px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--lq-primary-bg);
-  background: var(--lq-brand-mauve);
-  font-size: 10px;
-  font-weight: 700;
-}
 
-.boardLetter.lavender {
-  background: var(--lq-brand-lavender);
-}
-
-.boardLetter.orange {
-  background: var(--lq-brand-orange);
-}
 
 .polvBoardTitle {
   margin: 0;

@@ -1,0 +1,110 @@
+/* Identidade visual dos boards: badge, swatches e seletores. */
+
+.boardBadge {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  border: 1px solid color-mix(in srgb, var(--lq-border) 70%, transparent);
+  border-radius: var(--lq-radius-8);
+  font-family: var(--lq-font-sans);
+  font-weight: 600;
+  line-height: 1;
+}
+
+.boardBadge-xs {
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  font-size: 9px;
+}
+
+.boardBadge-sm {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  font-size: 11px;
+}
+
+.boardBadge-md {
+  width: 36px;
+  height: 36px;
+  font-size: var(--lq-font-caption);
+}
+
+.boardBadge-lg {
+  width: 46px;
+  height: 46px;
+  border-radius: var(--lq-radius-12);
+  font-size: 16px;
+}
+
+.boardBadge.mauve {
+  background: var(--lq-board-mauve);
+  color: var(--lq-board-mauve-fg);
+}
+
+.boardBadge.lavender {
+  background: var(--lq-board-lavender);
+  color: var(--lq-board-lavender-fg);
+}
+
+.boardBadge.orange {
+  background: var(--lq-board-orange);
+  color: var(--lq-board-orange-fg);
+}
+
+.boardBadge.plum {
+  background: var(--lq-board-plum);
+  color: var(--lq-board-plum-fg);
+}
+
+.boardBadge.forest {
+  background: var(--lq-board-forest);
+  color: var(--lq-board-forest-fg);
+}
+
+.boardBadge.berry {
+  background: var(--lq-board-berry);
+  color: var(--lq-board-berry-fg);
+}
+
+.boardBadge.sand {
+  background: var(--lq-board-sand);
+  color: var(--lq-board-sand-fg);
+}
+
+.boardSwatch {
+  display: block;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--lq-border) 60%, transparent);
+}
+
+.boardSwatch.mauve {
+  background: var(--lq-board-mauve);
+}
+
+.boardSwatch.lavender {
+  background: var(--lq-board-lavender);
+}
+
+.boardSwatch.orange {
+  background: var(--lq-board-orange);
+}
+
+.boardSwatch.plum {
+  background: var(--lq-board-plum);
+}
+
+.boardSwatch.forest {
+  background: var(--lq-board-forest);
+}
+
+.boardSwatch.berry {
+  background: var(--lq-board-berry);
+}
+
+.boardSwatch.sand {
+  background: var(--lq-board-sand);
+}

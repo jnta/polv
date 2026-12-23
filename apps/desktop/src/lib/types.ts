@@ -32,6 +32,7 @@ export interface Board {
   h: number;
   color: string;
   letter: string;
+  icon?: string;
   layout: "canvas" | "roadmap" | string;
   phases?: Phase[];
   [key: string]: unknown;

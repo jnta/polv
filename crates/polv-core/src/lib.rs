@@ -16,7 +16,23 @@ pub const REL_TYPES: [&str; 6] = [
     "evaluates",
     "related",
 ];
-pub const BOARD_TEMPLATES: [&str; 3] = ["blank", "kanban", "list"];
+pub const BOARD_COLORS: [&str; 7] = [
+    "mauve", "lavender", "orange", "plum", "forest", "berry", "sand",
+];
+pub const BOARD_ICONS: [&str; 12] = [
+    "layers",
+    "folder",
+    "book",
+    "note",
+    "checkSquare",
+    "sparkle",
+    "context",
+    "flag",
+    "activity",
+    "kanban",
+    "listCheck",
+    "shield",
+];
 
 static ID_COUNTER: AtomicU64 = AtomicU64::new(0);
 
@@ -71,6 +87,8 @@ pub struct Board {
     pub color: String,
     #[serde(default)]
     pub letter: String,
+    #[serde(default)]
+    pub icon: String,
     #[serde(default = "default_layout")]
     pub layout: String,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -402,10 +420,27 @@ pub fn example_snapshot() -> WorkspaceSnapshot {
     }
 }
 
+pub fn validate_board_color(color: &str) -> CoreResult<()> {
+    if BOARD_COLORS.contains(&color) {
+        Ok(())
+    } else {
+        Err(CoreError::Invalid("Cor de board inválida.".into()))
+    }
+}
+
+pub fn validate_board_icon(icon: &str) -> CoreResult<()> {
+    if BOARD_ICONS.contains(&icon) {
+        Ok(())
+    } else {
+        Err(CoreError::Invalid("Ícone de board inválido.".into()))
+    }
+}
+
 pub fn create_board(
     snapshot: &mut WorkspaceSnapshot,
     name: &str,
-    template: &str,
+    color: &str,
+    icon: &str,
 ) -> CoreResult<String> {
     let clean = name.trim();
     if clean.is_empty() {
@@ -413,9 +448,8 @@ pub fn create_board(
             "Dê um nome ao board para continuar.".into(),
         ));
     }
-    if !BOARD_TEMPLATES.contains(&template) {
-        return Err(CoreError::Invalid("Modelo de board inválido.".into()));
-    }
+    validate_board_color(color)?;
+    validate_board_icon(icon)?;
     let id = gen_id("board");
     let y = if snapshot.boards.is_empty() {
         0.0
@@ -427,7 +461,6 @@ pub fn create_board(
             .fold(0.0_f64, f64::max)
             + 140.0
     };
-    let h = 720.0;
     let letter = clean
         .chars()
         .next()
@@ -442,52 +475,67 @@ pub fn create_board(
         x: 0.0,
         y,
         w: 1160.0,
-        h,
-        color: "mauve".into(),
+        h: 720.0,
+        color: color.to_string(),
         letter,
+        icon: icon.to_string(),
         layout: "canvas".into(),
         phases: Vec::new(),
         extra: Map::new(),
     };
     snapshot.boards.insert(id.clone(), board);
-    if template == "kanban" {
-        let mut node = Node::new(
-            "kanban",
-            &id,
-            None,
-            "Quadro Kanban",
-            [32.0, 132.0, 640.0, 420.0],
-        );
-        node.tags = vec!["kanban".into()];
-        node.version = 1;
-        node.set(
-            "columns",
-            json!([
-                {"id":"col-todo","title":"A fazer","refs":[]},
-                {"id":"col-doing","title":"Em andamento","refs":[]},
-                {"id":"col-done","title":"Concluído","refs":[]}
-            ]),
-        );
-        snapshot.nodes.push(node);
-    } else if template == "list" {
-        let mut node = Node::new(
-            "list",
-            &id,
-            None,
-            "Lista de itens",
-            [40.0, 132.0, 360.0, 380.0],
-        );
-        node.tags = vec!["lista".into()];
-        node.set(
-            "items",
-            json!([
-                {"id":"li-1","nodeId":null,"text":"Definir o primeiro entregável","checked":false},
-                {"id":"li-2","nodeId":null,"text":"Adicionar contexto ao board","checked":false}
-            ]),
-        );
-        snapshot.nodes.push(node);
-    }
     Ok(id)
+}
+
+pub fn update_board(snapshot: &mut WorkspaceSnapshot, id: &str, patch: &Value) -> CoreResult<()> {
+    let Some(obj) = patch.as_object() else {
+        return Err(CoreError::Invalid("Patch inválido.".into()));
+    };
+    let name = match obj.get("name").and_then(|v| v.as_str()) {
+        Some(name) => {
+            let clean = name.trim();
+            if clean.is_empty() {
+                return Err(CoreError::Invalid(
+                    "Dê um nome ao board para continuar.".into(),
+                ));
+            }
+            if clean.chars().count() > 120 {
+                return Err(CoreError::Invalid(
+                    "O nome do board deve ter até 120 caracteres.".into(),
+                ));
+            }
+            Some(clean.to_string())
+        }
+        None => None,
+    };
+    let color = obj.get("color").and_then(|v| v.as_str());
+    if let Some(color) = color {
+        validate_board_color(color)?;
+    }
+    let icon = obj.get("icon").and_then(|v| v.as_str());
+    if let Some(icon) = icon {
+        validate_board_icon(icon)?;
+    }
+    let board = snapshot
+        .boards
+        .get_mut(id)
+        .ok_or_else(|| CoreError::NotFound(format!("board {id}")))?;
+    if let Some(name) = name {
+        board.letter = name
+            .chars()
+            .next()
+            .unwrap_or('B')
+            .to_uppercase()
+            .to_string();
+        board.name = name;
+    }
+    if let Some(color) = color {
+        board.color = color.to_string();
+    }
+    if let Some(icon) = icon {
+        board.icon = icon.to_string();
+    }
+    Ok(())
 }
 
 pub fn add_first_note(snapshot: &mut WorkspaceSnapshot, board_id: &str) -> CoreResult<String> {
@@ -1295,32 +1343,52 @@ mod tests {
     #[test]
     fn create_first_board_has_contract_shape() {
         let mut s = WorkspaceSnapshot::default();
-        let id = create_board(&mut s, "Meu primeiro board", "blank").unwrap();
+        let id = create_board(&mut s, "Meu primeiro board", "mauve", "layers").unwrap();
         let b = &s.boards[&id];
         assert_eq!(b.w, 1160.0);
         assert_eq!(b.h, 720.0);
         assert_eq!((b.x, b.y), (0.0, 0.0));
         assert_eq!(b.color, "mauve");
+        assert_eq!(b.icon, "layers");
+        assert_eq!(b.layout, "canvas");
         assert!(s.nodes.is_empty());
     }
 
     #[test]
-    fn templates_seed_nodes() {
-        let mut k = WorkspaceSnapshot::default();
-        let kb = create_board(&mut k, "K", "kanban").unwrap();
-        assert_eq!(k.nodes.len(), 1);
-        assert_eq!(k.nodes[0].board, kb);
-        assert_eq!(k.nodes[0].array("columns").len(), 3);
-        let mut l = WorkspaceSnapshot::default();
-        create_board(&mut l, "L", "list").unwrap();
-        assert_eq!(l.nodes.len(), 1);
-        assert_eq!(l.nodes[0].array("items").len(), 2);
+    fn board_creation_only_creates_canvas_and_validates_appearance() {
+        let mut s = WorkspaceSnapshot::default();
+        let id = create_board(&mut s, "Canvas", "forest", "flag").unwrap();
+        assert!(s.nodes.is_empty());
+        let board = &s.boards[&id];
+        assert_eq!(board.layout, "canvas");
+        assert_eq!(board.color, "forest");
+        assert_eq!(board.icon, "flag");
+        assert!(create_board(&mut s, "X", "pink", "layers").is_err());
+        assert!(create_board(&mut s, "X", "mauve", "unknown").is_err());
+    }
+
+    #[test]
+    fn update_board_changes_name_color_and_icon() {
+        let mut s = WorkspaceSnapshot::default();
+        let id = create_board(&mut s, "Antigo", "mauve", "layers").unwrap();
+        update_board(
+            &mut s,
+            &id,
+            &json!({"name":"Novo nome","color":"berry","icon":"sparkle"}),
+        )
+        .unwrap();
+        let board = &s.boards[&id];
+        assert_eq!(board.name, "Novo nome");
+        assert_eq!(board.color, "berry");
+        assert_eq!(board.icon, "sparkle");
+        assert!(update_board(&mut s, &id, &json!({"color":"nope"})).is_err());
+        assert!(update_board(&mut s, "missing", &json!({"name":"x"})).is_err());
     }
 
     #[test]
     fn first_note_placed_centered() {
         let mut s = WorkspaceSnapshot::default();
-        let b = create_board(&mut s, "Board", "blank").unwrap();
+        let b = create_board(&mut s, "Board", "mauve", "layers").unwrap();
         let id = add_first_note(&mut s, &b).unwrap();
         let n = s.node(&id).unwrap();
         assert_eq!((n.x, n.y, n.w, n.h), (460.0, 290.0, 240.0, 180.0));

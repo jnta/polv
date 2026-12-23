@@ -93,6 +93,21 @@
   --lq-node-context-border: #C3AED8;
   --lq-node-approval-border: #E5C7AE;
   --lq-node-done-border: var(--lq-success-border);
+  /* Cores de identificação dos boards */
+  --lq-board-mauve: #C8A7BB;
+  --lq-board-mauve-fg: #2A1B38;
+  --lq-board-lavender: #B8A3E6;
+  --lq-board-lavender-fg: #2A1B38;
+  --lq-board-orange: #E07A3F;
+  --lq-board-orange-fg: #2A1B38;
+  --lq-board-plum: #2A1B38;
+  --lq-board-plum-fg: #F5EDE3;
+  --lq-board-forest: #B7D8C7;
+  --lq-board-forest-fg: #123C31;
+  --lq-board-berry: #E3A6B9;
+  --lq-board-berry-fg: #561B31;
+  --lq-board-sand: #E6C9A0;
+  --lq-board-sand-fg: #513A12;
 }
 @media (prefers-reduced-motion: reduce) {
   :root { --lq-duration-fast: 0ms; --lq-duration-normal: 0ms; --lq-duration-slow: 0ms; }

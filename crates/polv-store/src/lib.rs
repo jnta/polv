@@ -1103,7 +1103,7 @@ mod tests {
             edges: Vec::new(),
             preferences: Default::default(),
         };
-        let board_id = create_board(&mut replaced, "Vazio", "blank").unwrap();
+        let board_id = create_board(&mut replaced, "Vazio", "mauve", "layers").unwrap();
         let node_id = polv_core::create_node_at(
             &mut replaced,
             "note",
@@ -1125,7 +1125,7 @@ mod tests {
         let dir = tempdir().unwrap();
         let path = dir.path().join("polv.sqlite");
         let snap = update_snapshot(&path, |s| {
-            let id = create_board(s, "Meu primeiro board", "blank")?;
+            let id = create_board(s, "Meu primeiro board", "mauve", "layers")?;
             add_first_note(s, &id)?;
             Ok(())
         })

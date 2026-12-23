@@ -808,3 +808,145 @@
   width: auto;
   flex: 1 1 0;
 }
+
+/* Identidade visual do board no diálogo de criação e edição */
+.firstBoardDialog {
+  width: min(39rem, 94vw);
+}
+
+.appearancePreview {
+  display: flex;
+  align-items: center;
+  gap: var(--lq-space-12);
+  margin: var(--lq-space-16) 0;
+  padding: var(--lq-space-12);
+  border: 1px solid var(--lq-border);
+  border-radius: var(--lq-radius-12);
+  background: var(--lq-surface);
+}
+
+.previewText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.previewText strong {
+  font-size: var(--lq-font-ui);
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--lq-text);
+  overflow-wrap: anywhere;
+}
+
+.previewText small {
+  font-size: var(--lq-font-caption);
+  color: var(--lq-text-muted);
+}
+
+.appearanceGroup {
+  display: grid;
+  gap: var(--lq-space-12);
+}
+
+.appearanceFieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: var(--lq-space-8);
+}
+
+.appearanceFieldset legend {
+  font-size: var(--lq-font-caption);
+  font-weight: 600;
+  color: var(--lq-text);
+  padding: 0;
+}
+
+.iconGrid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--lq-space-8);
+}
+
+.iconOption {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1;
+  min-height: 40px;
+  border: 1px solid var(--lq-border);
+  border-radius: var(--lq-radius-8);
+  background: var(--lq-surface);
+  color: var(--lq-text-muted);
+  cursor: pointer;
+  transition:
+    border-color var(--lq-duration-fast) var(--lq-ease),
+    background-color var(--lq-duration-fast) var(--lq-ease),
+    color var(--lq-duration-fast) var(--lq-ease);
+}
+
+.iconOption:hover {
+  border-color: var(--lq-border-control);
+  color: var(--lq-text);
+}
+
+.iconOption:has(input:checked) {
+  border-color: var(--lq-focus);
+  background: var(--lq-info-bg);
+  color: var(--lq-info-text);
+  box-shadow: 0 0 0 1px var(--lq-focus);
+}
+
+.iconOption:has(input:focus-visible),
+.colorOption:has(input:focus-visible) {
+  outline: 2px solid var(--lq-focus);
+  outline-offset: 2px;
+}
+
+.optionInput {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  min-height: 0;
+  margin: 0;
+  pointer-events: none;
+}
+
+.colorRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--lq-space-8);
+}
+
+.colorOption {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--lq-border);
+  border-radius: var(--lq-radius-pill);
+  background: var(--lq-surface);
+  cursor: pointer;
+  transition:
+    border-color var(--lq-duration-fast) var(--lq-ease),
+    box-shadow var(--lq-duration-fast) var(--lq-ease);
+}
+
+.colorOption:has(input:checked) {
+  border-color: var(--lq-focus);
+  box-shadow:
+    0 0 0 2px var(--lq-surface),
+    0 0 0 4px var(--lq-focus);
+}
+
+@media (max-width: 560px) {
+  .iconGrid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}

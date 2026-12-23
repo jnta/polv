@@ -1,4 +1,4 @@
-use polv_core::{add_first_note, create_board, CoreError};
+use polv_core::{add_first_note, create_board, update_board, CoreError};
 use polv_store::{default_db_path, load_snapshot, update_snapshot, StoreError};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -111,17 +111,32 @@ pub fn dispatch(db_path: &Path, command: &str, args: Value) -> Result<Value, Api
         }
         "workspace_create_board" => {
             let name = args.get("name").and_then(|v| v.as_str()).unwrap_or("");
-            let template = args
-                .get("template")
+            let color = args
+                .get("color")
                 .and_then(|v| v.as_str())
-                .unwrap_or("blank");
+                .filter(|v| !v.is_empty())
+                .unwrap_or("mauve");
+            let icon = args
+                .get("icon")
+                .and_then(|v| v.as_str())
+                .filter(|v| !v.is_empty())
+                .unwrap_or("layers");
             let mut created = String::new();
             let snap = update_snapshot(db_path, |s| {
-                created = create_board(s, name, template)?;
+                created = create_board(s, name, color, icon)?;
                 s.onboarded = true;
                 Ok(())
             })?;
             Ok(json!({ "snapshot": snap, "boardId": created }))
+        }
+        "workspace_update_board" => {
+            let id = args.get("id").and_then(|v| v.as_str()).unwrap_or("");
+            let patch = args.get("patch").cloned().unwrap_or(serde_json::json!({}));
+            let snap = update_snapshot(db_path, |s| {
+                update_board(s, id, &patch)?;
+                Ok(())
+            })?;
+            Ok(serde_json::to_value(snap).map_err(|e| ApiError::new("json", e.to_string()))?)
         }
         "workspace_first_note" => {
             let board_id = args.get("boardId").and_then(|v| v.as_str()).unwrap_or("");
@@ -426,6 +441,7 @@ pub fn run() {
             commands::workspace_set_onboarded,
             commands::workspace_load_example,
             commands::workspace_create_board,
+            commands::workspace_update_board,
             commands::workspace_first_note,
             commands::workspace_reset,
             commands::workspace_export,

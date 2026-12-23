@@ -17,6 +17,7 @@ import {
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { FirstBoardDialog } from "../../components/FirstBoardDialog";
 import { Icon } from "../../components/Icon";
 import { RelationDialog } from "../../components/RelationDialog";
 import { Select } from "../../components/Select";
@@ -114,6 +115,7 @@ function BoardCanvasInner() {
   const [busy, setBusy] = useState(false);
   const [relationOpen, setRelationOpen] = useState(false);
   const [instantiateOpen, setInstantiateOpen] = useState(false);
+  const [editBoardId, setEditBoardId] = useState<string | null>(null);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [legendOpen, setLegendOpen] = useState(false);
   const [fitReady, setFitReady] = useState(0);
@@ -301,6 +303,7 @@ function BoardCanvasInner() {
   }, [snapshot.nodes, selected, showToast, openNewSession]);
 
   const handleOpenBoard = useCallback((id: string) => setView(id), [setView]);
+  const handleEditBoard = useCallback((id: string) => setEditBoardId(id), []);
   const handleDeleteBoard = useCallback(
     (boardId: string) => {
       const board = snapshot.boards[boardId];
@@ -444,6 +447,7 @@ function BoardCanvasInner() {
           visibleIds: filteredIds,
           inBoardView: true,
           onOpenBoard: handleOpenBoard,
+          onEditBoard: handleEditBoard,
           onDeleteBoard: handleDeleteBoard,
           onOpenPhase: handleOpenPhase,
           onAddDeliverable: (pid) => void handleAddDeliverable(pid),
@@ -472,6 +476,7 @@ function BoardCanvasInner() {
           ).length,
           inBoardView: true,
           onOpenBoard: handleOpenBoard,
+          onEditBoard: handleEditBoard,
           onDeleteBoard: handleDeleteBoard,
         };
         flow.push({
@@ -546,6 +551,7 @@ function BoardCanvasInner() {
     handleOpenNodeById,
     handleResizeNode,
     handleOpenBoard,
+    handleEditBoard,
     handleDeleteBoard,
     handleOpenPhase,
     handleAddDeliverable,
@@ -1231,6 +1237,16 @@ function BoardCanvasInner() {
           <FactoryInstantiateDialog
             defaultBoardId={activeBoard && activeBoard.layout !== "roadmap" ? activeBoard.id : null}
             onClose={() => setInstantiateOpen(false)}
+          />
+        ) : null}
+
+        {editBoardId && snapshot.boards[editBoardId] ? (
+          <FirstBoardDialog
+            open
+            board={snapshot.boards[editBoardId]}
+            onOpenChange={(open) => {
+              if (!open) setEditBoardId(null);
+            }}
           />
         ) : null}
 

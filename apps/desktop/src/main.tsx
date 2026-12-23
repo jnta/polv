@@ -4,6 +4,7 @@ import "./styles/tokens.css";
 import "./styles/colors_and_type.css";
 import "./styles/app.css";
 import "./styles/nodes.css";
+import "./styles/board-badge.css";
 import App from "./App";
 
 const root = document.getElementById("root");

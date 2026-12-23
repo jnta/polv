@@ -143,14 +143,21 @@ test("S2 new board from the rail opens a contextual dialog and creates the board
   const nameInput = dialog.getByLabel("Nome do board");
   await expect(nameInput).toHaveValue("Novo board");
   await expect(dialog.getByRole("button", { name: "Cancelar" })).toBeVisible();
+  await expect(dialog.getByText("Ponto de partida")).toHaveCount(0);
+  await expect(dialog.getByRole("radio", { name: "Camadas" })).toBeChecked();
+  await expect(dialog.getByRole("radio", { name: "Ameixa" })).toBeChecked();
   await nameInput.fill("Board extra");
-  await expect(dialog.getByRole("radio", { name: "Kanban" })).not.toBeChecked();
-  await dialog.getByText("Kanban", { exact: true }).click();
-  await expect(dialog.getByRole("radio", { name: "Kanban" })).toBeChecked();
+  await dialog.locator('label[title="Pasta"]').click();
+  await expect(dialog.getByRole("radio", { name: "Pasta" })).toBeChecked();
+  await dialog.locator('label[title="Verde"]').click();
+  await expect(dialog.getByRole("radio", { name: "Verde" })).toBeChecked();
   await dialog.getByRole("button", { name: "Criar board" }).click();
-  await expect(page.getByText("Board “Board extra” criado com um quadro Kanban.")).toBeVisible();
+  await expect(page.getByText("Board “Board extra” criado.")).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Abrir board Board extra", exact: true }),
   ).toBeVisible();
   await expect(page.getByRole("heading", { name: "Board extra" })).toBeVisible();
+  const board = page.locator(".polvBoardHead .polvBoardIcon");
+  await expect(board).toHaveAttribute("data-board-color", "forest");
+  await expect(board).toHaveAttribute("data-board-icon", "folder");
 });

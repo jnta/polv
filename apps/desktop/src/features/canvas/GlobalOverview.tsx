@@ -1,4 +1,6 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
+import { BoardBadge } from "../../components/BoardBadge";
+import { FirstBoardDialog } from "../../components/FirstBoardDialog";
 import { Icon } from "../../components/Icon";
 import { t } from "../../i18n/ptBR";
 import type { PolvNode, WorkspaceSnapshot } from "../../lib/types";
@@ -12,34 +14,47 @@ function attentionReason(node: PolvNode): string {
   return t("task.needs");
 }
 
-function boardNameFor(node: PolvNode, snapshot: WorkspaceSnapshot): string {
+function boardForNode(node: PolvNode, snapshot: WorkspaceSnapshot) {
   if (node.board === "phase") {
-    for (const board of Object.values(snapshot.boards)) {
-      if ((board.phases ?? []).some((phase) => phase.id === node.phase)) {
-        return board.name;
-      }
-    }
+    return Object.values(snapshot.boards).find((board) =>
+      (board.phases ?? []).some((phase) => phase.id === node.phase),
+    );
   }
-  return snapshot.boards[node.board]?.name ?? t("overview.attentionFallbackBoard");
+  return snapshot.boards[node.board];
 }
 
-function SummaryCard({ summary }: { summary: OverviewBoardSummary }) {
+function SummaryCard({
+  summary,
+  onEditBoard,
+}: {
+  summary: OverviewBoardSummary;
+  onEditBoard: (id: string) => void;
+}) {
   const setView = useWorkspace((state) => state.setView);
   const { board, tasks, done, blocked, needs, live, progressPct, countText } = summary;
   return (
     <article className={styles.card} data-board={board.id}>
       <div className={styles.cardHead}>
-        <span className={`${styles.cardIcon} ${styles[board.color] ?? ""}`} aria-hidden="true">
-          {board.letter || board.name.charAt(0).toUpperCase()}
-        </span>
+        <BoardBadge board={board} size="md" className={styles.cardIcon} />
         <div className={styles.cardTitle}>
           <h3>{board.name}</h3>
           <p>{board.desc || t("overview.needsEmpty")}</p>
         </div>
-        <button type="button" className="btn secondary sm" onClick={() => setView(board.id)}>
-          {t("overview.boardOpen")}
-          <Icon name="arrowUpRight" size={14} />
-        </button>
+        <div className={styles.cardActions}>
+          <button type="button" className="btn secondary sm" onClick={() => setView(board.id)}>
+            {t("overview.boardOpen")}
+            <Icon name="arrowUpRight" size={14} />
+          </button>
+          <button
+            type="button"
+            className={`iconBtn ${styles.cardEditBtn}`}
+            aria-label={`${t("board.edit")} ${board.name}`}
+            title={t("board.edit")}
+            onClick={() => onEditBoard(board.id)}
+          >
+            <Icon name="pencil" size={15} />
+          </button>
+        </div>
       </div>
       <div className={styles.cardStats}>
         {needs > 0 ? (
@@ -93,6 +108,7 @@ export function GlobalOverview() {
   const setFocusId = useWorkspace((state) => state.setFocusId);
   const setRoomTaskId = useWorkspace((state) => state.setRoomTaskId);
   const openFactoryRoom = useWorkspace((state) => state.openFactoryRoom);
+  const [editBoardId, setEditBoardId] = useState<string | null>(null);
 
   const model = useMemo(() => (snapshot ? buildGlobalOverview(snapshot) : null), [snapshot]);
   if (!snapshot || !model) return null;
@@ -145,6 +161,8 @@ export function GlobalOverview() {
               model.attention.map((node) => {
                 const urgent = Boolean(node.impediment);
                 const icon = urgent ? "alert" : node.type === "approval" ? "shield" : "checkSquare";
+                const owner = boardForNode(node, snapshot);
+                const boardName = owner?.name ?? t("overview.attentionFallbackBoard");
                 return (
                   <button
                     key={node.id}
@@ -164,8 +182,8 @@ export function GlobalOverview() {
                       <span>{attentionReason(node)}</span>
                     </span>
                     <span className={styles.needBoard}>
-                      <span className={styles.boardDot} aria-hidden="true" />
-                      {boardNameFor(node, snapshot)}
+                      {owner ? <BoardBadge board={owner} size="xs" /> : null}
+                      {boardName}
                     </span>
                     <Icon name="arrowRight" size={14} />
                   </button>
@@ -181,10 +199,19 @@ export function GlobalOverview() {
         </div>
         <div className={styles.grid}>
           {model.boards.map((summary) => (
-            <SummaryCard key={summary.board.id} summary={summary} />
+            <SummaryCard key={summary.board.id} summary={summary} onEditBoard={setEditBoardId} />
           ))}
         </div>
       </div>
+      {editBoardId && snapshot.boards[editBoardId] ? (
+        <FirstBoardDialog
+          open
+          board={snapshot.boards[editBoardId]}
+          onOpenChange={(open) => {
+            if (!open) setEditBoardId(null);
+          }}
+        />
+      ) : null}
     </div>
   );
 }

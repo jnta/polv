@@ -2,42 +2,39 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { useEffect, useMemo, useRef, useState } from "react";
 import styles from "../features/onboarding/Onboarding.module.css";
 import { t } from "../i18n/ptBR";
+import {
+  BOARD_COLORS,
+  BOARD_ICONS,
+  type BoardColor,
+  type BoardIcon,
+  DEFAULT_BOARD_COLOR,
+  DEFAULT_BOARD_ICON,
+  nextBoardColor,
+  normalizeBoardColor,
+  normalizeBoardIcon,
+} from "../lib/boardAppearance";
+import type { Board } from "../lib/types";
 import { useWorkspace } from "../store/workspace";
+import { BoardBadge } from "./BoardBadge";
 import { FormErrorSummary } from "./FormErrorSummary";
 import { Icon } from "./Icon";
-
-const TEMPLATES = [
-  {
-    value: "blank",
-    icon: "note" as const,
-    title: t("onboarding.template.blank"),
-    hint: t("onboarding.template.blankHint"),
-  },
-  {
-    value: "kanban",
-    icon: "kanban" as const,
-    title: t("onboarding.template.kanban"),
-    hint: t("onboarding.template.kanbanHint"),
-  },
-  {
-    value: "list",
-    icon: "listCheck" as const,
-    title: t("onboarding.template.list"),
-    hint: t("onboarding.template.listHint"),
-  },
-] as const;
 
 export function FirstBoardDialog({
   open,
   onOpenChange,
+  board,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  board?: Board;
 }) {
   const createBoard = useWorkspace((s) => s.createBoard);
+  const updateBoard = useWorkspace((s) => s.updateBoard);
   const showToast = useWorkspace((s) => s.showToast);
   const boards = useWorkspace((s) => s.snapshot?.boards);
-  const hasBoards = Object.keys(boards ?? {}).length > 0;
+  const editing = Boolean(board);
+  const boardCount = Object.keys(boards ?? {}).length;
+  const hasBoards = boardCount > 0;
   const suggestedName = useMemo(() => {
     if (!hasBoards) return t("ui.meu-primeiro-board");
     const base = t("onboarding.boardNameDefaultNew");
@@ -51,24 +48,25 @@ export function FirstBoardDialog({
     return candidate;
   }, [boards, hasBoards]);
   const [boardName, setBoardName] = useState(suggestedName);
-  const [template, setTemplate] = useState<string>("blank");
+  const [color, setColor] = useState<BoardColor>(DEFAULT_BOARD_COLOR);
+  const [icon, setIcon] = useState<BoardIcon>(DEFAULT_BOARD_ICON);
   const [nameError, setNameError] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const nameInputRef = useRef<HTMLInputElement>(null);
 
-  function reset() {
-    setBoardName(suggestedName);
-    setTemplate("blank");
-    setNameError(false);
-  }
-
   useEffect(() => {
-    if (open) {
+    if (!open) return;
+    if (board) {
+      setBoardName(board.name);
+      setColor(normalizeBoardColor(board.color));
+      setIcon(normalizeBoardIcon(board.icon) ?? DEFAULT_BOARD_ICON);
+    } else {
       setBoardName(suggestedName);
-      setTemplate("blank");
-      setNameError(false);
+      setColor(nextBoardColor(boardCount));
+      setIcon(DEFAULT_BOARD_ICON);
     }
-  }, [open, suggestedName]);
+    setNameError(false);
+  }, [open, board, suggestedName, boardCount]);
 
   async function submitBoard(event: React.FormEvent) {
     event.preventDefault();
@@ -79,14 +77,13 @@ export function FirstBoardDialog({
     }
     setSubmitting(true);
     try {
-      await createBoard(clean, template);
-      onOpenChange(false);
-      reset();
-      if (template === "kanban") {
-        showToast(t("toast.boardCreatedKanban", { name: clean }));
-      } else if (template === "list") {
-        showToast(t("toast.boardCreatedList", { name: clean }));
+      if (board) {
+        await updateBoard(board.id, { name: clean, color, icon });
+        onOpenChange(false);
+        showToast(t("board.updated", { name: clean }));
       } else {
+        await createBoard(clean, color, icon);
+        onOpenChange(false);
         showToast(t("toast.boardCreated", { name: clean }));
       }
     } catch (err) {
@@ -96,12 +93,18 @@ export function FirstBoardDialog({
     }
   }
 
+  const pinColor = normalizeBoardColor(color);
+  const pinIcon = normalizeBoardIcon(icon) ?? DEFAULT_BOARD_ICON;
+  const displayName = boardName.trim() || t("board.previewNameFallback");
+  const colorLabel = t(
+    BOARD_COLORS.find((item) => item.id === pinColor)?.labelKey ?? "board.color.mauve",
+  );
+
   return (
     <Dialog.Root
       open={open}
       onOpenChange={(next) => {
         onOpenChange(next);
-        if (!next) reset();
       }}
     >
       <Dialog.Portal>
@@ -119,16 +122,24 @@ export function FirstBoardDialog({
           <div className="dialogHead">
             <div className={styles.dialogHeadRow}>
               <span className={styles.dialogIcon} aria-hidden="true">
-                <Icon name="note" size={17} />
+                <Icon name={editing ? "pencil" : pinIcon} size={17} />
               </span>
               <div>
                 <Dialog.Title id="firstBoardTitle" asChild>
                   <h2>
-                    {hasBoards ? t("onboarding.dialogTitleNew") : t("onboarding.dialogTitle")}
+                    {editing
+                      ? t("board.editTitle")
+                      : hasBoards
+                        ? t("onboarding.dialogTitleNew")
+                        : t("onboarding.dialogTitle")}
                   </h2>
                 </Dialog.Title>
                 <Dialog.Description id="firstBoardDesc">
-                  {hasBoards ? t("onboarding.dialogBodyNew") : t("onboarding.dialogBody")}
+                  {editing
+                    ? t("board.editBody")
+                    : hasBoards
+                      ? t("onboarding.dialogBodyNew")
+                      : t("onboarding.dialogBody")}
                 </Dialog.Description>
               </div>
             </div>
@@ -180,43 +191,73 @@ export function FirstBoardDialog({
               </p>
             ) : null}
 
-            <fieldset className={styles.templateGroup}>
-              <legend className={styles.templateLegend}>{t("onboarding.startingPoint")}</legend>
-              <div className={styles.templateGrid}>
-                {TEMPLATES.map((item) => (
-                  <label key={item.value} className={styles.templateCard}>
-                    <input
-                      type="radio"
-                      name="template"
-                      value={item.value}
-                      aria-label={item.title}
-                      className={styles.templateInput}
-                      checked={template === item.value}
-                      onChange={() => setTemplate(item.value)}
-                    />
-                    <span className={styles.templateIcon} aria-hidden="true">
-                      <Icon name={item.icon} size={18} />
-                    </span>
-                    <span className={styles.templateName}>
-                      <span className={styles.templateTitle}>{item.title}</span>
-                      <span className={styles.templateCheck} aria-hidden="true">
-                        <Icon name="check" size={12} />
-                      </span>
-                    </span>
-                    <small className={styles.templateHint}>{item.hint}</small>
-                  </label>
-                ))}
-              </div>
-            </fieldset>
+            <div className={styles.appearancePreview} aria-hidden="true">
+              <BoardBadge
+                board={{
+                  color: pinColor,
+                  icon: pinIcon,
+                  letter: (displayName.charAt(0) || "B").toUpperCase(),
+                  name: displayName,
+                }}
+                size="md"
+              />
+              <span className={styles.previewText}>
+                <strong>{displayName}</strong>
+                <small>
+                  {t("board.canvasHint")} · {colorLabel}
+                </small>
+              </span>
+            </div>
+
+            <div className={styles.appearanceGroup}>
+              <fieldset className={styles.appearanceFieldset}>
+                <legend>{t("board.iconLabel")}</legend>
+                <div className={styles.iconGrid}>
+                  {BOARD_ICONS.map((item) => (
+                    <label key={item.id} className={styles.iconOption} title={t(item.labelKey)}>
+                      <input
+                        type="radio"
+                        name="board-icon"
+                        value={item.id}
+                        aria-label={t(item.labelKey)}
+                        checked={icon === item.id}
+                        onChange={() => setIcon(item.id)}
+                        className={styles.optionInput}
+                      />
+                      <Icon name={item.id} size={18} />
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+              <fieldset className={styles.appearanceFieldset}>
+                <legend>{t("board.colorLabel")}</legend>
+                <div className={styles.colorRow}>
+                  {BOARD_COLORS.map((item) => (
+                    <label key={item.id} className={styles.colorOption} title={t(item.labelKey)}>
+                      <input
+                        type="radio"
+                        name="board-color"
+                        value={item.id}
+                        aria-label={t(item.labelKey)}
+                        checked={color === item.id}
+                        onChange={() => setColor(item.id)}
+                        className={styles.optionInput}
+                      />
+                      <span className={`boardSwatch ${item.id}`} aria-hidden="true" />
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            </div>
 
             <div className="formActions">
               <Dialog.Close asChild>
                 <button type="button" className="btn secondary">
-                  {hasBoards ? t("common.cancel") : t("common.back")}
+                  {editing || hasBoards ? t("common.cancel") : t("common.back")}
                 </button>
               </Dialog.Close>
               <button type="submit" className="btn primary" disabled={submitting}>
-                {t("onboarding.createBoard")}
+                {editing ? t("board.saveAppearance") : t("onboarding.createBoard")}
               </button>
             </div>
           </form>

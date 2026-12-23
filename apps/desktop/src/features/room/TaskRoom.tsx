@@ -4,6 +4,7 @@ import { type CSSProperties, useEffect, useMemo, useRef, useState } from "react"
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { AskCard } from "../../components/AskCard";
+import { BoardBadge } from "../../components/BoardBadge";
 import { type FormErrorItem, FormErrorSummary } from "../../components/FormErrorSummary";
 import { Icon } from "../../components/Icon";
 import { TagsEditor } from "../../components/TagsEditor";
@@ -36,6 +37,15 @@ function taskLocationLabel(task: PolvNode, snapshot: WorkspaceSnapshot): string 
     return t("ui.roadmap");
   }
   return t("ui.board-v0", { v0: snapshot.boards[task.board]?.name ?? "Workspace" });
+}
+
+function taskOwnerBoard(task: PolvNode, snapshot: WorkspaceSnapshot) {
+  if (task.board === "phase" && task.phase) {
+    return Object.values(snapshot.boards).find((board) =>
+      (board.phases ?? []).some((phase) => phase.id === task.phase),
+    );
+  }
+  return snapshot.boards[task.board];
 }
 
 function taskContextIds(task: PolvNode, lookup: Map<string, PolvNode>): string[] {
@@ -949,6 +959,7 @@ function TaskRoomDialog({ task, snapshot }: { task: PolvNode; snapshot: Workspac
   const criteriaPct = criteria.length ? Math.round((checkedCount / criteria.length) * 100) : 0;
   const supportCount = approvals.length + artifacts.length + docNodes.length;
   const lastChatMessage = activeChat?.messages?.slice(-1)[0];
+  const ownerBoard = taskOwnerBoard(task, snapshot);
   const decisionHint =
     task.state === "done"
       ? t("room.doneReason")
@@ -1111,7 +1122,11 @@ function TaskRoomDialog({ task, snapshot }: { task: PolvNode; snapshot: Workspac
                           </span>
                         ))}
                         <span className={styles.metaPill}>
-                          <Icon name="flag" size={11} />
+                          {ownerBoard ? (
+                            <BoardBadge board={ownerBoard} size="xs" />
+                          ) : (
+                            <Icon name="flag" size={11} />
+                          )}
                           {taskLocationLabel(task, snapshot)}
                         </span>
                         <span className={styles.roomMeta}>

@@ -8,6 +8,7 @@ import {
   NodeResizer,
   Position,
 } from "@xyflow/react";
+import { BoardBadge } from "../../components/BoardBadge";
 import { Icon } from "../../components/Icon";
 import { t } from "../../i18n/ptBR";
 import {
@@ -37,6 +38,7 @@ export type BoardNodeData = {
   liveSessionCount: number;
   inBoardView: boolean;
   onOpenBoard: (id: string) => void;
+  onEditBoard: (id: string) => void;
   onDeleteBoard: (id: string) => void;
 };
 
@@ -46,6 +48,7 @@ export type RoadmapNodeData = {
   visibleIds?: Set<string>;
   inBoardView?: boolean;
   onOpenBoard: (id: string) => void;
+  onEditBoard: (id: string) => void;
   onDeleteBoard: (id: string) => void;
   onOpenPhase: (phaseId: string) => void;
   onAddDeliverable: (phaseId: string) => void;
@@ -489,6 +492,7 @@ export function BoardNodeView({ data }: NodeProps) {
     impedimentCount,
     liveSessionCount,
     onOpenBoard,
+    onEditBoard,
     onDeleteBoard,
   } = data as unknown as BoardNodeData;
   const indexLabel = t("board.number", { v0: String(boardIndex).padStart(2, "0") });
@@ -498,9 +502,7 @@ export function BoardNodeView({ data }: NodeProps) {
       style={{ width: "100%", height: "100%" }}
     >
       <div className="polvBoardHead">
-        <div className={`polvBoardIcon ${board.color}`} aria-hidden="true">
-          {board.letter}
-        </div>
+        <BoardBadge board={board} size={inBoardView ? "md" : "lg"} className="polvBoardIcon" />
         <div className="polvBoardTitleWrap">
           <div className="polvBoardKicker">
             <span className="kind">{board.kind || t("ui.board.8fc123")} ·</span>{" "}
@@ -539,15 +541,26 @@ export function BoardNodeView({ data }: NodeProps) {
               {t("board.open")}
             </button>
           ) : (
-            <button
-              type="button"
-              className="btn ghost sm nodrag boardDelBtn"
-              aria-label={`${t("board.delete")} ${board.name}`}
-              title={t("board.delete")}
-              onClick={() => onDeleteBoard(board.id)}
-            >
-              <Icon name="trash" size={16} />
-            </button>
+            <>
+              <button
+                type="button"
+                className="btn ghost sm nodrag boardEditBtn"
+                aria-label={`${t("board.edit")} ${board.name}`}
+                title={t("board.edit")}
+                onClick={() => onEditBoard(board.id)}
+              >
+                <Icon name="pencil" size={16} />
+              </button>
+              <button
+                type="button"
+                className="btn ghost sm nodrag boardDelBtn"
+                aria-label={`${t("board.delete")} ${board.name}`}
+                title={t("board.delete")}
+                onClick={() => onDeleteBoard(board.id)}
+              >
+                <Icon name="trash" size={16} />
+              </button>
+            </>
           )}
         </div>
       </div>
@@ -562,6 +575,7 @@ export function RoadmapBoardNodeView({ data }: NodeProps) {
     visibleIds,
     inBoardView,
     onOpenBoard,
+    onEditBoard,
     onDeleteBoard,
     onOpenPhase,
     onAddDeliverable,
@@ -574,9 +588,7 @@ export function RoadmapBoardNodeView({ data }: NodeProps) {
       style={{ width: "100%", height: "100%" }}
     >
       <div className="polvBoardHead">
-        <div className={`polvBoardIcon ${board.color}`} aria-hidden="true">
-          {board.letter}
-        </div>
+        <BoardBadge board={board} size={inBoardView ? "md" : "lg"} className="polvBoardIcon" />
         <div className="polvBoardTitleWrap">
           <div className="polvBoardKicker">
             <span className="kind">{board.kind || t("ui.template")} ·</span>{" "}
@@ -637,15 +649,26 @@ export function RoadmapBoardNodeView({ data }: NodeProps) {
               {t("board.open")}
             </button>
           ) : (
-            <button
-              type="button"
-              className="btn ghost sm nodrag boardDelBtn"
-              aria-label={`${t("board.delete")} ${board.name}`}
-              title={t("board.delete")}
-              onClick={() => onDeleteBoard(board.id)}
-            >
-              <Icon name="trash" size={16} />
-            </button>
+            <>
+              <button
+                type="button"
+                className="btn ghost sm nodrag boardEditBtn"
+                aria-label={`${t("board.edit")} ${board.name}`}
+                title={t("board.edit")}
+                onClick={() => onEditBoard(board.id)}
+              >
+                <Icon name="pencil" size={16} />
+              </button>
+              <button
+                type="button"
+                className="btn ghost sm nodrag boardDelBtn"
+                aria-label={`${t("board.delete")} ${board.name}`}
+                title={t("board.delete")}
+                onClick={() => onDeleteBoard(board.id)}
+              >
+                <Icon name="trash" size={16} />
+              </button>
+            </>
           )}
         </div>
       </div>
@@ -750,9 +773,7 @@ export function PhaseBoardNodeView({ data }: NodeProps) {
       style={{ width: "100%", height: "100%" }}
     >
       <div className="polvBoardHead">
-        <div className={`polvBoardIcon ${parentBoard.color}`} aria-hidden="true">
-          {parentBoard.letter}
-        </div>
+        <BoardBadge board={parentBoard} size="md" className="polvBoardIcon" />
         <div className="polvBoardTitleWrap">
           <div className="polvBoardKicker">
             <span className="kind">{parentBoard.name}</span>

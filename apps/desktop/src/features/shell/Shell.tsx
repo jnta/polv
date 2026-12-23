@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import logoCream from "../../assets/logos/liquen-logo-cream.svg";
 import symbolCream from "../../assets/logos/liquen-symbol-cream.svg";
+import { BoardBadge } from "../../components/BoardBadge";
 import { FirstBoardDialog } from "../../components/FirstBoardDialog";
 import { Icon } from "../../components/Icon";
 import { SystemBanners } from "../../components/SystemBanners";
@@ -162,9 +163,7 @@ export function Shell() {
               title={b.name}
               onClick={() => selectView(b.id)}
             >
-              <span className={`${styles.boardLetter} ${styles[b.color] ?? ""}`} aria-hidden="true">
-                {b.letter || "B"}
-              </span>
+              <BoardBadge board={b} size="sm" className={styles.boardLetter} />
               <span className={styles.railText}>{b.name}</span>
             </button>
           ))}

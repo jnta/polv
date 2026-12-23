@@ -54,30 +54,67 @@ test("S5 roadmap adds deliverable, opens phase canvas and moves task between pha
   expect(data.nodes.filter((n: { id: string }) => n.id === "rm-contracts")).toHaveLength(1);
 });
 
-test("S5 initial board templates create independent instances", async ({ page, request }) => {
+test("S5 board creation is always canvas and appearance can be edited", async ({
+  page,
+  request,
+}) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Novo board" }).click();
-  const dialog = page.getByRole("dialog");
-  await dialog.getByLabel("Nome do board").fill("Meu Kanban");
-  await dialog.getByText("Kanban", { exact: true }).click();
-  await expect(dialog.getByRole("radio", { name: "Kanban" })).toBeChecked();
+  const dialog = page.getByRole("dialog", { name: "Novo board" });
+  await dialog.getByLabel("Nome do board").fill("Meu board");
+  await dialog.locator('label[title="Kanban"]').click();
+  await dialog.locator('label[title="Verde"]').click();
   await dialog.getByRole("button", { name: "Criar board" }).click();
-  await expect(page.getByRole("heading", { name: "Meu Kanban" })).toBeVisible();
-  await expect(page.locator(".polvNode-kanban")).toHaveCount(1);
+  await expect(page.getByText("Board “Meu board” criado.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Meu board" })).toBeVisible();
 
-  const data = await loadData(request);
-  const board = Object.values(data.boards as Record<string, { id: string; name: string }>).find(
-    (b) => b.name === "Meu Kanban",
-  ) as { id: string };
-  expect(board.id).toBeTruthy();
-  const newKanban = data.nodes.find(
-    (n: { board: string; type: string }) => n.board === board.id && n.type === "kanban",
+  let data = await loadData(request);
+  const board = Object.values(
+    data.boards as Record<
+      string,
+      { id: string; name: string; layout: string; color: string; icon: string }
+    >,
+  ).find((b) => b.name === "Meu board") as {
+    id: string;
+    name: string;
+    layout: string;
+    color: string;
+    icon: string;
+  };
+  expect(board.layout).toBe("canvas");
+  expect(board.color).toBe("forest");
+  expect(board.icon).toBe("kanban");
+  expect(data.nodes.filter((n: { board: string }) => n.board === board.id)).toHaveLength(0);
+
+  await page.getByRole("button", { name: "Editar board Meu board" }).click();
+  const edit = page.getByRole("dialog", { name: "Editar board" });
+  await edit.getByLabel("Nome do board").fill("Meu board editado");
+  await edit.locator('label[title="Areia"]').click();
+  await edit.locator('label[title="Escudo"]').click();
+  await edit.getByRole("button", { name: "Salvar alterações" }).click();
+  await expect(page.getByText("Board “Meu board editado” atualizado.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Meu board editado" })).toBeVisible();
+  await expect(page.locator(".polvBoardHead .polvBoardIcon")).toHaveAttribute(
+    "data-board-color",
+    "sand",
   );
-  expect(newKanban.columns).toHaveLength(3);
-  const exampleKanban = data.nodes.find((n: { id: string }) => n.id === "kanban-fluxo");
-  expect(exampleKanban.columns.map((c: { id: string }) => c.id)).toEqual([
-    "col-todo",
-    "col-doing",
-    "col-done",
-  ]);
+  await expect(page.locator(".polvBoardHead .polvBoardIcon")).toHaveAttribute(
+    "data-board-icon",
+    "shield",
+  );
+
+  data = await loadData(request);
+  const updated = data.boards[board.id];
+  expect(updated.name).toBe("Meu board editado");
+  expect(updated.color).toBe("sand");
+  expect(updated.icon).toBe("shield");
+  expect(updated.layout).toBe("canvas");
+
+  await page.getByRole("button", { name: "Visão global" }).click();
+  const card = page.locator(`article[data-board="${board.id}"]`);
+  await expect(card.locator(".boardBadge")).toHaveAttribute("data-board-color", "sand");
+  await expect(card.locator(".boardBadge")).toHaveAttribute("data-board-icon", "shield");
+  await expect(
+    page.getByRole("button", { name: "Abrir board Meu board editado", exact: true }),
+  ).toBeVisible();
 });

@@ -120,7 +120,11 @@ export interface WorkspaceStore {
   updateWorkspaceName: (name: string) => Promise<void>;
   setOnboarded: (value: boolean) => Promise<void>;
   loadExample: () => Promise<void>;
-  createBoard: (name: string, template: string) => Promise<string>;
+  createBoard: (name: string, color?: string, icon?: string) => Promise<string>;
+  updateBoard: (
+    boardId: string,
+    patch: { name?: string; color?: string; icon?: string },
+  ) => Promise<void>;
   deleteBoard: (boardId: string) => Promise<void>;
   setPreference: (key: string, value: string) => Promise<void>;
   createNode: (input: {
@@ -483,21 +487,28 @@ export const useWorkspace = create<WorkspaceStore>((set, get) => ({
     get().showToast(t("toast.exampleLoaded"));
   },
 
-  createBoard: async (name, template) => {
+  createBoard: async (name, color, icon) => {
     const res = await invoke<{ snapshot: WorkspaceSnapshot; boardId: string }>(
       "workspace_create_board",
-      { name, template },
+      { name, color, icon },
     );
-    const created = res.snapshot.nodes.find((n) => n.board === res.boardId);
     set({
       snapshot: res.snapshot,
       view: res.boardId,
-      selected: created ? [created.id] : [],
+      selected: [],
       focusId: null,
-      pendingFocusNode: created ? created.id : null,
+      pendingFocusNode: null,
       filters: { ...DEFAULT_FILTER },
     });
     return res.boardId;
+  },
+
+  updateBoard: async (boardId, patch) => {
+    const snapshot = await invoke<WorkspaceSnapshot>("workspace_update_board", {
+      id: boardId,
+      patch,
+    });
+    set({ snapshot });
   },
 
   deleteBoard: async (boardId) => {

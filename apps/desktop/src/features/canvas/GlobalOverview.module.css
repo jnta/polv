@@ -233,25 +233,24 @@
   min-width: 0;
 }
 
-.cardIcon {
+.cardActions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+}
+
+.cardEditBtn {
   width: 36px;
   height: 36px;
-  border-radius: var(--lq-radius-8);
-  display: grid;
-  place-items: center;
-  font: 600 var(--lq-font-caption)/1 var(--lq-font-sans);
   border: 1px solid var(--lq-border);
-  color: var(--lq-text);
-  flex: none;
-  background: var(--lq-brand-mauve);
+  background: var(--lq-surface);
+  color: var(--lq-text-muted);
 }
 
-.cardIcon.lavender {
-  background: var(--lq-brand-lavender);
-}
-
-.cardIcon.orange {
-  background: var(--lq-brand-orange);
+.cardEditBtn:hover:not(:disabled) {
+  color: var(--lq-info-text);
+  background: var(--lq-info-bg);
 }
 
 .cardTitle {
@@ -397,9 +396,14 @@
   .cardHead {
     flex-wrap: wrap;
   }
-  .card .cardHead :global(.btn) {
+  .cardActions {
     width: 100%;
-    justify-content: center;
     margin-top: 4px;
+  }
+  .card .cardActions :global(.btn) {
+    width: auto;
+    flex: 1;
+    justify-content: center;
+    margin-top: 0;
   }
 }

@@ -20,6 +20,7 @@ command!(workspace_update_name);
 command!(workspace_set_onboarded);
 command!(workspace_load_example);
 command!(workspace_create_board);
+command!(workspace_update_board);
 command!(workspace_first_note);
 command!(workspace_reset);
 command!(workspace_export);
