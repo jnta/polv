@@ -1,4 +1,6 @@
 import * as Dialog from "@radix-ui/react-dialog";
+import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
+import * as Popover from "@radix-ui/react-popover";
 import {
   Background,
   BackgroundVariant,
@@ -31,29 +33,51 @@ import type {
 import { useWorkspace } from "../../store/workspace";
 import styles from "./FactoryPage.module.css";
 
-type StageNodeData = { stage: FactoryStageInfo; selected: boolean };
+type DetailTab = "blueprint" | "files" | "resources" | "metrics";
+type PendingFile = {
+  lineId: string;
+  linePath: string;
+  kind: "line" | "stage";
+  stage?: string | null;
+} | null;
+
+type StageNodeData = {
+  stage: FactoryStageInfo;
+  selected: boolean;
+  onSelect: () => void;
+};
 type TerminalNodeData = { label: string; kind: "start" | "end" };
 
 function StageFlowNode({ data }: NodeProps) {
-  const { stage, selected } = data as unknown as StageNodeData;
+  const { stage, selected, onSelect } = data as unknown as StageNodeData;
   return (
-    <div className={`${styles.stageNode} ${selected ? styles.stageNodeSelected : ""}`}>
+    <button
+      type="button"
+      className={`${styles.stageNode} ${selected ? styles.stageNodeSelected : ""}`}
+      aria-pressed={selected}
+      onClick={(event) => {
+        event.stopPropagation();
+        onSelect();
+      }}
+    >
       <Handle type="target" position={Position.Left} className={styles.hiddenHandle} />
-      <div className={styles.stageNodeTop}>
+      <span className={styles.stageNodeTop}>
         <span className={styles.stageNodeName}>{stage.displayName || stage.name}</span>
         {stage.gates.length > 0 ? (
           <span className={styles.gateTag}>
             <Icon name="shield" size={11} />
-            {t("factory.gateCount", { count: stage.gates.length })}
+            {stage.gates.length === 1
+              ? t("factory.gateCountOne")
+              : t("factory.gateCount", { count: stage.gates.length })}
           </span>
         ) : null}
-      </div>
-      <div className={styles.stageNodeMeta}>
+      </span>
+      <span className={styles.stageNodeMeta}>
         {stage.worker ? t("factory.worker", { name: stage.worker }) : "—"}
-      </div>
-      <div className={styles.stageNodeTxt}>{stage.promptPreview || "—"}</div>
+      </span>
+      <span className={styles.stageNodeTxt}>{stage.promptPreview || "—"}</span>
       <Handle type="source" position={Position.Right} className={styles.hiddenHandle} />
-    </div>
+    </button>
   );
 }
 
@@ -81,6 +105,7 @@ const FLOW_NODE_TYPES = {
 function buildFlow(
   line: FactoryLineView,
   selectedStage: string | null,
+  onSelectStage: (stage: string) => void,
 ): { nodes: FlowNode[]; edges: FlowEdge[] } {
   const stages = line.graph.stages;
   const levels = new Map<string, number>();
@@ -120,7 +145,7 @@ function buildFlow(
     {
       id: "__end",
       type: "factoryTerminal",
-      position: { x: endLevel * 250, y: 24 },
+      position: { x: endLevel * 260, y: 24 },
       data: { label: t("factory.end"), kind: "end" },
       draggable: false,
       selectable: false,
@@ -133,8 +158,12 @@ function buildFlow(
       nodes.push({
         id: stage.name,
         type: "factoryStage",
-        position: { x: level * 250, y: 12 + index * 150 },
-        data: { stage, selected: selectedStage === stage.name },
+        position: { x: level * 260, y: 12 + index * 150 },
+        data: {
+          stage,
+          selected: selectedStage === stage.name,
+          onSelect: () => onSelectStage(stage.name),
+        },
         draggable: false,
         selectable: false,
         connectable: false,
@@ -153,7 +182,7 @@ function buildFlow(
       markerEnd: { type: MarkerType.ArrowClosed },
       className: conditional ? styles.flowEdgeDashed : styles.flowEdge,
       labelStyle: { fontSize: 11, fill: "var(--lq-text-muted)" },
-      labelBgStyle: { fill: "var(--lq-surface-subtle)" },
+      labelBgStyle: { fill: "var(--lq-surface)" },
     };
   });
   return { nodes, edges };
@@ -168,14 +197,17 @@ function FactoryGraphInner({
   selectedStage: string | null;
   onSelectStage: (stage: string) => void;
 }) {
-  const flow = useMemo(() => buildFlow(line, selectedStage), [line, selectedStage]);
-  const wrapRef = useRef<HTMLDivElement>(null);
+  const flow = useMemo(
+    () => buildFlow(line, selectedStage, onSelectStage),
+    [line, selectedStage, onSelectStage],
+  );
+  const wrapRef = useRef<HTMLFieldSetElement>(null);
   const rafRef = useRef(0);
   const { fitView } = useReactFlow();
   const refit = useCallback(() => {
     cancelAnimationFrame(rafRef.current);
     rafRef.current = requestAnimationFrame(() => {
-      void fitView({ padding: 0.18, maxZoom: 1, duration: 0 });
+      void fitView({ padding: 0.2, maxZoom: 1, duration: 0 });
     });
   }, [fitView]);
   useEffect(() => {
@@ -194,7 +226,11 @@ function FactoryGraphInner({
     refit();
   }, [line.id, refit]);
   return (
-    <div ref={wrapRef} className={styles.facGraphWrap}>
+    <fieldset
+      ref={wrapRef}
+      className={styles.facGraphWrap}
+      aria-label={t("factory.blueprintGroup")}
+    >
       <ReactFlow
         nodes={flow.nodes}
         edges={flow.edges}
@@ -203,7 +239,7 @@ function FactoryGraphInner({
         nodesConnectable={false}
         elementsSelectable={false}
         fitView
-        fitViewOptions={{ padding: 0.18, maxZoom: 1 }}
+        fitViewOptions={{ padding: 0.2, maxZoom: 1 }}
         minZoom={0.2}
         maxZoom={1.2}
         proOptions={{ hideAttribution: true }}
@@ -213,7 +249,7 @@ function FactoryGraphInner({
       >
         <Background variant={BackgroundVariant.Dots} gap={18} size={1} />
       </ReactFlow>
-    </div>
+    </fieldset>
   );
 }
 
@@ -223,7 +259,11 @@ function FactoryGraph(props: {
   onSelectStage: (stage: string) => void;
 }) {
   if (!props.line.graph.stages.length) {
-    return <p className={styles.facMuted}>{t("factory.graphEmpty")}</p>;
+    return (
+      <div className={styles.v33GraphEmpty}>
+        <p className={styles.facMuted}>{t("factory.graphEmpty")}</p>
+      </div>
+    );
   }
   return (
     <ReactFlowProvider>
@@ -253,26 +293,76 @@ function IssueNotices({ issues }: { issues: FactoryIssue[] }) {
   );
 }
 
-function StageInspector({ line, stageName }: { line: FactoryLineView; stageName: string | null }) {
+function shortHash(hash: string | null | undefined): string {
+  const clean = (hash ?? "").trim();
+  return clean ? clean.slice(0, 8) : "—";
+}
+
+function StageInspector({
+  line,
+  stageName,
+  openFile,
+}: {
+  line: FactoryLineView;
+  stageName: string | null;
+  openFile: (pending: NonNullable<PendingFile>) => void;
+}) {
   const stage =
     line.graph.stages.find((item) => item.name === stageName) ?? line.graph.stages[0] ?? null;
-  if (!stage) return null;
+  if (!stage) {
+    return (
+      <aside className={styles.v33Inspector} aria-label={`${t("factory.stageDetailsLabel")} —`}>
+        <p className={styles.facMuted}>{t("factory.graphEmpty")}</p>
+      </aside>
+    );
+  }
+  const label = stage.displayName || stage.name;
+  const worker = line.workers.find((item) => item.name === stage.worker);
+  const workerModel = worker?.model ?? t("factory.modelUnset");
   return (
-    <aside className={styles.stageInspector} aria-label={t("factory.stageInspectorLabel")}>
-      <h3>{stage.displayName || stage.name}</h3>
-      <div className={styles.inspectorBlock}>
-        <span className={styles.inspectorK}>{t("factory.inspectorWorker")}</span>
-        <p>{stage.worker ? t("factory.worker", { name: stage.worker }) : "—"}</p>
-      </div>
-      {stage.description ? (
-        <div className={styles.inspectorBlock}>
-          <span className={styles.inspectorK}>{t("factory.inspectorDescription")}</span>
-          <p>{stage.description}</p>
+    <aside
+      className={styles.v33Inspector}
+      aria-label={`${t("factory.stageDetailsLabel")} ${label}`}
+    >
+      <span className={styles.v33Eyebrow}>{t("factory.stageLabel")}</span>
+      <h2>{label}</h2>
+      <div className={styles.v33InspectorRule} />
+      {stage.description ? <p className={styles.v33InspectorDesc}>{stage.description}</p> : null}
+      {stage.gates.map((gate) => (
+        <div key={gate.name} className={styles.inspectorGate}>
+          <span className={styles.v33GateTag}>
+            <Icon name="shield" size={12} />
+            {t("factory.gateLabel")}
+          </span>
+          <strong>{gate.name}</strong>
+          <p>{gate.prompt}</p>
+          <p>
+            <b>{t("factory.gateExpected")}</b>
+            <br />
+            {gate.outputs}
+          </p>
+          {gate.when ? (
+            <p>
+              <b>{t("factory.inspectorGateWhen")}:</b> {gate.when}
+            </p>
+          ) : null}
         </div>
-      ) : null}
+      ))}
       <div className={styles.inspectorBlock}>
         <span className={styles.inspectorK}>{t("factory.inspectorPrompt")}</span>
         <p>{stage.promptPreview || "—"}</p>
+      </div>
+      <div className={styles.inspectorBlock}>
+        <span className={styles.inspectorK}>{t("factory.inspectorWorker")}</span>
+        <div className={styles.v33WorkerRow}>
+          <span className={styles.v33WorkerTile} aria-hidden="true">
+            <Icon name="sparkle" size={14} />
+          </span>
+          <div className={styles.v33WorkerTxt}>
+            <strong>{stage.worker ?? "—"}</strong>
+            <span>{workerModel}</span>
+          </div>
+        </div>
       </div>
       {stage.inputs ? (
         <div className={styles.inspectorBlock}>
@@ -284,25 +374,6 @@ function StageInspector({ line, stageName }: { line: FactoryLineView; stageName:
         <div className={styles.inspectorBlock}>
           <span className={styles.inspectorK}>{t("factory.inspectorOutputs")}</span>
           <p>{stage.outputs}</p>
-        </div>
-      ) : null}
-      {stage.gates.length > 0 ? (
-        <div className={styles.inspectorBlock}>
-          <span className={styles.inspectorK}>{t("factory.inspectorGates")}</span>
-          {stage.gates.map((gate) => (
-            <div key={gate.name} className={styles.inspectorGate}>
-              <strong>{gate.name}</strong>
-              <p>{gate.prompt}</p>
-              <p>
-                <b>{t("factory.gateExpected")}:</b> {gate.outputs}
-              </p>
-              {gate.when ? (
-                <p>
-                  <b>{t("factory.inspectorGateWhen")}:</b> {gate.when}
-                </p>
-              ) : null}
-            </div>
-          ))}
         </div>
       ) : null}
       <div className={styles.inspectorBlock}>
@@ -330,8 +401,195 @@ function StageInspector({ line, stageName }: { line: FactoryLineView; stageName:
           </span>
         </div>
       ) : null}
+      <button
+        type="button"
+        className={styles.v33LinkBtn}
+        onClick={() =>
+          openFile({
+            lineId: line.id,
+            linePath: line.path,
+            kind: "stage",
+            stage: stage.name,
+          })
+        }
+      >
+        <Icon name="file" size={14} />
+        {t("factory.openStageFile")}
+      </button>
     </aside>
   );
+}
+
+function ResourcesPanel({ line, warnings }: { line: FactoryLineView; warnings: FactoryIssue[] }) {
+  const extraGroups = [
+    { key: "scorers", title: t("factory.scorers"), items: line.scorers },
+    { key: "benchmarks", title: t("factory.benchmarks"), items: line.benchmarks },
+    { key: "runners", title: t("factory.runners"), items: line.runners },
+    { key: "webhooks", title: t("factory.webhooks"), items: line.webhooks },
+  ].filter((group) => group.items.length > 0);
+
+  return (
+    <section className={styles.v33Sheet} aria-labelledby="factoryResourcesTitle">
+      <header className={styles.v33PanelHead}>
+        <h2 id="factoryResourcesTitle">{t("factory.resourcesTitle")}</h2>
+        <p>{t("factory.resourcesDesc")}</p>
+      </header>
+      <div className={styles.v33Resources}>
+        <div className={styles.v33ResourceCol}>
+          <div className={styles.v33ResourceSectionHead}>
+            <h3>{t("factory.workers")}</h3>
+            <span>{line.workers.length}</span>
+          </div>
+          {line.workers.length === 0 ? (
+            <p className={styles.facMuted}>{t("factory.noWorkers")}</p>
+          ) : (
+            <div className={styles.facRows}>
+              {line.workers.map((worker) => (
+                <div key={worker.name} className={`${styles.facRow} ${styles.v33ResourceRow}`}>
+                  <div className={styles.facWorker}>
+                    <span
+                      className={`${styles.facIconTile} ${
+                        worker.role === "foreman" ? styles.facIconTileInfo : ""
+                      }`}
+                      aria-hidden="true"
+                    >
+                      <Icon name={worker.role === "foreman" ? "layers" : "file"} size={16} />
+                    </span>
+                    <div className={styles.facRowTxt}>
+                      <strong>{worker.name}</strong>
+                      <span className={styles.facMeta}>
+                        {t("factory.workerLine", {
+                          role: worker.role,
+                          model: worker.model ?? t("factory.modelUnset"),
+                        })}
+                      </span>
+                      {worker.description || worker.bodyPreview ? (
+                        <span className={styles.facPromptPreview}>
+                          {worker.description || worker.bodyPreview}
+                        </span>
+                      ) : null}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+        <div className={styles.v33ResourceCol}>
+          <div className={styles.v33ResourceSectionHead}>
+            <h3>{t("factory.automations")}</h3>
+            <span>{line.automations.length}</span>
+          </div>
+          {line.automations.length === 0 ? (
+            <p className={styles.facMuted}>{t("factory.noAutomations")}</p>
+          ) : (
+            <div className={styles.facRows}>
+              {line.automations.map((automation) => {
+                const triggers = automation.triggers.map((trigger) =>
+                  trigger.provider === "schedule" && trigger.cron
+                    ? t("factory.triggerSchedule", { cron: trigger.cron })
+                    : t("factory.triggerOther", {
+                        provider: trigger.provider,
+                        event: trigger.event,
+                      }),
+                );
+                const metaParts = [...triggers];
+                if (automation.stage) {
+                  metaParts.push(t("factory.automationStage", { stage: automation.stage }));
+                }
+                return (
+                  <div key={automation.name} className={`${styles.facRow} ${styles.v33AutoRow}`}>
+                    <div className={styles.facRowTxt}>
+                      <div className={styles.v33AutoHead}>
+                        <strong>{automation.displayName || automation.name}</strong>
+                        <span
+                          className={`${styles.v33AutoState} ${
+                            automation.enabled ? styles.v33AutoOn : ""
+                          }`}
+                        >
+                          <span className={styles.v33Dot} aria-hidden="true" />
+                          {automation.enabled ? t("factory.enabled") : t("factory.disabled")}
+                        </span>
+                      </div>
+                      <span className={styles.facMeta}>{metaParts.join(" · ")}</span>
+                      {automation.bodyPreview ? (
+                        <span className={styles.facPromptPreview}>{automation.bodyPreview}</span>
+                      ) : null}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+          <div className={styles.v33WarningsSection}>
+            <div className={styles.v33ResourceSectionHead}>
+              <h3>{t("factory.warningsTitle")}</h3>
+              <span>{warnings.length}</span>
+            </div>
+            {warnings.length ? (
+              <IssueNotices issues={warnings} />
+            ) : (
+              <p className={styles.facMuted}>{t("factory.noWarnings")}</p>
+            )}
+          </div>
+        </div>
+      </div>
+      {extraGroups.length ? (
+        <div className={styles.v33ResourcesExtra}>
+          {extraGroups.map((group) => (
+            <section key={group.key} aria-label={group.title} className={styles.v33ExtraGroup}>
+              <div className={styles.v33ResourceSectionHead}>
+                <h3>{group.title}</h3>
+                <span>{group.items.length}</span>
+              </div>
+              <div className={styles.facRows}>
+                {group.items.map((item) => (
+                  <div key={item.name} className={`${styles.facRow} ${styles.v33ResourceRow}`}>
+                    <div className={styles.facRowTxt}>
+                      <strong>{item.name}</strong>
+                      {item.description ? (
+                        <span className={styles.facMeta}>{item.description}</span>
+                      ) : null}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          ))}
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
+function formatMetricsRange(throughput: FactoryMetrics["throughput"]): string | null {
+  if (!throughput.length) return null;
+  const dates = throughput
+    .map((row) => row.date)
+    .filter(Boolean)
+    .sort((a, b) => a.localeCompare(b));
+  if (!dates.length) return null;
+  const first = dates[0];
+  const last = dates[dates.length - 1];
+  const format = (value: string, withMonth: boolean) => {
+    const parts = value.split("-").map((part) => Number(part));
+    if (parts.length !== 3 || parts.some((part) => !Number.isFinite(part))) return value;
+    const date = new Date(parts[0], parts[1] - 1, parts[2]);
+    try {
+      return new Intl.DateTimeFormat("pt-BR", {
+        day: "2-digit",
+        month: withMonth ? "short" : undefined,
+      })
+        .format(date)
+        .replace(".", "");
+    } catch {
+      return value;
+    }
+  };
+  if (first === last) return `${format(first, true)}`;
+  const start = format(first, false);
+  const end = format(last, true);
+  return `${start}–${end}`;
 }
 
 function MetricsPanel({
@@ -386,10 +644,11 @@ function MetricsPanel({
   const lineCaption = metricsLine
     ? (lines.find((line) => line.id === metricsLine)?.name ?? lineName)
     : t("factory.metricsAllLines");
+  const range = metrics ? formatMetricsRange(metrics.throughput) : null;
 
   return (
-    <section className={styles.facSection} aria-labelledby="factoryMetricsTitle">
-      <header className={styles.facSectionHead}>
+    <section className={styles.v33Sheet} aria-labelledby="factoryMetricsTitle">
+      <header className={styles.v33PanelHead}>
         <h2 id="factoryMetricsTitle">{t("factory.metricsTitle")}</h2>
         <p>{t("factory.metricsDesc")}</p>
       </header>
@@ -418,118 +677,122 @@ function MetricsPanel({
           {t("factory.metricsRefresh")}
         </button>
       </div>
-      {loading ? <p className={styles.facMuted}>{t("factory.metricsLoading")}</p> : null}
-      {error ? (
-        <p className={styles.facRunError} role="alert">
-          <Icon name="alert" size={14} />
-          {error}
-        </p>
-      ) : null}
-      {metrics && !loading ? (
-        <>
-          <fieldset className={styles.facStatStrip} aria-label={t("factory.metricsTitle")}>
-            <div className={styles.facStat}>
-              <span>{t("factory.metricOrders")}</span>
-              <strong>{metrics.runsTotal}</strong>
-            </div>
-            <div className={styles.facStat}>
-              <span>{t("factory.metricSuccessRate")}</span>
-              <strong>
-                {metrics.successRate === null || metrics.successRate === undefined
-                  ? "—"
-                  : t("factory.percent", { value: Math.round(metrics.successRate * 100) })}
-              </strong>
-            </div>
-            <div className={styles.facStat}>
-              <span>{t("factory.metricAvgGateWait")}</span>
-              <strong>{formatDuration(metrics.avgGateWaitMs)}</strong>
-            </div>
-            <div className={styles.facStat}>
-              <span>{t("factory.metricRetries")}</span>
-              <strong>{metrics.retriesTotal}</strong>
-            </div>
-          </fieldset>
-          <p className={styles.facUsageNote}>
-            <Icon name="shield" size={14} />
-            <span>
-              {metrics.usageAvailable
-                ? `${t("factory.metricTokens")}: ${t("factory.tokensValue", {
-                    input: metrics.tokensInput ?? 0,
-                    output: metrics.tokensOutput ?? 0,
-                  })} · ${t("factory.metricCost")}: ${t("factory.costValue", {
-                    value: (metrics.costUsd ?? 0).toFixed(4),
-                  })}`
-                : t("factory.metricUsageUnavailable")}
-            </span>
+      <div className={styles.v33PanelBody}>
+        {loading ? <p className={styles.facMuted}>{t("factory.metricsLoading")}</p> : null}
+        {error ? (
+          <p className={styles.facRunError} role="alert">
+            <Icon name="alert" size={14} />
+            {error}
           </p>
-          <div className={styles.facSubhead}>
-            <h3>{t("factory.metricThroughputTitle")}</h3>
-            <span>{t("factory.metricsPeriod")}</span>
-          </div>
-          {metrics.throughput.length ? (
-            <div className={styles.facTableWrap}>
-              <table className={styles.facTable}>
-                <thead>
-                  <tr>
-                    <th>{t("factory.dayHeader")}</th>
-                    <th>{t("factory.totalHeader")}</th>
-                    <th>{t("factory.metricSucceededHeader")}</th>
-                    <th>{t("factory.metricFailedHeader")}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {metrics.throughput.map((day) => (
-                    <tr key={day.date}>
-                      <td>{day.date}</td>
-                      <td>{day.total}</td>
-                      <td>{day.succeeded}</td>
-                      <td>{day.failed}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+        ) : null}
+        {metrics && !loading ? (
+          <>
+            <fieldset className={styles.facStatStrip} aria-label={t("factory.metricsTitle")}>
+              <div className={styles.facStat}>
+                <span>{t("factory.metricOrders")}</span>
+                <strong>{metrics.runsTotal}</strong>
+              </div>
+              <div className={styles.facStat}>
+                <span>{t("factory.metricSuccessRate")}</span>
+                <strong>
+                  {metrics.successRate === null || metrics.successRate === undefined
+                    ? "—"
+                    : t("factory.percent", { value: Math.round(metrics.successRate * 100) })}
+                </strong>
+              </div>
+              <div className={styles.facStat}>
+                <span>{t("factory.metricAvgGateWait")}</span>
+                <strong>{formatDuration(metrics.avgGateWaitMs)}</strong>
+              </div>
+              <div className={styles.facStat}>
+                <span>{t("factory.metricRetries")}</span>
+                <strong>{metrics.retriesTotal}</strong>
+              </div>
+            </fieldset>
+            <p className={styles.facUsageNote}>
+              <Icon name="shield" size={14} />
+              <span>
+                {metrics.usageAvailable
+                  ? `${t("factory.metricTokens")}: ${t("factory.tokensValue", {
+                      input: metrics.tokensInput ?? 0,
+                      output: metrics.tokensOutput ?? 0,
+                    })} · ${t("factory.metricCost")}: ${t("factory.costValue", {
+                      value: (metrics.costUsd ?? 0).toFixed(4),
+                    })}`
+                  : t("factory.metricUsageUnavailable")}
+              </span>
+            </p>
+            <div className={styles.facSubhead}>
+              <h3>{t("factory.metricThroughputTitle")}</h3>
+              <span>
+                {range ? t("factory.metricsPeriodRange", { range }) : t("factory.metricsPeriod")}
+              </span>
             </div>
-          ) : (
-            <p className={styles.facMuted}>{t("factory.metricEmpty")}</p>
-          )}
-          <div className={styles.facSubhead}>
-            <h3>{t("factory.metricStagesTitle")}</h3>
-            <span>{lineCaption}</span>
-          </div>
-          {metrics.stages.length ? (
-            <div className={styles.facTableWrap}>
-              <table className={styles.facTable}>
-                <thead>
-                  <tr>
-                    <th>{t("factory.metricStageHeader")}</th>
-                    <th>{t("factory.metricRunsHeader")}</th>
-                    <th>{t("factory.metricSucceededHeader")}</th>
-                    <th>{t("factory.metricFailedHeader")}</th>
-                    <th>{t("factory.metricAttemptsHeader")}</th>
-                    <th>{t("factory.metricRetriesHeader")}</th>
-                    <th>{t("factory.metricAvgDurationHeader")}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {metrics.stages.map((stage) => (
-                    <tr key={stage.stage}>
-                      <td>{stage.stage}</td>
-                      <td>{stage.runs}</td>
-                      <td>{stage.succeeded}</td>
-                      <td>{stage.failed}</td>
-                      <td>{stage.attempts}</td>
-                      <td>{stage.retries}</td>
-                      <td>{formatDuration(stage.avgDurationMs)}</td>
+            {metrics.throughput.length ? (
+              <div className={styles.facTableWrap}>
+                <table className={styles.facTable}>
+                  <thead>
+                    <tr>
+                      <th>{t("factory.dayHeader")}</th>
+                      <th>{t("factory.totalHeader")}</th>
+                      <th>{t("factory.metricSucceededHeader")}</th>
+                      <th>{t("factory.metricFailedHeader")}</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {metrics.throughput.map((day) => (
+                      <tr key={day.date}>
+                        <td>{day.date}</td>
+                        <td>{day.total}</td>
+                        <td>{day.succeeded}</td>
+                        <td>{day.failed}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <p className={styles.facMuted}>{t("factory.metricEmpty")}</p>
+            )}
+            <div className={styles.facSubhead}>
+              <h3>{t("factory.metricStagesTitle")}</h3>
+              <span>{lineCaption}</span>
             </div>
-          ) : (
-            <p className={styles.facMuted}>{t("factory.metricEmpty")}</p>
-          )}
-        </>
-      ) : null}
+            {metrics.stages.length ? (
+              <div className={styles.facTableWrap}>
+                <table className={styles.facTable}>
+                  <thead>
+                    <tr>
+                      <th>{t("factory.metricStageHeader")}</th>
+                      <th>{t("factory.metricRunsHeader")}</th>
+                      <th>{t("factory.metricSucceededHeader")}</th>
+                      <th>{t("factory.metricFailedHeader")}</th>
+                      <th>{t("factory.metricAttemptsHeader")}</th>
+                      <th>{t("factory.metricRetriesHeader")}</th>
+                      <th>{t("factory.metricAvgDurationHeader")}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {metrics.stages.map((stage) => (
+                      <tr key={stage.stage}>
+                        <td>{stage.stage}</td>
+                        <td>{stage.runs}</td>
+                        <td>{stage.succeeded}</td>
+                        <td>{stage.failed}</td>
+                        <td>{stage.attempts}</td>
+                        <td>{stage.retries}</td>
+                        <td>{formatDuration(stage.avgDurationMs)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <p className={styles.facMuted}>{t("factory.metricEmpty")}</p>
+            )}
+          </>
+        ) : null}
+      </div>
     </section>
   );
 }
@@ -564,17 +827,32 @@ export function FactoryPage() {
   const [detailError, setDetailError] = useState<string | null>(null);
   const [lineId, setLineId] = useState("");
   const [dialog, setDialog] = useState<"new" | "open" | null>(null);
-  const [detailTab, setDetailTab] = useState<"blueprint" | "metrics">("blueprint");
+  const [detailTab, setDetailTab] = useState<DetailTab>("blueprint");
   const [selectedStage, setSelectedStage] = useState<string | null>(null);
+  const [pendingFile, setPendingFile] = useState<PendingFile>(null);
   const [instanceOpen, setInstanceOpen] = useState(false);
   const [instanceBoard, setInstanceBoard] = useState("");
   const [instanceTitle, setInstanceTitle] = useState("");
   const [instanceBusy, setInstanceBusy] = useState(false);
   const [instanceError, setInstanceError] = useState<string | null>(null);
+  const prefConcurrency = snapshot?.preferences.factoryMaxConcurrentRuns ?? "1";
+  const [maxConcurrent, setMaxConcurrent] = useState(prefConcurrency);
+  const [maxError, setMaxError] = useState<string | null>(null);
 
   useEffect(() => {
     headingRef.current?.focus({ preventScroll: true });
   }, []);
+
+  useEffect(() => {
+    setMaxConcurrent(prefConcurrency);
+    setMaxError(null);
+  }, [prefConcurrency]);
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: reset the active tab when another factory is selected
+  useEffect(() => {
+    setDetailTab("blueprint");
+    setPendingFile(null);
+  }, [selectedId]);
 
   const loadList = useCallback(
     async (preferId?: string) => {
@@ -584,7 +862,7 @@ export function FactoryPage() {
         setListError(null);
         setSelectedId((current) => {
           const wanted = preferId || current;
-          if (wanted && res.factories.some((f) => f.id === wanted)) return wanted;
+          if (wanted && res.factories.some((factory) => factory.id === wanted)) return wanted;
           return res.factories[0]?.id ?? "";
         });
         await loadFactoryRegistry();
@@ -611,6 +889,7 @@ export function FactoryPage() {
   const loadDetail = useCallback(async (id: string) => {
     if (!id) {
       setDetail(null);
+      setDetailError(null);
       return;
     }
     setDetailLoading(true);
@@ -662,6 +941,42 @@ export function FactoryPage() {
         (node.lineId ?? activeLine.id) === activeLine.id,
     );
   }, [snapshot, detail, activeLine]);
+
+  const instanceCountByFactory = useMemo(() => {
+    const counts = new Map<string, number>();
+    if (!snapshot) return counts;
+    for (const node of snapshot.nodes) {
+      if (node.type === "factory" && node.factoryId) {
+        counts.set(node.factoryId, (counts.get(node.factoryId) ?? 0) + 1);
+      }
+    }
+    return counts;
+  }, [snapshot]);
+
+  async function commitMaxConcurrent() {
+    const raw = maxConcurrent.trim();
+    if (!/^\d+$/.test(raw)) {
+      setMaxError(t("factory.maxConcurrentError"));
+      return;
+    }
+    const parsed = Number(raw);
+    if (!Number.isFinite(parsed) || parsed < 1 || parsed > 8) {
+      setMaxError(t("factory.maxConcurrentError"));
+      return;
+    }
+    if (String(parsed) === prefConcurrency) {
+      setMaxError(null);
+      return;
+    }
+    try {
+      await setPreference("factoryMaxConcurrentRuns", String(parsed));
+      setMaxConcurrent(String(parsed));
+      setMaxError(null);
+      showToast(t("factory.maxConcurrentSaved", { value: parsed }));
+    } catch (err) {
+      setMaxError(err instanceof Error ? err.message : t("factory.errorGeneric"));
+    }
+  }
 
   async function handleDialogSubmit(value: string) {
     const args = dialog === "new" ? { name: value } : { path: value };
@@ -751,6 +1066,11 @@ export function FactoryPage() {
     }
   }
 
+  function openFileTarget(pending: NonNullable<PendingFile>) {
+    setPendingFile(pending);
+    setDetailTab("files");
+  }
+
   const factoryErrors = detail?.view
     ? detail.view.diagnostics.filter((issue) => issue.severity === "error")
     : [];
@@ -771,37 +1091,202 @@ export function FactoryPage() {
     lines.every((line) => line.valid) &&
     factoryErrors.length === 0;
 
+  const selectedName =
+    detail?.registration.name ??
+    list.find((item) => item.id === selectedId)?.name ??
+    t("factory.selectFactory");
+
+  function factorySummary(item: FactoryOverview): string {
+    const parts: string[] = [
+      t(item.lineCount === 1 ? "factory.lineCountOne" : "factory.lineCountMany", {
+        count: item.lineCount,
+      }),
+      !item.exists
+        ? t("factory.badgeMissing").toLowerCase()
+        : item.valid
+          ? t("factory.valid").toLowerCase()
+          : t("factory.badgeInvalid").toLowerCase(),
+    ];
+    if (item.warningCount > 0) {
+      parts.push(
+        item.warningCount === 1
+          ? t("factory.warningOne")
+          : t("factory.warningMany", { count: item.warningCount }),
+      );
+    }
+    const count = instanceCountByFactory.get(item.id) ?? 0;
+    parts.push(
+      count === 0
+        ? t("factory.instanceNone")
+        : t(count === 1 ? "factory.instanceCountOne" : "factory.instanceCountMany", { count }),
+    );
+    return parts.join(" · ");
+  }
+
   return (
     <main className={styles.factoryPage}>
       <div className={styles.factoryInner}>
-        <header className={styles.facHead}>
-          <div>
+        <header className={styles.v33Head}>
+          <div className={styles.v33HeadLeft}>
             <h1 ref={headingRef} tabIndex={-1}>
               {t("factory.title")}
             </h1>
-            <p>{t("factory.subtitle")}</p>
+            <DropdownMenu.Root>
+              <DropdownMenu.Trigger asChild>
+                <button
+                  type="button"
+                  className={styles.v33SwitchTrigger}
+                  disabled={!list.length}
+                  aria-label={selectedName}
+                >
+                  <span className={styles.v33SwitchIcon} aria-hidden="true">
+                    <Icon name="layers" size={14} />
+                  </span>
+                  <span className={styles.v33SwitchName}>{selectedName}</span>
+                  <Icon name="chevronDown" size={14} />
+                </button>
+              </DropdownMenu.Trigger>
+              <DropdownMenu.Portal>
+                <DropdownMenu.Content
+                  className={styles.v33Menu}
+                  align="start"
+                  sideOffset={8}
+                  aria-labelledby="factorySwitchMenuLabel"
+                >
+                  <div id="factorySwitchMenuLabel" className={styles.v33MenuLabel}>
+                    {t("factory.factoriesMenu")}
+                  </div>
+                  {list.length ? (
+                    <DropdownMenu.RadioGroup value={selectedId} onValueChange={setSelectedId}>
+                      {list.map((item) => (
+                        <DropdownMenu.RadioItem
+                          key={item.id}
+                          value={item.id}
+                          className={styles.v33SwitchItem}
+                        >
+                          <span
+                            className={`${styles.v33SwitchItemIcon} ${
+                              !item.exists || !item.valid ? styles.v33SwitchItemWarn : ""
+                            }`}
+                            aria-hidden="true"
+                          >
+                            <Icon
+                              name={!item.exists || !item.valid ? "alert" : "layers"}
+                              size={16}
+                            />
+                          </span>
+                          <span className={styles.v33SwitchTxt}>
+                            <strong>{item.name}</strong>
+                            <span className={styles.v33SwitchPath}>{item.path}</span>
+                            <span className={styles.v33SwitchMeta}>{factorySummary(item)}</span>
+                          </span>
+                          <DropdownMenu.ItemIndicator className={styles.v33SwitchCheck}>
+                            <Icon name="check" size={14} />
+                          </DropdownMenu.ItemIndicator>
+                        </DropdownMenu.RadioItem>
+                      ))}
+                    </DropdownMenu.RadioGroup>
+                  ) : (
+                    <p className={styles.v33MenuEmpty}>{t("factory.noFactoriesMenu")}</p>
+                  )}
+                </DropdownMenu.Content>
+              </DropdownMenu.Portal>
+            </DropdownMenu.Root>
           </div>
-          <div className={styles.facHeadActions}>
-            <button type="button" className="btn primary sm" onClick={() => setDialog("new")}>
-              <Icon name="plus" size={14} />
-              {t("factory.new")}
-            </button>
-            <button type="button" className="btn secondary sm" onClick={() => setDialog("open")}>
-              <Icon name="folder" size={14} />
-              {t("factory.openFolder")}
-            </button>
-            <button
-              type="button"
-              className="btn ghost sm"
-              onClick={() => {
-                void loadList();
-                if (selectedId) void loadDetail(selectedId);
-              }}
-            >
-              <Icon name="refresh" size={14} />
-              {t("factory.refresh")}
-            </button>
-          </div>
+
+          {detail ? (
+            <DropdownMenu.Root>
+              <DropdownMenu.Trigger asChild>
+                <button
+                  type="button"
+                  className={styles.v33MoreTrigger}
+                  aria-label={t("factory.actionsLabel")}
+                >
+                  <span aria-hidden="true">⋯</span>
+                </button>
+              </DropdownMenu.Trigger>
+              <DropdownMenu.Portal>
+                <DropdownMenu.Content
+                  className={`${styles.v33Menu} ${styles.v33ActionsMenu}`}
+                  align="end"
+                  sideOffset={8}
+                  aria-label={t("factory.actionsLabel")}
+                >
+                  <DropdownMenu.Item
+                    className={styles.v33MenuItem}
+                    onSelect={() => setDialog("new")}
+                  >
+                    <Icon name="plus" size={14} />
+                    {t("factory.new")}
+                  </DropdownMenu.Item>
+                  <DropdownMenu.Item
+                    className={styles.v33MenuItem}
+                    onSelect={() => setDialog("open")}
+                  >
+                    <Icon name="folder" size={14} />
+                    {t("factory.openFolder")}
+                  </DropdownMenu.Item>
+                  <DropdownMenu.Item
+                    className={styles.v33MenuItem}
+                    disabled={!activeLine || boards.length === 0}
+                    title={
+                      boards.length === 0
+                        ? t("factory.pinNoBoard")
+                        : activeLine
+                          ? undefined
+                          : t("factory.definitionUnavailable")
+                    }
+                    onSelect={() => openInstanceDialog()}
+                  >
+                    <Icon name="layers" size={14} />
+                    {t("factory.addInstanceToBoard")}
+                  </DropdownMenu.Item>
+                  <DropdownMenu.Separator className={styles.v33MenuSep} />
+                  <div className={styles.v33Concurrency}>
+                    <label htmlFor="factoryMaxConcurrent">{t("factory.maxConcurrentLabel")}</label>
+                    <input
+                      id="factoryMaxConcurrent"
+                      className={styles.v33Num}
+                      type="number"
+                      min={1}
+                      max={8}
+                      step={1}
+                      value={maxConcurrent}
+                      aria-invalid={Boolean(maxError)}
+                      onKeyDown={(event) => {
+                        if (event.key !== "Escape") event.stopPropagation();
+                        if (event.key === "Enter") {
+                          event.preventDefault();
+                          void commitMaxConcurrent();
+                        }
+                      }}
+                      onChange={(event) => {
+                        setMaxConcurrent(event.target.value);
+                        if (maxError) setMaxError(null);
+                      }}
+                      onBlur={() => void commitMaxConcurrent()}
+                    />
+                    <span className={styles.v33Hint}>{t("factory.maxConcurrentHint")}</span>
+                    {maxError ? (
+                      <span className={styles.v33InlineError} role="alert">
+                        <Icon name="alert" size={12} />
+                        {maxError}
+                      </span>
+                    ) : null}
+                  </div>
+                  <DropdownMenu.Separator className={styles.v33MenuSep} />
+                  <DropdownMenu.Item
+                    className={`${styles.v33MenuItem} ${styles.v33MenuItemDanger}`}
+                    onSelect={() => requestUnlink()}
+                  >
+                    <Icon name="trash" size={14} />
+                    {t("factory.unlink")}
+                  </DropdownMenu.Item>
+                  <p className={styles.v33MenuNote}>{t("factory.unlinkDesc")}</p>
+                </DropdownMenu.Content>
+              </DropdownMenu.Portal>
+            </DropdownMenu.Root>
+          ) : null}
         </header>
 
         {listError ? (
@@ -811,471 +1296,271 @@ export function FactoryPage() {
           </p>
         ) : null}
 
-        <div className={styles.facLayout}>
-          <aside className={styles.facAside} aria-label={t("factory.factoriesLabel")}>
-            <div className={styles.facAsideHead}>
-              <span>{t("factory.factoriesLabel")}</span>
-              <span>{list.length}</span>
+        {listLoading && !list.length ? (
+          <p className={styles.facMuted}>{t("factory.loading")}</p>
+        ) : !list.length ? (
+          <div className={styles.facEmptyState}>
+            <span className={styles.facEmptyIcon} aria-hidden="true">
+              <Icon name="layers" size={22} />
+            </span>
+            <h2>{t("factory.emptyTitle")}</h2>
+            <p>{t("factory.emptyBody")}</p>
+            <div className={styles.v33EmptyActions}>
+              <button type="button" className="btn primary" onClick={() => setDialog("new")}>
+                <Icon name="plus" size={14} />
+                {t("factory.new")}
+              </button>
+              <button type="button" className="btn secondary" onClick={() => setDialog("open")}>
+                <Icon name="folder" size={14} />
+                {t("factory.openFolder")}
+              </button>
             </div>
-            {listLoading ? <p className={styles.facMuted}>{t("factory.loading")}</p> : null}
-            {!listLoading && !list.length ? (
-              <p className={styles.facAsideEmpty}>{t("factory.emptyBody")}</p>
-            ) : null}
-            {list.length ? (
-              <div className={styles.facList}>
-                {list.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    className={`${styles.facItem} ${selectedId === item.id ? styles.facItemActive : ""}`}
-                    aria-current={selectedId === item.id ? "true" : undefined}
-                    onClick={() => setSelectedId(item.id)}
-                  >
-                    <span
-                      className={`${styles.facItemIcon} ${!item.exists || !item.valid ? styles.facItemIconWarn : ""}`}
-                      aria-hidden="true"
+          </div>
+        ) : detailLoading && !detail ? (
+          <p className={styles.facMuted}>{t("factory.loading")}</p>
+        ) : detailError ? (
+          <p className={styles.facRunError} role="alert">
+            <Icon name="alert" size={14} />
+            {detailError}
+          </p>
+        ) : detail ? (
+          !detail.exists || !detail.view ? (
+            <div className={styles.facErrorBox} role="alert">
+              <p>{t("factory.missingFolder", { path: detail.registration.path })}</p>
+              {detail.error ? <p className={styles.facMuted}>{detail.error}</p> : null}
+            </div>
+          ) : lines.length === 0 ? (
+            <p className={styles.facMuted}>{t("factory.noneSelected")}</p>
+          ) : activeLine ? (
+            <>
+              <div className={styles.v33TabsRow}>
+                <div
+                  className={styles.v33LineTabs}
+                  role="tablist"
+                  aria-label={t("factory.lineLabel")}
+                >
+                  {lines.map((line) => (
+                    <button
+                      key={line.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={lineId === line.id}
+                      className={`${styles.v33LineTab} ${
+                        lineId === line.id ? styles.v33TabActive : ""
+                      }`}
+                      onClick={() => setLineId(line.id)}
                     >
-                      <Icon name={!item.exists || !item.valid ? "alert" : "layers"} size={16} />
-                    </span>
-                    <span className={styles.facItemTxt}>
-                      <strong>{item.name}</strong>
-                      <span className={styles.facItemPath} title={item.path}>
-                        {item.path}
-                      </span>
-                      <span className={styles.facItemMeta}>
-                        {item.lineCount} {t("factory.line").toLowerCase()} ·{" "}
-                        {!item.exists
-                          ? t("factory.badgeMissing").toLowerCase()
-                          : item.valid
-                            ? t("factory.valid").toLowerCase()
-                            : t("factory.badgeInvalid").toLowerCase()}
-                      </span>
-                    </span>
-                  </button>
-                ))}
+                      {line.name}
+                    </button>
+                  ))}
+                </div>
+                <div
+                  className={styles.v33ViewTabs}
+                  role="tablist"
+                  aria-label={t("factory.definitionTitle")}
+                >
+                  {(
+                    [
+                      ["blueprint", t("factory.tabBlueprint")],
+                      ["files", t("factory.tabFiles")],
+                      ["resources", t("factory.tabResources")],
+                      ["metrics", t("factory.metricsTitle")],
+                    ] as Array<[DetailTab, string]>
+                  ).map(([key, label]) => (
+                    <button
+                      key={key}
+                      type="button"
+                      role="tab"
+                      aria-selected={detailTab === key}
+                      className={`${styles.v33ViewTab} ${
+                        detailTab === key ? styles.v33ViewTabActive : ""
+                      }`}
+                      onClick={() => setDetailTab(key)}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
               </div>
-            ) : null}
-            <label className={styles.facLimit}>
-              <span>{t("factory.maxConcurrentLabel")}</span>
-              <input
-                className={styles.facNum}
-                type="number"
-                min={1}
-                max={8}
-                step={1}
-                value={snapshot?.preferences.factoryMaxConcurrentRuns ?? "1"}
-                onChange={(event) => {
-                  const raw = Number(event.target.value);
-                  const value = String(
-                    Number.isFinite(raw) ? Math.min(8, Math.max(1, Math.round(raw))) : 1,
-                  );
-                  void setPreference("factoryMaxConcurrentRuns", value);
-                }}
-              />
-              <small>{t("factory.maxConcurrentHint")}</small>
-            </label>
-            <p className={styles.facAsideNote}>
-              <Icon name="shield" size={14} />
-              <span>{t("factory.archiveNote")}</span>
-            </p>
-          </aside>
 
-          <div className={styles.facMain}>
-            {!selectedId ? (
-              <div className={styles.facEmptyState}>
-                <span className={styles.facEmptyIcon} aria-hidden="true">
-                  <Icon name="layers" size={22} />
+              <div className={styles.v33MetaRow}>
+                <span className={styles.v33MetaText}>
+                  {t("factory.lineMeta", {
+                    foreman: activeLine.factory.foreman ?? "—",
+                    repos: activeLine.factory.repositories,
+                    version: activeLine.factory.schemaVersion ?? "—",
+                  })}
                 </span>
-                <h2>{t("factory.emptyTitle")}</h2>
-                <p>{t("factory.emptyBody")}</p>
-              </div>
-            ) : detailLoading && !detail ? (
-              <p className={styles.facMuted}>{t("factory.loading")}</p>
-            ) : detailError ? (
-              <p className={styles.facRunError} role="alert">
-                <Icon name="alert" size={14} />
-                {detailError}
-              </p>
-            ) : detail ? (
-              <>
-                <header className={styles.facFactoryHead}>
-                  <div className={styles.facFactoryTitle}>
-                    <h2>{detail.registration.name}</h2>
-                    <p className={styles.mono}>{detail.registration.path}</p>
-                    <div className={styles.facBadges}>
-                      <span className={`${styles.badge} ${styles.badgeSoft}`}>
-                        {detail.view?.kind === "manifest"
-                          ? t("factory.kindManifest")
-                          : t("factory.kindSingle")}
-                      </span>
-                      <span
-                        className={`${styles.badge} ${
-                          overallValid ? styles.badgeDone : styles.badgeRejected
-                        }`}
-                      >
-                        <Icon name={overallValid ? "check" : "alert"} size={14} />
-                        {overallValid ? t("factory.valid") : t("factory.invalid")}
-                      </span>
-                      {activeLine ? (
-                        <span
-                          className={`${styles.badge} ${
-                            activeLine.runSupport.supported ? styles.badgeLive : styles.badgeReview
-                          }`}
+                <div className={styles.v33MetaBadges}>
+                  <span
+                    className={`${styles.v33Badge} ${
+                      overallValid ? styles.v33BadgeOk : styles.v33BadgeDanger
+                    }`}
+                  >
+                    <Icon name={activeLine.valid ? "check" : "alert"} size={13} />
+                    {activeLine.valid ? t("factory.valid") : t("factory.invalid")}
+                  </span>
+                  <span
+                    className={`${styles.v33Badge} ${
+                      activeLine.runSupport.supported ? styles.v33BadgeOk : styles.v33BadgeDanger
+                    }`}
+                  >
+                    <Icon name={activeLine.runSupport.supported ? "shield" : "alert"} size={13} />
+                    {activeLine.runSupport.supported
+                      ? t("factory.badgeRunnable")
+                      : t("factory.badgeUnsupported")}
+                  </span>
+                  {allWarnings.length ? (
+                    <Popover.Root>
+                      <Popover.Trigger asChild>
+                        <button type="button" className={styles.v33WarningsBtn}>
+                          <Icon name="alert" size={13} />
+                          {allWarnings.length === 1
+                            ? t("factory.warningOne")
+                            : t("factory.warningMany", { count: allWarnings.length })}
+                        </button>
+                      </Popover.Trigger>
+                      <Popover.Portal>
+                        <Popover.Content
+                          className={styles.v33WarningsPop}
+                          align="end"
+                          sideOffset={6}
                         >
-                          {activeLine.runSupport.supported
-                            ? t("factory.badgeRunnable")
-                            : t("factory.badgeUnsupported")}
-                        </span>
-                      ) : null}
-                    </div>
-                  </div>
-                  <div className={styles.facFactoryActions}>
+                          <h3>{t("factory.warningsTitle")}</h3>
+                          <IssueNotices issues={allWarnings} />
+                        </Popover.Content>
+                      </Popover.Portal>
+                    </Popover.Root>
+                  ) : null}
+                  {instances.length ? (
                     <button
                       type="button"
-                      className="btn secondary sm"
-                      disabled={!activeLine || boards.length === 0}
-                      onClick={openInstanceDialog}
+                      className={styles.v33InstancesBtn}
+                      title={instances.map((node) => node.title).join(" · ")}
+                      onClick={() => {
+                        const node = instances[0];
+                        if (node) openFactoryRoom(node.id);
+                      }}
                     >
-                      <Icon name="layers" size={14} />
-                      {t("factory.addInstanceToBoard")}
+                      <Icon name="layers" size={13} />
+                      {instances.length === 1
+                        ? t("factory.instancesUsedOne")
+                        : t("factory.instancesUsedMany", { count: instances.length })}
+                      {" · "}
+                      {instances[0]?.title}
+                      <Icon name="arrowRight" size={13} />
                     </button>
-                    <button type="button" className="btn ghost sm" onClick={requestUnlink}>
-                      <Icon name="trash" size={14} />
-                      {t("factory.unlink")}
-                    </button>
-                  </div>
-                </header>
+                  ) : (
+                    <span className={`${styles.v33Badge} ${styles.v33BadgeMuted}`}>
+                      {t("factory.instancesEmpty")}
+                    </span>
+                  )}
+                </div>
+              </div>
 
-                {!detail.exists || !detail.view ? (
-                  <div className={styles.facErrorBox} role="alert">
-                    <p>{t("factory.missingFolder", { path: detail.registration.path })}</p>
-                    {detail.error ? <p className={styles.facMuted}>{detail.error}</p> : null}
+              {!activeLine.runSupport.supported ? (
+                <div
+                  className={`${styles.facNotice} ${styles.facNoticeDanger} ${styles.v33BlockerBanner}`}
+                  role="alert"
+                >
+                  <Icon name="alert" size={15} />
+                  <div>
+                    <strong>{t("factory.badgeUnsupported")}</strong>
+                    <ul>
+                      {activeLine.runSupport.blockers.map((blocker) => (
+                        <li key={blocker}>{blocker}</li>
+                      ))}
+                    </ul>
                   </div>
-                ) : lines.length === 0 ? (
-                  <p className={styles.facMuted}>{t("factory.noneSelected")}</p>
-                ) : (
-                  <>
-                    {lines.length > 1 ? (
-                      <div
-                        className={styles.facLineTabs}
-                        role="tablist"
-                        aria-label={t("factory.lineLabel")}
-                      >
-                        {lines.map((line) => (
-                          <button
-                            key={line.id}
-                            type="button"
-                            role="tab"
-                            aria-selected={lineId === line.id}
-                            className={`${styles.facLineTab} ${lineId === line.id ? styles.facLineTabActive : ""}`}
-                            onClick={() => setLineId(line.id)}
-                          >
-                            {line.name}
-                          </button>
-                        ))}
+                </div>
+              ) : null}
+              <IssueNotices issues={allErrors} />
+
+              {detailTab === "blueprint" ? (
+                <section
+                  className={`${styles.v33Sheet} ${styles.v33Blueprint}`}
+                  aria-label={t("factory.blueprintRegion", { line: activeLine.name })}
+                >
+                  <div className={styles.v33CanvasCol}>
+                    <FactoryGraph
+                      line={activeLine}
+                      selectedStage={selectedStage}
+                      onSelectStage={setSelectedStage}
+                    />
+                    <footer className={styles.v33CanvasFooter}>
+                      <div className={styles.v33Legend}>
+                        <span className={styles.v33LegendDashed} aria-hidden="true" />
+                        <span>{t("factory.legendConditional")}</span>
+                        <span className={styles.v33LegendLoop} aria-hidden="true" />
+                        <span>{t("factory.legendLoop")}</span>
+                        <span className={styles.v33LegendGate} aria-hidden="true" />
+                        <span>{t("factory.legendGateAfter")}</span>
                       </div>
-                    ) : null}
-
-                    {activeLine ? (
-                      <section
-                        className={styles.facSheet}
-                        aria-label={t("factory.definitionTitle")}
-                      >
-                        <div
-                          className={styles.facRunTabs}
-                          role="tablist"
-                          aria-label={t("factory.definitionTitle")}
+                      <div className={styles.v33CanvasFooterRight}>
+                        <span
+                          className={styles.v33ConfigHash}
+                          title={t("factory.configHashTitle", {
+                            hash: activeLine.factory.configHash ?? "—",
+                          })}
                         >
-                          <button
-                            type="button"
-                            role="tab"
-                            aria-selected={detailTab === "blueprint"}
-                            className={`${styles.facRunTab} ${detailTab === "blueprint" ? styles.facRunTabActive : ""}`}
-                            onClick={() => setDetailTab("blueprint")}
-                          >
-                            {t("factory.tabBlueprint")}
-                          </button>
-                          <button
-                            type="button"
-                            role="tab"
-                            aria-selected={detailTab === "metrics"}
-                            className={`${styles.facRunTab} ${detailTab === "metrics" ? styles.facRunTabActive : ""}`}
-                            onClick={() => setDetailTab("metrics")}
-                          >
-                            {t("factory.metricsTitle")}
-                          </button>
-                        </div>
-
-                        {detailTab === "metrics" ? (
-                          <MetricsPanel
-                            factoryId={detail.registration.id}
-                            lineId={activeLine.id}
-                            lineName={activeLine.name}
-                            lines={lines}
-                          />
-                        ) : (
-                          <>
-                            <section className={styles.facSection}>
-                              <header className={styles.facLineHead}>
-                                <div>
-                                  <h2 id="factoryLineTitle">{activeLine.name}</h2>
-                                  <p className={styles.facLineMeta}>
-                                    {t("factory.lineMeta", {
-                                      foreman: activeLine.factory.foreman ?? "—",
-                                      repos: activeLine.factory.repositories,
-                                      version: activeLine.factory.schemaVersion ?? "—",
-                                    })}
-                                  </p>
-                                </div>
-                                <span
-                                  className={`${styles.badge} ${
-                                    activeLine.valid ? styles.badgeDone : styles.badgeRejected
-                                  }`}
-                                >
-                                  <Icon name={activeLine.valid ? "check" : "alert"} size={14} />
-                                  {activeLine.valid ? t("factory.valid") : t("factory.invalid")}
-                                </span>
-                              </header>
-                              {activeLine.runSupport.supported ? (
-                                <div className={`${styles.facNotice} ${styles.facNoticeOk}`}>
-                                  <Icon name="shield" size={15} />
-                                  <span>{t("factory.runSupported")}</span>
-                                </div>
-                              ) : (
-                                <div
-                                  className={`${styles.facNotice} ${styles.facNoticeDanger}`}
-                                  role="alert"
-                                >
-                                  <Icon name="alert" size={15} />
-                                  <div>
-                                    <strong>{t("factory.runBlockers")}</strong>
-                                    <ul>
-                                      {activeLine.runSupport.blockers.map((blocker) => (
-                                        <li key={blocker}>{blocker}</li>
-                                      ))}
-                                    </ul>
-                                  </div>
-                                </div>
-                              )}
-                              <IssueNotices issues={allErrors} />
-                              <IssueNotices issues={allWarnings} />
-                              <div className={styles.instancesRow}>
-                                <div className={styles.instancesCopy}>
-                                  <strong>
-                                    {t("factory.instancesCount", { count: instances.length })}
-                                  </strong>
-                                  <span className={styles.facMuted}>
-                                    {instances.length
-                                      ? instances.map((instance) => instance.title).join(" · ")
-                                      : t("factory.instancesEmpty")}
-                                  </span>
-                                </div>
-                                {instances.length ? (
-                                  <button
-                                    type="button"
-                                    className="btn secondary sm"
-                                    onClick={(event) => {
-                                      const node = instances[0];
-                                      if (!node) return;
-                                      if (event.shiftKey && instances.length > 1) {
-                                        openFactoryRoom(instances[1].id);
-                                      } else {
-                                        openFactoryRoom(node.id);
-                                      }
-                                    }}
-                                  >
-                                    {t("factory.openRoom")}
-                                  </button>
-                                ) : null}
-                              </div>
-                            </section>
-
-                            <section
-                              className={styles.facSection}
-                              aria-labelledby="factoryGraphTitle"
-                            >
-                              <header className={styles.facSectionHead}>
-                                <h2 id="factoryGraphTitle">{t("factory.blueprintTitle")}</h2>
-                                <p>{t("factory.graphSectionDesc")}</p>
-                              </header>
-                              <div className={styles.blueprintWrap}>
-                                <FactoryGraph
-                                  line={activeLine}
-                                  selectedStage={selectedStage}
-                                  onSelectStage={setSelectedStage}
-                                />
-                                <StageInspector line={activeLine} stageName={selectedStage} />
-                              </div>
-                            </section>
-
-                            <section
-                              className={styles.facSection}
-                              aria-labelledby="factoryWorkersTitle"
-                            >
-                              <header className={styles.facSectionHead}>
-                                <h2 id="factoryWorkersTitle">{t("factory.workers")}</h2>
-                                <p>{t("factory.workersDesc")}</p>
-                              </header>
-                              {activeLine.workers.length === 0 ? (
-                                <p className={styles.facMuted}>{t("factory.noWorkers")}</p>
-                              ) : (
-                                <div className={styles.facRows}>
-                                  {activeLine.workers.map((worker) => (
-                                    <div key={worker.name} className={styles.facRow}>
-                                      <div className={styles.facWorker}>
-                                        <span
-                                          className={`${styles.facIconTile} ${
-                                            worker.role === "foreman" ? styles.facIconTileInfo : ""
-                                          }`}
-                                          aria-hidden="true"
-                                        >
-                                          <Icon
-                                            name={worker.role === "foreman" ? "layers" : "file"}
-                                            size={16}
-                                          />
-                                        </span>
-                                        <div className={styles.facRowTxt}>
-                                          <strong>{worker.name}</strong>
-                                          <span className={styles.facMeta}>
-                                            {t("factory.workerLine", {
-                                              role: worker.role,
-                                              model: worker.model ?? t("factory.modelUnset"),
-                                            })}
-                                          </span>
-                                          {worker.description || worker.bodyPreview ? (
-                                            <span className={styles.facPromptPreview}>
-                                              {worker.description || worker.bodyPreview}
-                                            </span>
-                                          ) : null}
-                                        </div>
-                                      </div>
-                                      <span className={`${styles.badge} ${styles.badgeSoft}`}>
-                                        {worker.role}
-                                      </span>
-                                    </div>
-                                  ))}
-                                </div>
-                              )}
-                            </section>
-
-                            {activeLine.automations.length > 0 ? (
-                              <section
-                                className={styles.facSection}
-                                aria-labelledby="factoryAutomationsTitle"
-                              >
-                                <header className={styles.facSectionHead}>
-                                  <h2 id="factoryAutomationsTitle">{t("factory.automations")}</h2>
-                                  <p>{t("factory.automationsDesc")}</p>
-                                </header>
-                                <div className={styles.facRows}>
-                                  {activeLine.automations.map((automation) => {
-                                    const triggers = automation.triggers.map((trigger) =>
-                                      trigger.provider === "schedule" && trigger.cron
-                                        ? t("factory.triggerSchedule", { cron: trigger.cron })
-                                        : t("factory.triggerOther", {
-                                            provider: trigger.provider,
-                                            event: trigger.event,
-                                          }),
-                                    );
-                                    const metaParts = [...triggers];
-                                    if (automation.stage) {
-                                      metaParts.push(
-                                        t("factory.automationStage", { stage: automation.stage }),
-                                      );
-                                    }
-                                    return (
-                                      <div key={automation.name} className={styles.facRow}>
-                                        <div className={styles.facRowTxt}>
-                                          <strong>
-                                            {automation.displayName || automation.name}
-                                          </strong>
-                                          <span className={styles.facMeta}>
-                                            {metaParts.join(" · ")}
-                                          </span>
-                                          {automation.bodyPreview ? (
-                                            <span className={styles.facPromptPreview}>
-                                              {automation.bodyPreview}
-                                            </span>
-                                          ) : null}
-                                        </div>
-                                        <span
-                                          className={`${styles.badge} ${
-                                            automation.enabled ? styles.badgePlan : styles.badgeSoft
-                                          }`}
-                                        >
-                                          {automation.enabled
-                                            ? t("factory.enabled")
-                                            : t("factory.disabled")}
-                                        </span>
-                                      </div>
-                                    );
-                                  })}
-                                </div>
-                              </section>
-                            ) : null}
-
-                            {[
-                              {
-                                key: "scorers",
-                                title: t("factory.scorers"),
-                                items: activeLine.scorers,
-                              },
-                              {
-                                key: "benchmarks",
-                                title: t("factory.benchmarks"),
-                                items: activeLine.benchmarks,
-                              },
-                              {
-                                key: "runners",
-                                title: t("factory.runners"),
-                                items: activeLine.runners,
-                              },
-                              {
-                                key: "webhooks",
-                                title: t("factory.webhooks"),
-                                items: activeLine.webhooks,
-                              },
-                            ]
-                              .filter((group) => group.items.length > 0)
-                              .map((group) => (
-                                <section
-                                  key={group.key}
-                                  className={styles.facSection}
-                                  aria-label={group.title}
-                                >
-                                  <header className={styles.facSectionHead}>
-                                    <h2>{group.title}</h2>
-                                  </header>
-                                  <div className={styles.facRows}>
-                                    {group.items.map((item) => (
-                                      <div key={item.name} className={styles.facRow}>
-                                        <div className={styles.facRowTxt}>
-                                          <strong>{item.name}</strong>
-                                          {item.description ? (
-                                            <span className={styles.facMeta}>
-                                              {item.description}
-                                            </span>
-                                          ) : null}
-                                        </div>
-                                      </div>
-                                    ))}
-                                  </div>
-                                </section>
-                              ))}
-                          </>
-                        )}
-                      </section>
-                    ) : (
-                      <p className={styles.facMuted}>{t("factory.noneSelected")}</p>
-                    )}
-                  </>
-                )}
-              </>
-            ) : (
-              <p className={styles.facMuted}>{t("factory.noneSelected")}</p>
-            )}
-          </div>
-        </div>
+                          {t("factory.configShort", {
+                            hash: shortHash(activeLine.factory.configHash),
+                          })}
+                        </span>
+                        <button
+                          type="button"
+                          className="btn secondary sm"
+                          onClick={() =>
+                            openFileTarget({
+                              lineId: activeLine.id,
+                              linePath: activeLine.path,
+                              kind: "line",
+                            })
+                          }
+                        >
+                          <Icon name="file" size={13} />
+                          {t("factory.viewFileOfs")}
+                        </button>
+                      </div>
+                    </footer>
+                  </div>
+                  <StageInspector
+                    line={activeLine}
+                    stageName={selectedStage}
+                    openFile={openFileTarget}
+                  />
+                </section>
+              ) : detailTab === "files" ? (
+                <section className={styles.v33Sheet} aria-label={t("factory.tabFiles")}>
+                  <header className={styles.v33PanelHead}>
+                    <h2>{t("factory.filesPlaceholderTitle")}</h2>
+                    <p>{t("factory.filesPlaceholderBody")}</p>
+                  </header>
+                  {pendingFile ? (
+                    <p className={styles.facMuted}>
+                      {pendingFile.kind === "stage" && pendingFile.stage
+                        ? `${pendingFile.stage} · ${pendingFile.linePath}`
+                        : pendingFile.linePath}
+                    </p>
+                  ) : null}
+                </section>
+              ) : detailTab === "resources" ? (
+                <ResourcesPanel line={activeLine} warnings={allWarnings} />
+              ) : (
+                <MetricsPanel
+                  factoryId={detail.registration.id}
+                  lineId={activeLine.id}
+                  lineName={activeLine.name}
+                  lines={lines}
+                />
+              )}
+            </>
+          ) : (
+            <p className={styles.facMuted}>{t("factory.noneSelected")}</p>
+          )
+        ) : (
+          <p className={styles.facMuted}>{t("factory.noneSelected")}</p>
+        )}
       </div>
 
       <TextPromptDialog
@@ -1284,6 +1569,8 @@ export function FactoryPage() {
         title={t("factory.newDialogTitle")}
         description={t("factory.newDialogDesc")}
         label={t("factory.nameLabel")}
+        hint={t("factory.newHint")}
+        requiredMessage={t("factory.nameRequired")}
         submitLabel={t("factory.createSubmit")}
         onSubmit={handleDialogSubmit}
       />
@@ -1293,6 +1580,9 @@ export function FactoryPage() {
         title={t("factory.openDialogTitle")}
         description={t("factory.openDialogDesc")}
         label={t("factory.pathLabel")}
+        hint={t("factory.openHint")}
+        placeholder={t("factory.pathPlaceholder")}
+        requiredMessage={t("factory.pathRequired")}
         submitLabel={t("factory.openSubmit")}
         onSubmit={handleDialogSubmit}
       />

@@ -11,6 +11,9 @@ export function TextPromptDialog({
   label,
   initialValue = "",
   submitLabel,
+  hint,
+  placeholder,
+  requiredMessage,
   onSubmit,
 }: {
   open: boolean;
@@ -20,6 +23,9 @@ export function TextPromptDialog({
   label: string;
   initialValue?: string;
   submitLabel?: string;
+  hint?: string;
+  placeholder?: string;
+  requiredMessage?: string;
   onSubmit: (value: string) => void | Promise<void>;
 }) {
   const [value, setValue] = useState(initialValue);
@@ -38,7 +44,7 @@ export function TextPromptDialog({
     e.preventDefault();
     const clean = value.trim();
     if (!clean) {
-      setError(t("ui.informe-um-nome-para-continuar"));
+      setError(requiredMessage ?? t("ui.informe-um-nome-para-continuar"));
       inputRef.current?.focus();
       return;
     }
@@ -61,6 +67,7 @@ export function TextPromptDialog({
           className="dialogContent"
           style={{ width: "min(30rem, 94vw)" }}
           aria-labelledby="textPromptTitle"
+          aria-describedby={description ? "textPromptDesc" : undefined}
           onOpenAutoFocus={(e) => {
             e.preventDefault();
             inputRef.current?.focus();
@@ -72,7 +79,9 @@ export function TextPromptDialog({
               <Dialog.Title id="textPromptTitle" asChild>
                 <h2>{title}</h2>
               </Dialog.Title>
-              {description ? <Dialog.Description>{description}</Dialog.Description> : null}
+              {description ? (
+                <Dialog.Description id="textPromptDesc">{description}</Dialog.Description>
+              ) : null}
             </div>
             <Dialog.Close asChild>
               <button type="button" className="iconBtn" aria-label={t("common.close")}>
@@ -86,15 +95,23 @@ export function TextPromptDialog({
               <input
                 ref={inputRef}
                 value={value}
-                maxLength={120}
+                required
+                maxLength={260}
                 autoComplete="off"
+                placeholder={placeholder}
                 aria-invalid={Boolean(error)}
+                aria-describedby={hint ? "textPromptHint" : undefined}
                 onChange={(e) => {
                   setValue(e.target.value);
                   if (error) setError("");
                 }}
               />
             </label>
+            {hint ? (
+              <p id="textPromptHint" className="fieldHint" style={{ marginTop: 8 }}>
+                {hint}
+              </p>
+            ) : null}
             {error ? (
               <p className="fieldError" role="alert" style={{ marginTop: 8 }}>
                 <Icon name="alert" size={14} />

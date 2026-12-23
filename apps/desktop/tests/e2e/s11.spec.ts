@@ -35,9 +35,7 @@ test("S11 factory definition creates a line, adds a board instance, runs an orde
   await page.getByRole("button", { name: "Nova fábrica" }).click();
   await page.getByLabel("Nome da fábrica").fill("Fábrica E2E");
   await page.getByRole("button", { name: "Criar fábrica" }).click();
-  await expect(
-    page.getByRole("heading", { name: "Fábrica E2E", exact: true, level: 2 }),
-  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Fábrica E2E", exact: true })).toBeVisible();
   await expect(page.getByText("Executável localmente").first()).toBeVisible();
   await expect(page.locator(".react-flow__node", { hasText: "Construir" }).first()).toBeVisible();
   await expect(page.getByRole("button", { name: "Iniciar execução" })).toHaveCount(0);
@@ -60,7 +58,8 @@ test("S11 factory definition creates a line, adds a board instance, runs an orde
   expect(overflow).toBeLessThanOrEqual(0);
   await page.setViewportSize({ width: 1440, height: 900 });
 
-  await page.getByRole("button", { name: "Adicionar instância ao board" }).click();
+  await page.getByRole("button", { name: "Ações da fábrica" }).click();
+  await page.getByRole("menuitem", { name: "Adicionar instância ao board" }).click();
   const instanceDialog = page.getByRole("dialog", { name: "Adicionar instância ao board" });
   await instanceDialog.locator("select").selectOption(board.id);
   await instanceDialog.getByLabel("Nome da instância").fill("Operação E2E");
@@ -107,11 +106,9 @@ test("S11 factory definition creates a line, adds a board instance, runs an orde
   }
 
   await page.getByRole("button", { name: "Fábrica", exact: true }).click();
-  await expect(
-    page.getByRole("heading", { name: "Fábrica E2E", exact: true, level: 2 }),
-  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Fábrica E2E", exact: true })).toBeVisible();
   await page.getByRole("tab", { name: "Métricas" }).click();
-  await expect(page.getByText("Taxa de sucesso")).toBeVisible();
+  await expect(page.getByText("Taxa de conclusão")).toBeVisible();
   await expect(page.getByText("100%").first()).toBeVisible();
   await expect(
     page.getByText("Indisponível — o OpenCode não expõe tokens/custo").first(),
