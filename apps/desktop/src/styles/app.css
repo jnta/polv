@@ -25,6 +25,11 @@ body {
   overflow-x: hidden;
 }
 
+::selection {
+  background: var(--lq-info-bg);
+  color: var(--lq-text);
+}
+
 button,
 input,
 textarea,
@@ -189,7 +194,12 @@ p {
   transition:
     background-color var(--lq-duration-fast) var(--lq-ease),
     border-color var(--lq-duration-fast) var(--lq-ease),
-    color var(--lq-duration-fast) var(--lq-ease);
+    color var(--lq-duration-fast) var(--lq-ease),
+    transform var(--lq-duration-fast) var(--lq-ease);
+}
+
+.btn:active:not(:disabled) {
+  transform: scale(0.98);
 }
 
 .btn:disabled {
@@ -262,6 +272,14 @@ p {
   background: transparent;
   color: inherit;
   padding: 0;
+  transition:
+    background-color var(--lq-duration-fast) var(--lq-ease),
+    color var(--lq-duration-fast) var(--lq-ease),
+    transform var(--lq-duration-fast) var(--lq-ease);
+}
+
+.iconBtn:active:not(:disabled) {
+  transform: scale(0.94);
 }
 
 .iconBtn:hover:not(:disabled) {
@@ -289,6 +307,10 @@ p {
   font-size: var(--lq-font-body);
   font-weight: 400;
   color: var(--lq-text);
+  transition:
+    background-color var(--lq-duration-fast) var(--lq-ease),
+    border-color var(--lq-duration-fast) var(--lq-ease),
+    box-shadow var(--lq-duration-fast) var(--lq-ease);
 }
 
 .field textarea {
@@ -425,6 +447,11 @@ p {
   pointer-events: auto;
 }
 
+.toast {
+  animation: lq-toast-in var(--lq-duration-normal) var(--lq-ease);
+}
+
+
 .toastAction {
   display: inline-flex;
   align-items: center;
@@ -537,6 +564,66 @@ p {
   .formActions .btn {
     width: 100%;
   }
+}
+
+/* Motion compartilhado para superfícies Radix (diálogos, popovers, menus e selects). */
+@keyframes lq-overlay-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes lq-surface-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes lq-popper-in {
+  from {
+    opacity: 0;
+    translate: 0 4px;
+    scale: 0.98;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+  }
+}
+
+@keyframes lq-toast-in {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+.dialogOverlay[data-state="open"] {
+  animation: lq-overlay-in var(--lq-duration-normal) var(--lq-ease);
+}
+
+[role="dialog"][data-state="open"],
+[role="alertdialog"][data-state="open"] {
+  animation: lq-surface-in var(--lq-duration-normal) var(--lq-ease);
+}
+
+[data-radix-popper-content-wrapper] > *:not([data-lq-select])[data-state="open"] {
+  animation: lq-popper-in var(--lq-duration-fast) var(--lq-ease);
+  transform-origin: var(
+    --radix-dropdown-menu-content-transform-origin,
+    var(--radix-popover-content-transform-origin, var(--radix-tooltip-content-transform-origin, center))
+  );
 }
 
 @media (prefers-reduced-motion: reduce) {

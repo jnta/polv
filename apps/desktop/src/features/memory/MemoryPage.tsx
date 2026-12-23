@@ -1,48 +1,11 @@
-import * as Select from "@radix-ui/react-select";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "../../components/Icon";
+import { Select } from "../../components/Select";
 import { t } from "../../i18n/ptBR";
 import { NODE_ICON, type PolvNode, type WorkspaceSnapshot } from "../../lib/types";
 import { useWorkspace } from "../../store/workspace";
 import { boardFilterOptions, boardLabel, normalizeSearch, scopeOfNode } from "../search/search";
 import styles from "./MemoryPage.module.css";
-
-function BoardSelect({
-  label,
-  value,
-  onChange,
-  options,
-}: {
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-  options: { value: string; label: string }[];
-}) {
-  return (
-    <Select.Root value={value} onValueChange={onChange}>
-      <Select.Trigger className={styles.selectTrigger} aria-label={label}>
-        <Select.Value />
-        <Select.Icon>
-          <Icon name="chevronDown" size={13} />
-        </Select.Icon>
-      </Select.Trigger>
-      <Select.Portal>
-        <Select.Content className={styles.selectContent} position="popper" sideOffset={6}>
-          <Select.Viewport>
-            {options.map((opt) => (
-              <Select.Item key={opt.value} value={opt.value} className={styles.selectItem}>
-                <Select.ItemText>{opt.label}</Select.ItemText>
-                <Select.ItemIndicator>
-                  <Icon name="check" size={12} />
-                </Select.ItemIndicator>
-              </Select.Item>
-            ))}
-          </Select.Viewport>
-        </Select.Content>
-      </Select.Portal>
-    </Select.Root>
-  );
-}
 
 function activeContextItems(node: PolvNode, snapshot: WorkspaceSnapshot): PolvNode[] {
   if (node.type === "context") {
@@ -207,7 +170,7 @@ export function MemoryPage() {
             />
           </div>
           <div className={styles.boardWrap}>
-            <BoardSelect
+            <Select
               label={t("ui.filtrar-memoria-por-board")}
               value={board}
               onChange={setBoard}

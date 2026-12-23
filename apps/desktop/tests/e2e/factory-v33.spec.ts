@@ -9,6 +9,15 @@ async function seedExample(request: import("@playwright/test").APIRequestContext
   await request.post("http://127.0.0.1:4174/__ipc/workspace_load_example", { data: {} });
 }
 
+async function pickOption(
+  page: import("@playwright/test").Page,
+  trigger: import("@playwright/test").Locator,
+  optionName: string,
+) {
+  await trigger.click();
+  await page.getByRole("option", { name: optionName, exact: true }).click();
+}
+
 async function loadWorkspace(request: import("@playwright/test").APIRequestContext) {
   const res = await request.post("http://127.0.0.1:4174/__ipc/workspace_load", { data: {} });
   return (await res.json()).data;
@@ -537,7 +546,7 @@ test("S6 instância no board e Sala priorizam gate, ordem real, ajustes e víncu
     await page.getByRole("button", { name: "Ações da fábrica" }).click();
     await page.getByRole("menuitem", { name: "Adicionar instância ao board" }).click();
     const instanceDialog = page.getByRole("dialog", { name: "Adicionar instância ao board" });
-    await instanceDialog.locator("select").selectOption(checkout.id);
+    await pickOption(page, instanceDialog.getByRole("combobox", { name: "Board" }), "Checkout");
     await instanceDialog.getByLabel("Nome da instância").fill("Operação Prática");
     await instanceDialog.getByRole("button", { name: "Adicionar ao board" }).click();
     await expect(page.getByText(/Instância “Operação Prática” adicionada ao board/)).toBeVisible();
@@ -577,9 +586,11 @@ test("S6 instância no board e Sala priorizam gate, ordem real, ajustes e víncu
 
     await room.getByRole("button", { name: "Nova ordem" }).first().click();
     await room.getByLabel("Solicitação da execução").fill("Criar entrega com gate");
-    await room
-      .getByLabel("Task vinculada (opcional)")
-      .selectOption({ label: "Checkout em uma etapa" });
+    await pickOption(
+      page,
+      room.getByRole("combobox", { name: "Task vinculada (opcional)" }),
+      "Checkout em uma etapa",
+    );
     await room.getByRole("button", { name: "Criar ordem" }).click();
     await expect(page.getByText("Ordem criada.")).toBeVisible();
     await expect(room.getByText("Aguardando seu gate · Aprovar escopo").first()).toBeVisible({
@@ -629,8 +640,10 @@ test("S6 instância no board e Sala priorizam gate, ordem real, ajustes e víncu
     await expect(room.getByText(/Operação Prática · Linha A · Fábrica Prática/)).toBeVisible();
     const nameInput = room.getByLabel("Nome da instância");
     await expect(nameInput).toHaveValue("Operação Prática");
-    const lineSelect = room.getByLabel("Linha de produção");
-    await expect(lineSelect.locator("option")).toHaveText(["Linha A", "Linha B"]);
+    const lineSelect = room.getByRole("combobox", { name: "Linha de produção" });
+    await lineSelect.click();
+    await expect(page.getByRole("option")).toHaveText(["Linha A", "Linha B"]);
+    await page.keyboard.press("Escape");
     await expect(room.getByText("Trocar a linha afeta apenas novas ordens.")).toBeVisible();
     await expect(room.getByLabel("Prompt padrão")).toHaveValue("");
     const contextGroup = room.getByRole("group", { name: "Contexto inicial do board" });
@@ -644,7 +657,7 @@ test("S6 instância no board e Sala priorizam gate, ordem real, ajustes e víncu
     await expect(automation).toBeChecked();
     await automation.uncheck();
     await nameInput.fill("Operação Ajustada");
-    await lineSelect.selectOption({ label: "Linha B" });
+    await pickOption(page, lineSelect, "Linha B");
     await expect(room.getByLabel("Prompt padrão")).toHaveValue("");
     await room.getByLabel("Prompt padrão").fill("Planeje a entrega pela linha B.");
     await room.getByRole("button", { name: "Salvar ajustes" }).click();
@@ -709,10 +722,12 @@ test("S6 + menu instancia fábrica existente no board atual", async ({ page, req
     await page.getByRole("menuitem", { name: "Instanciar fábrica" }).click();
     const dialog = page.getByRole("dialog", { name: "Instanciar fábrica" });
     await expect(dialog).toBeVisible();
-    await expect(dialog.getByLabel("Fábrica")).toHaveValue(/factory-/);
-    await dialog.getByLabel("Linha de produção").selectOption({ label: "Linha B" });
+    await expect(dialog.getByRole("combobox", { name: "Fábrica" })).toContainText(
+      "Fábrica Prática",
+    );
+    await pickOption(page, dialog.getByRole("combobox", { name: "Linha de produção" }), "Linha B");
     await expect(dialog.getByLabel("Nome da instância")).toHaveValue("Fábrica Prática · Linha B");
-    await dialog.getByLabel("Board").selectOption({ label: "Checkout" });
+    await pickOption(page, dialog.getByRole("combobox", { name: "Board" }), "Checkout");
     await dialog.getByLabel("Nome da instância").fill("Operação Plus");
     await dialog.getByRole("button", { name: "Adicionar ao board" }).click();
     await expect(dialog).toHaveCount(0);
@@ -783,7 +798,7 @@ test("S6 Sala sem linha, cancelar, repetir e mobile sem overflow", async ({ page
     await page.getByRole("button", { name: "Ações da fábrica" }).click();
     await page.getByRole("menuitem", { name: "Adicionar instância ao board" }).click();
     const instanceDialog = page.getByRole("dialog", { name: "Adicionar instância ao board" });
-    await instanceDialog.locator("select").selectOption(checkout.id);
+    await pickOption(page, instanceDialog.getByRole("combobox", { name: "Board" }), "Checkout");
     await instanceDialog.getByLabel("Nome da instância").fill("Operação Comandos");
     await instanceDialog.getByRole("button", { name: "Adicionar ao board" }).click();
     await expect(page.getByText(/Instância “Operação Comandos” adicionada ao board/)).toBeVisible();

@@ -4,6 +4,7 @@ import type { FormField, PendingAsk } from "../lib/types";
 import { useWorkspace } from "../store/workspace";
 import styles from "./AskCard.module.css";
 import { Icon } from "./Icon";
+import { Select } from "./Select";
 
 function initialValues(fields: FormField[]): Record<string, unknown> {
   const out: Record<string, unknown> = {};
@@ -245,18 +246,19 @@ export function AskCard({ sessionId, ask }: { sessionId: string; ask: PendingAsk
             return (
               <label className={styles.field} key={field.key} htmlFor={id}>
                 <span>{label}</span>
-                <select
+                <Select
                   id={id}
+                  label={label}
                   value={String(values[field.key] ?? "")}
-                  onChange={(event) => updateField(field, event.target.value)}
-                >
-                  <option value="">{t("ui.selecione")}</option>
-                  {field.options.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(value) => updateField(field, value)}
+                  options={[
+                    { value: "", label: t("ui.selecione") },
+                    ...field.options.map((option) => ({
+                      value: option.value,
+                      label: option.label,
+                    })),
+                  ]}
+                />
                 {field.description ? (
                   <span className={styles.hint}>{field.description}</span>
                 ) : null}

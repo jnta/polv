@@ -1,7 +1,7 @@
 import * as Dialog from "@radix-ui/react-dialog";
-import * as Select from "@radix-ui/react-select";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "../../components/Icon";
+import { Select } from "../../components/Select";
 import { t } from "../../i18n/ptBR";
 import { invoke } from "../../lib/ipc";
 import { NODE_ICON, NODE_LABEL, type NodeType, type PolvNode } from "../../lib/types";
@@ -16,43 +16,6 @@ import {
   resultMeta,
   saveSearchRecent,
 } from "./search";
-
-function FilterSelect({
-  label,
-  value,
-  onChange,
-  options,
-}: {
-  label: string;
-  value: string;
-  onChange: (v: string) => void;
-  options: { value: string; label: string }[];
-}) {
-  return (
-    <Select.Root value={value} onValueChange={onChange}>
-      <Select.Trigger className={styles.selectTrigger} aria-label={label}>
-        <Select.Value />
-        <Select.Icon>
-          <Icon name="chevronDown" size={13} />
-        </Select.Icon>
-      </Select.Trigger>
-      <Select.Portal>
-        <Select.Content className={styles.selectContent} position="popper" sideOffset={6}>
-          <Select.Viewport>
-            {options.map((opt) => (
-              <Select.Item key={opt.value} value={opt.value} className={styles.selectItem}>
-                <Select.ItemText>{opt.label}</Select.ItemText>
-                <Select.ItemIndicator>
-                  <Icon name="check" size={12} />
-                </Select.ItemIndicator>
-              </Select.Item>
-            ))}
-          </Select.Viewport>
-        </Select.Content>
-      </Select.Portal>
-    </Select.Root>
-  );
-}
 
 export function SearchPalette() {
   const open = useWorkspace((s) => s.searchOpen);
@@ -236,7 +199,9 @@ export function SearchPalette() {
           </div>
           <div className={styles.body}>
             <div className={styles.filters}>
-              <FilterSelect
+              <Select
+                size="sm"
+                className={styles.filterSelect}
                 label={t("ui.filtrar-busca-por-tipo")}
                 value={typeFilter}
                 onChange={(value) => {
@@ -245,7 +210,9 @@ export function SearchPalette() {
                 }}
                 options={typeOptions}
               />
-              <FilterSelect
+              <Select
+                size="sm"
+                className={styles.filterSelect}
                 label={t("ui.filtrar-busca-por-board")}
                 value={boardFilter}
                 onChange={(value) => {

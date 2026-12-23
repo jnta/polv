@@ -1,6 +1,7 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "../../components/Icon";
+import { Select } from "../../components/Select";
 import { t } from "../../i18n/ptBR";
 import { invoke } from "../../lib/ipc";
 import type { FactoryLineView, FactoryRunDetail, FactoryStageRun, PolvNode } from "../../lib/types";
@@ -535,31 +536,33 @@ export function FactoryRoom() {
                   />
                 </label>
                 <div className={styles.formRow}>
-                  <label className="field">
-                    {t("factory.orderTaskLabel")}
-                    <select value={taskId} onChange={(event) => setTaskId(event.target.value)}>
-                      <option value="">{t("factory.orderTaskNone")}</option>
-                      {tasks.map((task) => (
-                        <option key={task.id} value={task.id}>
-                          {task.title}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label className="field">
-                    {t("factory.runStageLabel")}
-                    <select
+                  <div className="field">
+                    <span>{t("factory.orderTaskLabel")}</span>
+                    <Select
+                      label={t("factory.orderTaskLabel")}
+                      value={taskId}
+                      onChange={setTaskId}
+                      options={[
+                        { value: "", label: t("factory.orderTaskNone") },
+                        ...tasks.map((task) => ({ value: task.id, label: task.title })),
+                      ]}
+                    />
+                  </div>
+                  <div className="field">
+                    <span>{t("factory.runStageLabel")}</span>
+                    <Select
+                      label={t("factory.runStageLabel")}
                       value={startStage}
-                      onChange={(event) => setStartStage(event.target.value)}
-                    >
-                      <option value="">{t("factory.runStageDefault")}</option>
-                      {stages.map((stage) => (
-                        <option key={stage.name} value={stage.name}>
-                          {stage.displayName || stage.name}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+                      onChange={setStartStage}
+                      options={[
+                        { value: "", label: t("factory.runStageDefault") },
+                        ...stages.map((stage) => ({
+                          value: stage.name,
+                          label: stage.displayName || stage.name,
+                        })),
+                      ]}
+                    />
+                  </div>
                 </div>
                 <div className={styles.formActions}>
                   <button
@@ -596,23 +599,22 @@ export function FactoryRoom() {
                     onChange={(event) => setConfigTitle(event.target.value)}
                   />
                 </label>
-                <label className="field">
-                  {t("factory.instanceLineLabel")}
-                  <select
+                <div className="field">
+                  <span>{t("factory.instanceLineLabel")}</span>
+                  <Select
+                    label={t("factory.instanceLineLabel")}
                     value={configLineId}
-                    aria-describedby="factoryLineHint"
-                    onChange={(event) => setConfigLineId(event.target.value)}
-                  >
-                    {(detail?.view?.lines ?? []).map((item) => (
-                      <option key={item.id} value={item.id}>
-                        {item.name}
-                      </option>
-                    ))}
-                  </select>
+                    describedBy="factoryLineHint"
+                    onChange={setConfigLineId}
+                    options={(detail?.view?.lines ?? []).map((item) => ({
+                      value: item.id,
+                      label: item.name,
+                    }))}
+                  />
                   <span id="factoryLineHint" className="fieldHint">
                     {t("factory.instanceLineHint")}
                   </span>
-                </label>
+                </div>
                 <label className="field">
                   {t("factory.instanceDefaultPromptLabel")}
                   <textarea

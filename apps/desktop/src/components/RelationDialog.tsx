@@ -1,11 +1,11 @@
 import * as Dialog from "@radix-ui/react-dialog";
-import * as Select from "@radix-ui/react-select";
 import { useRef, useState } from "react";
 import { t } from "../i18n/ptBR";
 import { NODE_LABEL, type PolvNode, REL_LABEL, type RelationType } from "../lib/types";
 import { useWorkspace } from "../store/workspace";
 import { Icon } from "./Icon";
 import styles from "./RelationDialog.module.css";
+import { Select } from "./Select";
 
 const RELATIONS: RelationType[] = [
   "context",
@@ -15,43 +15,6 @@ const RELATIONS: RelationType[] = [
   "evaluates",
   "related",
 ];
-
-function NodeSelect({
-  value,
-  onChange,
-  nodes,
-  label,
-}: {
-  value: string;
-  onChange: (v: string) => void;
-  nodes: PolvNode[];
-  label: string;
-}) {
-  return (
-    <Select.Root value={value} onValueChange={onChange}>
-      <Select.Trigger className={styles.selectTrigger} aria-label={label}>
-        <Select.Value placeholder={t("ui.selecione-um-node")} />
-        <Icon name="chevronDown" size={14} />
-      </Select.Trigger>
-      <Select.Portal>
-        <Select.Content className={styles.selectContent} position="popper" sideOffset={6}>
-          <Select.Viewport>
-            {nodes.map((n) => (
-              <Select.Item key={n.id} value={n.id} className={styles.selectItem}>
-                <Select.ItemText>
-                  {n.title} · {NODE_LABEL[n.type]}
-                </Select.ItemText>
-                <Select.ItemIndicator>
-                  <Icon name="check" size={13} />
-                </Select.ItemIndicator>
-              </Select.Item>
-            ))}
-          </Select.Viewport>
-        </Select.Content>
-      </Select.Portal>
-    </Select.Root>
-  );
-}
 
 export function RelationDialog({
   open,
@@ -126,20 +89,28 @@ export function RelationDialog({
           <div className={styles.row}>
             <div className="field">
               <span>{t("ui.de")}</span>
-              <NodeSelect
+              <Select
                 value={from}
                 onChange={setFrom}
-                nodes={nodes}
                 label={t("ui.node-de-origem")}
+                placeholder={t("ui.selecione-um-node")}
+                options={nodes.map((node) => ({
+                  value: node.id,
+                  label: `${node.title} · ${NODE_LABEL[node.type]}`,
+                }))}
               />
             </div>
             <div className="field">
               <span>{t("ui.para")}</span>
-              <NodeSelect
+              <Select
                 value={to}
                 onChange={setTo}
-                nodes={nodes}
                 label={t("ui.node-de-destino")}
+                placeholder={t("ui.selecione-um-node")}
+                options={nodes.map((node) => ({
+                  value: node.id,
+                  label: `${node.title} · ${NODE_LABEL[node.type]}`,
+                }))}
               />
             </div>
           </div>
@@ -158,26 +129,12 @@ export function RelationDialog({
           </div>
           <div className="field">
             <span>{t("ui.relacao")}</span>
-            <Select.Root value={relation} onValueChange={(v) => setRelation(v as RelationType)}>
-              <Select.Trigger className={styles.selectTrigger} aria-label={t("ui.tipo-de-relacao")}>
-                <Select.Value />
-                <Icon name="chevronDown" size={14} />
-              </Select.Trigger>
-              <Select.Portal>
-                <Select.Content className={styles.selectContent} position="popper" sideOffset={6}>
-                  <Select.Viewport>
-                    {RELATIONS.map((rel) => (
-                      <Select.Item key={rel} value={rel} className={styles.selectItem}>
-                        <Select.ItemText>{REL_LABEL[rel]}</Select.ItemText>
-                        <Select.ItemIndicator>
-                          <Icon name="check" size={13} />
-                        </Select.ItemIndicator>
-                      </Select.Item>
-                    ))}
-                  </Select.Viewport>
-                </Select.Content>
-              </Select.Portal>
-            </Select.Root>
+            <Select
+              value={relation}
+              onChange={(value) => setRelation(value as RelationType)}
+              label={t("ui.tipo-de-relacao")}
+              options={RELATIONS.map((rel) => ({ value: rel, label: REL_LABEL[rel] }))}
+            />
           </div>
           {error ? (
             <p className="fieldError" role="alert" style={{ marginTop: 10 }}>

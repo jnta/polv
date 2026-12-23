@@ -1,6 +1,7 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import { useMemo, useState } from "react";
 import { Icon } from "../../components/Icon";
+import { Select } from "../../components/Select";
 import { t } from "../../i18n/ptBR";
 import type { FactoryDetail } from "../../lib/types";
 import { useWorkspace } from "../../store/workspace";
@@ -125,15 +126,16 @@ export function FactoryInstantiateDialog({
             </button>
           </div>
           <form onSubmit={(event) => void submit(event)}>
-            <label className="field">
-              {t("factory.instanceFactoryLabel")}
-              <select
+            <div className="field">
+              <span>{t("factory.instanceFactoryLabel")}</span>
+              <Select
+                label={t("factory.instanceFactoryLabel")}
                 value={activeFactory?.registration.id ?? ""}
-                onChange={(event) => {
+                disabled={factories.length <= 1}
+                onChange={(value) => {
                   const nextFactory =
-                    factories.find((item) => item.registration.id === event.target.value) ??
-                    factories[0];
-                  setFactoryId(event.target.value);
+                    factories.find((item) => item.registration.id === value) ?? factories[0];
+                  setFactoryId(value);
                   const nextLine = nextFactory?.view?.lines[0] ?? null;
                   setLineId(nextLine?.id ?? "");
                   setTitle(
@@ -143,23 +145,21 @@ export function FactoryInstantiateDialog({
                   );
                   if (error) setError(null);
                 }}
-              >
-                {factories.map((factory) => (
-                  <option key={factory.registration.id} value={factory.registration.id}>
-                    {factory.registration.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="field" style={{ marginTop: 12 }}>
-              {t("factory.instanceLineLabel")}
-              <select
+                options={factories.map((factory) => ({
+                  value: factory.registration.id,
+                  label: factory.registration.name,
+                }))}
+              />
+            </div>
+            <div className="field" style={{ marginTop: 12 }}>
+              <span>{t("factory.instanceLineLabel")}</span>
+              <Select
+                label={t("factory.instanceLineLabel")}
                 value={activeLine?.id ?? ""}
                 disabled={lines.length <= 1}
-                onChange={(event) => {
-                  setLineId(event.target.value);
-                  const nextLine =
-                    lines.find((line) => line.id === event.target.value) ?? lines[0] ?? null;
+                onChange={(value) => {
+                  setLineId(value);
+                  const nextLine = lines.find((line) => line.id === value) ?? lines[0] ?? null;
                   setTitle(
                     activeFactory && nextLine
                       ? `${activeFactory.registration.name} · ${nextLine.name}`
@@ -167,30 +167,21 @@ export function FactoryInstantiateDialog({
                   );
                   if (error) setError(null);
                 }}
-              >
-                {lines.map((line) => (
-                  <option key={line.id} value={line.id}>
-                    {line.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="field" style={{ marginTop: 12 }}>
-              {t("factory.instanceBoardLabel")}
-              <select
+                options={lines.map((line) => ({ value: line.id, label: line.name }))}
+              />
+            </div>
+            <div className="field" style={{ marginTop: 12 }}>
+              <span>{t("factory.instanceBoardLabel")}</span>
+              <Select
+                label={t("factory.instanceBoardLabel")}
                 value={boardId}
-                onChange={(event) => {
-                  setBoardId(event.target.value);
+                onChange={(value) => {
+                  setBoardId(value);
                   if (error) setError(null);
                 }}
-              >
-                {boardChoices.map((board) => (
-                  <option key={board.id} value={board.id}>
-                    {board.name}
-                  </option>
-                ))}
-              </select>
-            </label>
+                options={boardChoices.map((board) => ({ value: board.id, label: board.name }))}
+              />
+            </div>
             <label className="field" style={{ marginTop: 12 }}>
               {t("factory.instanceNameLabel")}
               <input

@@ -110,75 +110,16 @@
   margin: 0 var(--lq-space-4);
 }
 
-.filterSelectTrigger {
-  display: inline-flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--lq-space-8);
-  min-height: 44px;
+.filterSelect {
+  flex: none;
   min-width: 10rem;
-  padding: 0 var(--lq-space-12);
-  border: 1px solid var(--lq-border-control);
-  border-radius: var(--lq-radius-8);
-  background: var(--lq-surface);
-  color: var(--lq-text);
-  font-size: var(--lq-font-ui);
-  font-weight: 500;
-  line-height: 1.4;
-  white-space: nowrap;
-  flex: none;
 }
 
-.filterSelectTrigger:hover {
-  background: var(--lq-neutral-bg);
-}
-
-.filterSelectTrigger[data-placeholder] {
-  color: var(--lq-text-muted);
-}
-
-.filterSelectTrigger:hover {
-  border-color: var(--lq-border-control);
-}
-
-.filterSelectTrigger svg {
-  color: var(--lq-text-muted);
-  flex: none;
-}
-
-.filterSelectContent {
-  z-index: 80;
-  min-width: var(--radix-select-trigger-width);
-  background: var(--lq-surface);
-  border: 1px solid var(--lq-border);
-  border-radius: var(--lq-radius-12);
-  box-shadow: var(--lq-shadow-popover);
-  padding: 4px;
-  overflow: hidden;
-}
-
-.filterSelectItem {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  min-height: 34px;
-  padding: 0 8px;
-  border-radius: var(--lq-radius-8);
-  font-size: var(--lq-font-ui);
-  color: var(--lq-text);
-  cursor: pointer;
-  outline: none;
-}
-
-.filterSelectItem[data-highlighted] {
-  background: var(--lq-neutral-bg);
-}
-
-.filterSelectItem[data-state="checked"] {
-  background: var(--lq-info-bg);
-  color: var(--lq-info-text);
-  font-weight: 600;
+.filterPanelBody .filterSelect {
+  min-height: 36px;
+  min-width: 132px;
+  flex: 1 1 132px;
+  background: var(--lq-surface-subtle);
 }
 
 .filterBarSpacer {
@@ -782,13 +723,6 @@
   color: var(--lq-text);
 }
 
-.filterPanelBody .filterSelectTrigger {
-  min-height: 34px;
-  min-width: 132px;
-  flex: 1 1 132px;
-  background: var(--lq-surface-subtle);
-}
-
 .filterRight {
   display: flex;
   align-items: center;
@@ -901,7 +835,7 @@
   .filterPanelBody .filterChips::-webkit-scrollbar {
     display: none;
   }
-  .filterPanelBody .filterSelectTrigger {
+  .filterPanelBody .filterSelect {
     flex: 1 1 100%;
   }
   .filterTagGroup {

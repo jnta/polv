@@ -974,7 +974,6 @@
 }
 
 .configForm :global(.field input),
-.configForm :global(.field select),
 .configForm :global(.field textarea) {
   min-height: 38px;
   padding: 8px 10px;

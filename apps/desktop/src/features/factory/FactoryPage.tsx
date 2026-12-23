@@ -17,6 +17,7 @@ import {
 import "@xyflow/react/dist/style.css";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "../../components/Icon";
+import { Select } from "../../components/Select";
 import { TextPromptDialog } from "../../components/TextPromptDialog";
 import { t } from "../../i18n/ptBR";
 import { invoke } from "../../lib/ipc";
@@ -654,17 +655,18 @@ function MetricsPanel({
         <p>{t("factory.metricsDesc")}</p>
       </header>
       <div className={styles.facMetricsBar}>
-        <label className={styles.facField}>
+        <div className={styles.facField}>
           <span>{t("factory.metricsLine")}</span>
-          <select value={metricsLine} onChange={(event) => setMetricsLine(event.target.value)}>
-            <option value="">{t("factory.metricsAllLines")}</option>
-            {lines.map((line) => (
-              <option key={line.id} value={line.id}>
-                {line.name}
-              </option>
-            ))}
-          </select>
-        </label>
+          <Select
+            label={t("factory.metricsLine")}
+            value={metricsLine}
+            onChange={setMetricsLine}
+            options={[
+              { value: "", label: t("factory.metricsAllLines") },
+              ...lines.map((line) => ({ value: line.id, label: line.name })),
+            ]}
+          />
+        </div>
         <label className={styles.facField}>
           <span>{t("factory.metricsFrom")}</span>
           <input type="date" value={from} onChange={(event) => setFrom(event.target.value)} />
@@ -1660,19 +1662,15 @@ export function FactoryPage() {
               </Dialog.Close>
             </div>
             <form onSubmit={(event) => void createInstance(event)}>
-              <label className="field">
-                {t("factory.instanceBoardLabel")}
-                <select
+              <div className="field">
+                <span id="factoryInstanceBoardLabel">{t("factory.instanceBoardLabel")}</span>
+                <Select
+                  label={t("factory.instanceBoardLabel")}
                   value={instanceBoard}
-                  onChange={(event) => setInstanceBoard(event.target.value)}
-                >
-                  {boards.map((board) => (
-                    <option key={board.id} value={board.id}>
-                      {board.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
+                  onChange={setInstanceBoard}
+                  options={boards.map((board) => ({ value: board.id, label: board.name }))}
+                />
+              </div>
               <label className="field" style={{ marginTop: 12 }}>
                 {t("factory.instanceNameLabel")}
                 <input

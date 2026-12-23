@@ -1,6 +1,15 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
+async function pickOption(
+  page: import("@playwright/test").Page,
+  trigger: import("@playwright/test").Locator,
+  optionName: string,
+) {
+  await trigger.click();
+  await page.getByRole("option", { name: optionName, exact: true }).click();
+}
+
 test.beforeEach(async ({ request }) => {
   await request.post("http://127.0.0.1:4174/__ipc/workspace_reset", { data: {} });
   await request.post("http://127.0.0.1:4174/__ipc/workspace_load_example", { data: {} });
@@ -61,7 +70,7 @@ test("S11 factory definition creates a line, adds a board instance, runs an orde
   await page.getByRole("button", { name: "Ações da fábrica" }).click();
   await page.getByRole("menuitem", { name: "Adicionar instância ao board" }).click();
   const instanceDialog = page.getByRole("dialog", { name: "Adicionar instância ao board" });
-  await instanceDialog.locator("select").selectOption(board.id);
+  await pickOption(page, instanceDialog.getByRole("combobox", { name: "Board" }), board.name);
   await instanceDialog.getByLabel("Nome da instância").fill("Operação E2E");
   await instanceDialog.getByRole("button", { name: "Adicionar ao board" }).click();
   await expect(page.getByText(/Instância “Operação E2E” adicionada ao board/)).toBeVisible();
@@ -85,7 +94,11 @@ test("S11 factory definition creates a line, adds a board instance, runs an orde
   await room.getByRole("button", { name: "Nova ordem" }).first().click();
   await room.getByLabel("Solicitação da execução").fill("Faça um hello world e2e");
   if (linkedTask) {
-    await room.getByLabel("Task vinculada (opcional)").selectOption({ label: linkedTask.title });
+    await pickOption(
+      page,
+      room.getByRole("combobox", { name: "Task vinculada (opcional)" }),
+      linkedTask.title,
+    );
   }
   await room.getByRole("button", { name: "Criar ordem" }).click();
 

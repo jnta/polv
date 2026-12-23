@@ -1,8 +1,8 @@
 import * as Dialog from "@radix-ui/react-dialog";
-import * as Select from "@radix-ui/react-select";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { type FormErrorItem, FormErrorSummary } from "../../components/FormErrorSummary";
 import { Icon } from "../../components/Icon";
+import { Select } from "../../components/Select";
 import { t } from "../../i18n/ptBR";
 import { invoke } from "../../lib/ipc";
 import {
@@ -33,52 +33,6 @@ function destinationOptions(snapshot: WorkspaceSnapshot): DestinationOption[] {
     }
   }
   return [...options, ...phases];
-}
-
-function WizardSelect({
-  label,
-  value,
-  onChange,
-  options,
-  triggerRef,
-  focusKey,
-}: {
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-  options: DestinationOption[];
-  triggerRef?: React.Ref<HTMLButtonElement>;
-  focusKey?: string;
-}) {
-  return (
-    <Select.Root value={value} onValueChange={onChange}>
-      <Select.Trigger
-        ref={triggerRef}
-        className={styles.selectTrigger}
-        aria-label={label}
-        data-focus-key={focusKey}
-      >
-        <Select.Value />
-        <Select.Icon>
-          <Icon name="chevronDown" size={14} />
-        </Select.Icon>
-      </Select.Trigger>
-      <Select.Portal>
-        <Select.Content className={styles.selectContent} position="popper" sideOffset={6}>
-          <Select.Viewport>
-            {options.map((opt) => (
-              <Select.Item key={opt.value} value={opt.value} className={styles.selectItem}>
-                <Select.ItemText>{opt.label}</Select.ItemText>
-                <Select.ItemIndicator>
-                  <Icon name="check" size={12} />
-                </Select.ItemIndicator>
-              </Select.Item>
-            ))}
-          </Select.Viewport>
-        </Select.Content>
-      </Select.Portal>
-    </Select.Root>
-  );
 }
 
 export function NewSessionWizard() {
@@ -332,7 +286,7 @@ export function NewSessionWizard() {
                 <h3 id="nsDestination" className={styles.sectionTitle}>
                   {t("ui.destino")}
                 </h3>
-                <WizardSelect
+                <Select
                   label={t("ui.board-ou-fase-de-destino")}
                   triggerRef={scopeRef}
                   value={scope ?? ""}
@@ -394,7 +348,7 @@ export function NewSessionWizard() {
                 <div className={styles.inlineField}>
                   <span className={styles.inlineLabel}>{t("ui.adicionar-contexto")}</span>
                   {candidates.length ? (
-                    <WizardSelect
+                    <Select
                       label={t("ui.adicionar-node-ao-contexto-picker")}
                       focusKey={!items.length ? "context" : undefined}
                       value={addValue}

@@ -1,5 +1,4 @@
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
-import * as Select from "@radix-ui/react-select";
 import {
   applyNodeChanges,
   Background,
@@ -20,6 +19,7 @@ import "@xyflow/react/dist/style.css";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "../../components/Icon";
 import { RelationDialog } from "../../components/RelationDialog";
+import { Select } from "../../components/Select";
 import { t } from "../../i18n/ptBR";
 import {
   type FactoryDetail,
@@ -77,48 +77,6 @@ const QUICK_FILTERS: { value: string; label: string }[] = [
   { value: "progress", label: t("ui.em-andamento") },
   { value: "done", label: t("ui.concluidos") },
 ];
-
-function RadixSelect({
-  value,
-  onChange,
-  options,
-  label,
-  className,
-}: {
-  value: string;
-  onChange: (v: string) => void;
-  options: { value: string; label: string }[];
-  label: string;
-  className?: string;
-}) {
-  return (
-    <Select.Root value={value} onValueChange={onChange}>
-      <Select.Trigger
-        className={`${styles.filterSelectTrigger} ${className ?? ""}`}
-        aria-label={label}
-      >
-        <Select.Value />
-        <Select.Icon>
-          <Icon name="chevronDown" size={14} />
-        </Select.Icon>
-      </Select.Trigger>
-      <Select.Portal>
-        <Select.Content className={styles.filterSelectContent} position="popper" sideOffset={6}>
-          <Select.Viewport>
-            {options.map((opt) => (
-              <Select.Item key={opt.value} value={opt.value} className={styles.filterSelectItem}>
-                <Select.ItemText>{opt.label}</Select.ItemText>
-                <Select.ItemIndicator>
-                  <Icon name="check" size={13} />
-                </Select.ItemIndicator>
-              </Select.Item>
-            ))}
-          </Select.Viewport>
-        </Select.Content>
-      </Select.Portal>
-    </Select.Root>
-  );
-}
 
 function BoardCanvasInner() {
   const snapshot = useWorkspace((s) => s.snapshot) as WorkspaceSnapshot;
@@ -1104,8 +1062,9 @@ function BoardCanvasInner() {
                   ))}
                 </fieldset>
               ) : null}
-              <RadixSelect
-                className={styles.tagFilter}
+              <Select
+                size="sm"
+                className={`${styles.filterSelect} ${styles.tagFilter}`}
                 label={t("ui.filtrar-por-tag")}
                 value={filters.tag ?? "all"}
                 onChange={(v) => setFilter({ tag: v === "all" ? null : v })}
@@ -1114,7 +1073,9 @@ function BoardCanvasInner() {
                   ...availableTags.map((tag) => ({ value: tag, label: tag })),
                 ]}
               />
-              <RadixSelect
+              <Select
+                size="sm"
+                className={styles.filterSelect}
                 label={t("ui.filtrar-por-tipo-de-node")}
                 value={filters.type}
                 onChange={(v) => setFilter({ type: v })}
@@ -1124,7 +1085,9 @@ function BoardCanvasInner() {
                 ]}
               />
               {phaseOptions.length > 0 ? (
-                <RadixSelect
+                <Select
+                  size="sm"
+                  className={styles.filterSelect}
                   label={t("ui.filtrar-por-fase")}
                   value={filters.phase}
                   onChange={(v) => setFilter({ phase: v })}

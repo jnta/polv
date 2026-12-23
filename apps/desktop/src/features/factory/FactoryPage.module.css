@@ -540,7 +540,6 @@
 }
 
 .facField textarea,
-.facField select,
 .facField input {
   width: 100%;
   border: 1px solid var(--lq-border-control);
@@ -558,7 +557,6 @@
 }
 
 .facField input:focus-visible,
-.facField select:focus-visible,
 .facField textarea:focus-visible,
 .facNum:focus-visible {
   outline: 2px solid var(--lq-focus);
