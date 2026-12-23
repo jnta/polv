@@ -215,6 +215,23 @@ test("S3 Space hand panning works when focus is on a toolbar button", async ({ p
   const after = await viewport.evaluate((el) => (el as HTMLElement).style.transform);
   expect(after).not.toBe(before);
   await expect(page.getByRole("button", { name: "Fechar filtros" })).toHaveCount(0);
+
+  const node = page.locator('.polvNode[data-node-id="note-research"]');
+  const box = await node.boundingBox();
+  expect(box).not.toBeNull();
+  if (box) {
+    await page.keyboard.down("Space");
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2 + 60, box.y + box.height / 2 + 40, {
+      steps: 6,
+    });
+    await page.mouse.up();
+    await page.keyboard.up("Space");
+  }
+  const afterNodeDrag = await viewport.evaluate((el) => (el as HTMLElement).style.transform);
+  expect(afterNodeDrag).not.toBe(after);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 
 test("S3 node drag is not limited to the invisible board rectangle", async ({ page, request }) => {

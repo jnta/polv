@@ -162,7 +162,14 @@ function BoardCanvasInner() {
   const filterToggleRef = useRef<HTMLButtonElement>(null);
   const legendDockRef = useRef<HTMLDivElement>(null);
   const legendToggleRef = useRef<HTMLButtonElement>(null);
-  const { zoomIn, zoomOut, fitView, zoomTo, screenToFlowPosition, setViewport } = useReactFlow();
+  const { zoomIn, zoomOut, fitView, zoomTo, screenToFlowPosition, setViewport, getViewport } =
+    useReactFlow();
+  const spacePanRef = useRef<{
+    pointerId: number;
+    startX: number;
+    startY: number;
+    viewport: { x: number; y: number; zoom: number };
+  } | null>(null);
   const viewport = useViewport();
 
   const activeTool = spaceHeld ? "hand" : tool;
@@ -933,8 +940,11 @@ function BoardCanvasInner() {
       if (!el) return true;
       return !el.closest('input, textarea, select, [contenteditable="true"], [role="textbox"]');
     }
+    function isSpaceEvent(e: KeyboardEvent): boolean {
+      return e.code === "Space" || e.key === " " || e.key === "Spacebar" || e.keyCode === 32;
+    }
     function onKeyDown(e: KeyboardEvent) {
-      if (e.code !== "Space" && e.key !== " ") return;
+      if (!isSpaceEvent(e)) return;
       if (e.repeat) {
         if (spaceHeldRef.current) e.preventDefault();
         return;
@@ -945,7 +955,7 @@ function BoardCanvasInner() {
       setSpaceHeld(true);
     }
     function onKeyUp(e: KeyboardEvent) {
-      if (e.code === "Space" || e.key === " ") {
+      if (isSpaceEvent(e)) {
         spaceHeldRef.current = false;
         setSpaceHeld(false);
       }
@@ -962,6 +972,54 @@ function BoardCanvasInner() {
       window.removeEventListener("keyup", onKeyUp, true);
       window.removeEventListener("blur", onBlur);
     };
+  }, []);
+
+  const handleCanvasPointerDown = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      if (!spaceHeldRef.current || e.button !== 0) return;
+      if (document.querySelector('[role="dialog"], [role="menu"]')) return;
+      const current = getViewport();
+      spacePanRef.current = {
+        pointerId: e.pointerId,
+        startX: e.clientX,
+        startY: e.clientY,
+        viewport: current,
+      };
+      e.preventDefault();
+      e.stopPropagation();
+      e.currentTarget.setPointerCapture(e.pointerId);
+    },
+    [getViewport],
+  );
+
+  const handleCanvasPointerMove = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      const pan = spacePanRef.current;
+      if (!pan || pan.pointerId !== e.pointerId) return;
+      e.preventDefault();
+      void setViewport(
+        {
+          x: pan.viewport.x + (e.clientX - pan.startX),
+          y: pan.viewport.y + (e.clientY - pan.startY),
+          zoom: pan.viewport.zoom,
+        },
+        { duration: 0 },
+      );
+    },
+    [setViewport],
+  );
+
+  const handleCanvasPointerEnd = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
+    const pan = spacePanRef.current;
+    if (!pan || pan.pointerId !== e.pointerId) return;
+    spacePanRef.current = null;
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
+  }, []);
+
+  const handleCanvasLostPointerCapture = useCallback(() => {
+    spacePanRef.current = null;
   }, []);
 
   const applyCanvasFit = useCallback(() => {
@@ -1240,6 +1298,11 @@ function BoardCanvasInner() {
         ref={canvasAreaRef}
         className={`${styles.canvasArea} ${activeTool === "hand" ? styles.hand : ""}`}
         data-view={view}
+        onPointerDownCapture={handleCanvasPointerDown}
+        onPointerMove={handleCanvasPointerMove}
+        onPointerUp={handleCanvasPointerEnd}
+        onPointerCancel={handleCanvasPointerEnd}
+        onLostPointerCapture={handleCanvasLostPointerCapture}
       >
         <ReactFlow
           key={`${view}-${boards.length}`}
