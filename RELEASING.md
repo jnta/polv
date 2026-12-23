@@ -4,8 +4,7 @@ Processo para publicar uma versão do app desktop, da CLI e dos pacotes Linux.
 
 ## 1. Decisões antes da primeira publicação
 
-- [ ] Escolher e adicionar um `LICENSE` (por exemplo, MIT, Apache-2.0 ou outra licença) e
-      atualizar a seção **Licença** do `README.md`.
+- [x] Licença MIT adicionada em `LICENSE` e referenciada no `README.md`.
 - [ ] Tornar o repositório público (`gh repo edit jnta/polv --visibility public`) quando os
       históricos, arquivos e capturas estiverem revisados. Repositório privado faz os links
       de release retornarem 404 para outras pessoas.
@@ -53,11 +52,15 @@ ls -lh target/release/bundle/deb/Polv_0.1.0_amd64.deb \
        target/release/bundle/appimage/Polv_0.1.0_amd64.AppImage
 ```
 
-Gerar checksums na pasta de bundle:
+Gerar checksums com os nomes dos anexos (sem prefixo de pasta), para que
+`sha256sum -c SHA256SUMS` funcione na pasta em que os arquivos forem baixados:
 
 ```bash
-cd target/release/bundle
-sha256sum deb/Polv_0.1.0_amd64.deb appimage/Polv_0.1.0_amd64.AppImage > SHA256SUMS
+cd /home/jnta/Code/polv
+(
+  cd target/release/bundle/deb && sha256sum Polv_0.1.0_amd64.deb
+  cd ../appimage && sha256sum Polv_0.1.0_amd64.AppImage
+) > target/release/bundle/SHA256SUMS
 ```
 
 ## 4. Commit, tag e push

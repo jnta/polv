@@ -231,5 +231,4 @@ Contribuições são bem-vindas. Antes de abrir uma issue ou pull request:
 
 ## Licença
 
-A licença ainda não foi definida neste repositório. Até que um arquivo `LICENSE` seja
-adicionado, o código não possui permissão explícita de redistribuição.
+Distribuído sob a licença **MIT**. Consulte [`LICENSE`](LICENSE).
