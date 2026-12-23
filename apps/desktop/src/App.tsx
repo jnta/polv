@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ConfirmDialog } from "./components/ConfirmDialog";
 import { ToastRegion } from "./components/ToastRegion";
 import { FactoryRoom } from "./features/factory/FactoryRoom";
@@ -25,6 +25,11 @@ export default function App() {
   const hasRegisteredFactories = useWorkspace((s) => Object.keys(s.factoryRegistry).length > 0);
   const hasFactoryNodes = Boolean(snapshot?.nodes.some((node) => node.type === "factory"));
   const view = useWorkspace((s) => s.view);
+  const [documentVisible, setDocumentVisible] = useState(() =>
+    typeof document === "undefined" ? true : document.visibilityState !== "hidden",
+  );
+  const [windowFocused, setWindowFocused] = useState(true);
+  const pageActive = documentVisible && windowFocused;
   const hasActiveFactoryWork = useWorkspace(
     (s) =>
       s.factoryRuns.some((run) => run.run.status === "queued" || run.run.status === "running") ||
@@ -40,6 +45,31 @@ export default function App() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    const onVisibility = () => setDocumentVisible(document.visibilityState !== "hidden");
+    document.addEventListener("visibilitychange", onVisibility);
+    let unlisten: (() => void) | undefined;
+    let cancelled = false;
+    if (typeof window !== "undefined" && "__TAURI_INTERNALS__" in window) {
+      void import("@tauri-apps/api/window")
+        .then(async ({ getCurrentWindow }) => {
+          if (cancelled) return;
+          const off = await getCurrentWindow().onFocusChanged(({ payload }) => {
+            setWindowFocused(payload);
+          });
+          if (cancelled) off();
+          else unlisten = off;
+        })
+        .catch(() => {});
+    }
+    return () => {
+      cancelled = true;
+      document.removeEventListener("visibilitychange", onVisibility);
+      unlisten?.();
+    };
+  }, []);
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
@@ -107,7 +137,7 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (!onboarded || offline) return;
+    if (!onboarded || offline || !pageActive) return;
     let cancelled = false;
     const reconcile = async () => {
       if (cancelled || reconcileBusy.current) return;
@@ -133,17 +163,19 @@ export default function App() {
       window.clearTimeout(first);
       window.clearInterval(timer);
     };
-  }, [onboarded, offline, hasTypingSession, sessionReconcile]);
+  }, [onboarded, offline, hasTypingSession, sessionReconcile, pageActive]);
 
   useEffect(() => {
-    if (!onboarded) return;
+    if (!onboarded || !pageActive) return;
     void loadFactoryRegistry();
     const timer = window.setInterval(() => void loadFactoryRegistry(), 30_000);
     return () => window.clearInterval(timer);
-  }, [onboarded, loadFactoryRegistry]);
+  }, [onboarded, loadFactoryRegistry, pageActive]);
 
   useEffect(() => {
-    if (!onboarded || offline || (!hasFactoryNodes && !hasRegisteredFactories)) return;
+    if (!onboarded || offline || !pageActive || (!hasFactoryNodes && !hasRegisteredFactories)) {
+      return;
+    }
     let cancelled = false;
     let busy = false;
     const tick = async () => {
@@ -174,6 +206,7 @@ export default function App() {
     hasActiveFactoryWork,
     view,
     pollFactory,
+    pageActive,
   ]);
 
   useEffect(() => {
