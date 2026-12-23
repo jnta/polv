@@ -1783,11 +1783,11 @@ button.polvCheckbox.checked {
 }
 
 .polvRoadmapPhase .phaseTask {
-  cursor: pointer;
+  cursor: grab;
 }
 
 .polvRoadmapPhase .phaseTask:active {
-  cursor: pointer;
+  cursor: grabbing;
 }
 
 /* v33: ação destrutiva discreta no cabeçalho do board */

@@ -1466,7 +1466,7 @@ function BoardCanvasInner() {
               type="button"
               className={styles.toolBtn}
               aria-label={t("canvas.select")}
-              aria-pressed={tool === "select"}
+              aria-pressed={activeTool === "select"}
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => setTool("select")}
             >

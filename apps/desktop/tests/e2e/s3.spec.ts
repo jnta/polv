@@ -155,6 +155,7 @@ test("S3 canvas cursor follows tool and Space temporarily enables hand panning",
   const before = await viewport.evaluate((el) => (el as HTMLElement).style.transform);
   await page.keyboard.down("Space");
   await expect(hand).toHaveAttribute("aria-pressed", "true");
+  await expect(select).toHaveAttribute("aria-pressed", "false");
   await expect.poll(cursor).toBe("grab");
   await page.mouse.move(1340, 260);
   await page.mouse.down();
@@ -164,6 +165,7 @@ test("S3 canvas cursor follows tool and Space temporarily enables hand panning",
   const after = await viewport.evaluate((el) => (el as HTMLElement).style.transform);
   expect(after).not.toBe(before);
   await expect(hand).toHaveAttribute("aria-pressed", "false");
+  await expect(select).toHaveAttribute("aria-pressed", "true");
   await expect.poll(cursor).toBe("default");
 });
 
