@@ -194,6 +194,29 @@ test("S3 Space hand panning works after closing a focus dialog", async ({ page }
   await expect(hand).toHaveAttribute("aria-pressed", "false");
 });
 
+test("S3 Space hand panning works when focus is on a toolbar button", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Abrir board Checkout", exact: true }).click();
+  const pane = page.locator(".react-flow__pane");
+  const hand = page.getByRole("button", { name: "Mão" });
+  const viewport = page.locator(".react-flow__viewport");
+  const cursor = () => pane.evaluate((el) => getComputedStyle(el).cursor);
+
+  await page.getByRole("button", { name: "Filtros" }).focus();
+  await page.mouse.move(1340, 260);
+  const before = await viewport.evaluate((el) => (el as HTMLElement).style.transform);
+  await page.keyboard.down("Space");
+  await expect(hand).toHaveAttribute("aria-pressed", "true");
+  await expect.poll(cursor).toBe("grab");
+  await page.mouse.down();
+  await page.mouse.move(1280, 210, { steps: 6 });
+  await page.mouse.up();
+  await page.keyboard.up("Space");
+  const after = await viewport.evaluate((el) => (el as HTMLElement).style.transform);
+  expect(after).not.toBe(before);
+  await expect(page.getByRole("button", { name: "Fechar filtros" })).toHaveCount(0);
+});
+
 test("S3 node drag is not limited to the invisible board rectangle", async ({ page, request }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Abrir board Checkout", exact: true }).click();

@@ -152,6 +152,7 @@ function BoardCanvasInner() {
   const [rfNodes, setRfNodes] = useState<FlowNode[]>([]);
   const [busy, setBusy] = useState(false);
   const [spaceHeld, setSpaceHeld] = useState(false);
+  const spaceHeldRef = useRef(false);
   const [relationOpen, setRelationOpen] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [legendOpen, setLegendOpen] = useState(false);
@@ -921,39 +922,44 @@ function BoardCanvasInner() {
 
   useEffect(() => {
     function canPanWithSpace(target: EventTarget | null): boolean {
+      if (
+        document.querySelector(
+          '[role="dialog"], [role="menu"], [data-radix-popper-content-wrapper]',
+        )
+      ) {
+        return false;
+      }
       const el = target instanceof HTMLElement ? target : null;
       if (!el) return true;
-      if (el.closest('[role="dialog"], [role="menu"], [data-radix-popper-content-wrapper]')) {
-        return false;
-      }
-      if (el.closest('input, textarea, select, [contenteditable="true"], [role="textbox"]')) {
-        return false;
-      }
-      if (el.closest('button, a, [role="menuitem"], [role="option"]')) {
-        return Boolean(el.closest(".react-flow"));
-      }
-      return true;
+      return !el.closest('input, textarea, select, [contenteditable="true"], [role="textbox"]');
     }
     function onKeyDown(e: KeyboardEvent) {
-      if ((e.code !== "Space" && e.key !== " ") || e.repeat) return;
+      if (e.code !== "Space" && e.key !== " ") return;
+      if (e.repeat) {
+        if (spaceHeldRef.current) e.preventDefault();
+        return;
+      }
       if (!canPanWithSpace(e.target)) return;
       e.preventDefault();
+      spaceHeldRef.current = true;
       setSpaceHeld(true);
     }
     function onKeyUp(e: KeyboardEvent) {
       if (e.code === "Space" || e.key === " ") {
+        spaceHeldRef.current = false;
         setSpaceHeld(false);
       }
     }
     function onBlur() {
+      spaceHeldRef.current = false;
       setSpaceHeld(false);
     }
-    window.addEventListener("keydown", onKeyDown);
-    window.addEventListener("keyup", onKeyUp);
+    window.addEventListener("keydown", onKeyDown, true);
+    window.addEventListener("keyup", onKeyUp, true);
     window.addEventListener("blur", onBlur);
     return () => {
-      window.removeEventListener("keydown", onKeyDown);
-      window.removeEventListener("keyup", onKeyUp);
+      window.removeEventListener("keydown", onKeyDown, true);
+      window.removeEventListener("keyup", onKeyUp, true);
       window.removeEventListener("blur", onBlur);
     };
   }, []);
