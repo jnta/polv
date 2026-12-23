@@ -604,6 +604,7 @@
 }
 
 .advanced {
+  flex: none;
   border: 1px solid var(--lq-border);
   border-radius: var(--lq-radius-12);
   background: var(--lq-surface);

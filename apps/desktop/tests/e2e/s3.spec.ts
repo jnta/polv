@@ -240,3 +240,27 @@ test("S3 node drag is not limited to the invisible board rectangle", async ({ pa
     })
     .toBeLessThan(0);
 });
+
+test("S3 + menu inicia nova sessão e redireciona fábrica ausente para configuração", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Abrir board Checkout", exact: true }).click();
+  await page.getByRole("button", { name: "Novo node" }).click();
+  const menu = page.getByRole("menu");
+  await expect(menu.getByRole("menuitem", { name: "Nova sessão" })).toBeVisible();
+  await expect(menu.getByRole("menuitem", { name: "Instanciar fábrica" })).toBeVisible();
+  await menu.getByRole("menuitem", { name: "Nova sessão" }).click();
+  const wizard = page.getByRole("dialog", { name: "Nova sessão" });
+  await expect(wizard).toBeVisible();
+  await expect(wizard.getByRole("combobox", { name: "Board ou fase de destino" })).toContainText(
+    "Checkout",
+  );
+  await page.keyboard.press("Escape");
+  await expect(wizard).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Novo node" }).click();
+  await page.getByRole("menuitem", { name: "Instanciar fábrica" }).click();
+  await expect(page.getByRole("heading", { name: "Fábrica", level: 1 })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Nova fábrica" })).toBeVisible();
+});

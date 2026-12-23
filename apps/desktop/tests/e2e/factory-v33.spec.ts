@@ -699,6 +699,42 @@ test("S6 instância no board e Sala priorizam gate, ordem real, ajustes e víncu
   }
 });
 
+test("S6 + menu instancia fábrica existente no board atual", async ({ page, request }) => {
+  const root = await mkdtemp(join(tmpdir(), "polv-plus-factory-"));
+  try {
+    await writePracticeFactory(root);
+    await registerPracticeFactory(page, root);
+    await page.getByRole("button", { name: "Abrir board Checkout", exact: true }).click();
+    await page.getByRole("button", { name: "Novo node" }).click();
+    await page.getByRole("menuitem", { name: "Instanciar fábrica" }).click();
+    const dialog = page.getByRole("dialog", { name: "Instanciar fábrica" });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByLabel("Fábrica")).toHaveValue(/factory-/);
+    await dialog.getByLabel("Linha de produção").selectOption({ label: "Linha B" });
+    await expect(dialog.getByLabel("Nome da instância")).toHaveValue("Fábrica Prática · Linha B");
+    await dialog.getByLabel("Board").selectOption({ label: "Checkout" });
+    await dialog.getByLabel("Nome da instância").fill("Operação Plus");
+    await dialog.getByRole("button", { name: "Adicionar ao board" }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(page.getByText(/Instância “Operação Plus” adicionada ao board/)).toBeVisible();
+    const node = page.locator(".polvNode", { hasText: "Operação Plus" });
+    await expect(node).toBeVisible();
+    await expect(node.getByText(/Fábrica Prática/)).toBeVisible();
+
+    const data = await loadWorkspace(request);
+    const created = data.nodes.find(
+      (item: { type: string; title: string }) =>
+        item.type === "factory" && item.title === "Operação Plus",
+    );
+    expect(created).toBeTruthy();
+    expect(created.board).toBe("checkout");
+    expect(created.lineId).toBe("linha-b");
+    expect(typeof created.factoryId).toBe("string");
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
 test("S6 Sala sem linha, cancelar, repetir e mobile sem overflow", async ({ page, request }) => {
   const snapshot = await loadWorkspace(request);
   const boards = Object.values(snapshot.boards) as Array<{ id: string; name: string }>;

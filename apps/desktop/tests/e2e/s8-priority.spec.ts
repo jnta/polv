@@ -196,4 +196,24 @@ test("S8 nova sessão em tela única com avançado recolhido, validação e mobi
   await expect(mobile.getByRole("button", { name: "Criar sessão" })).toBeVisible();
   await expect(mobile.getByRole("button", { name: "Cancelar" })).toBeVisible();
   await noOverflow(page);
+
+  await mobile.getByRole("button", { name: /Agente e nome/ }).click();
+  await expect(mobile.getByRole("heading", { name: "Agente" })).toBeVisible();
+  const mobileBody = mobile.locator("form > div").first();
+  await expect
+    .poll(() => mobileBody.evaluate((el) => el.scrollHeight - el.clientHeight))
+    .toBeGreaterThan(0);
+  const dialogBox = await mobile.boundingBox();
+  if (dialogBox) {
+    await page.mouse.move(dialogBox.x + dialogBox.width / 2, dialogBox.y + dialogBox.height / 2);
+    await page.mouse.wheel(0, 500);
+  }
+  await expect.poll(() => mobileBody.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+  const bodyBox = await mobileBody.boundingBox();
+  const titleBox = await mobile.getByLabel("Nome da sessão").boundingBox();
+  if (bodyBox && titleBox) {
+    expect(titleBox.y).toBeGreaterThanOrEqual(bodyBox.y);
+    expect(titleBox.y + titleBox.height).toBeLessThanOrEqual(bodyBox.y + bodyBox.height + 1);
+  }
+  await noOverflow(page);
 });

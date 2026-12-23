@@ -22,6 +22,7 @@ import { Icon } from "../../components/Icon";
 import { RelationDialog } from "../../components/RelationDialog";
 import { t } from "../../i18n/ptBR";
 import {
+  type FactoryDetail,
   NODE_LABEL,
   type NodeType,
   type PolvNode,
@@ -31,6 +32,7 @@ import {
   type WorkspaceSnapshot,
 } from "../../lib/types";
 import { useWorkspace } from "../../store/workspace";
+import { FactoryInstantiateDialog } from "../factory/FactoryInstantiateDialog";
 import { scopeOfNode } from "../search/search";
 import styles from "./Canvas.module.css";
 import { countQuick, isDefaultFilter, matchesNode } from "./filters";
@@ -153,6 +155,7 @@ function BoardCanvasInner() {
   const [syncedFlowNodes, setSyncedFlowNodes] = useState<FlowNode[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [relationOpen, setRelationOpen] = useState(false);
+  const [instantiateOpen, setInstantiateOpen] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [legendOpen, setLegendOpen] = useState(false);
   const [fitReady, setFitReady] = useState(0);
@@ -364,6 +367,22 @@ function BoardCanvasInner() {
   );
 
   const handleOpenPhase = useCallback((pid: string) => setView(`phase:${pid}`), [setView]);
+
+  const handleInstantiateFactory = useCallback(async () => {
+    const hasUsable = (registry: Record<string, FactoryDetail>) =>
+      Object.values(registry).some(
+        (detail) => detail.exists && (detail.view?.lines.length ?? 0) > 0,
+      );
+    const state = useWorkspace.getState();
+    if (!hasUsable(state.factoryRegistry)) {
+      await state.loadFactoryRegistry();
+    }
+    if (!hasUsable(useWorkspace.getState().factoryRegistry)) {
+      setView("factory");
+      return;
+    }
+    setInstantiateOpen(true);
+  }, [setView]);
 
   const handleAddDeliverable = useCallback(
     async (pid: string) => {
@@ -1245,6 +1264,13 @@ function BoardCanvasInner() {
           />
         ) : null}
 
+        {instantiateOpen ? (
+          <FactoryInstantiateDialog
+            defaultBoardId={activeBoard && activeBoard.layout !== "roadmap" ? activeBoard.id : null}
+            onClose={() => setInstantiateOpen(false)}
+          />
+        ) : null}
+
         <div className={styles.canvasBottom}>
           <div className={styles.legendDock} ref={legendDockRef}>
             {legendOpen ? (
@@ -1352,6 +1378,21 @@ function BoardCanvasInner() {
                   >
                     <Icon name="kanban" size={15} />
                     {t("canvas.newKanban")}
+                  </DropdownMenu.Item>
+                  <DropdownMenu.Separator className={styles.newMenuSeparator} />
+                  <DropdownMenu.Item
+                    className={styles.newMenuItem}
+                    onSelect={() => openNewSession()}
+                  >
+                    <Icon name="sparkle" size={15} />
+                    {t("shell.newSession")}
+                  </DropdownMenu.Item>
+                  <DropdownMenu.Item
+                    className={styles.newMenuItem}
+                    onSelect={() => void handleInstantiateFactory()}
+                  >
+                    <Icon name="layers" size={15} />
+                    {t("canvas.instantiateFactory")}
                   </DropdownMenu.Item>
                 </DropdownMenu.Content>
               </DropdownMenu.Portal>

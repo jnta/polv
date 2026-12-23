@@ -33,6 +33,7 @@ import type {
 import { useWorkspace } from "../../store/workspace";
 import { FactoryFilesPanel, type PendingFactoryFile } from "./FactoryFilesPanel";
 import styles from "./FactoryPage.module.css";
+import { factoryInstancePlacement } from "./factoryInstance";
 import { orderedStages, stageDisplayName } from "./lineGraph";
 
 type DetailTab = "blueprint" | "files" | "resources" | "metrics";
@@ -1056,11 +1057,7 @@ export function FactoryPage() {
       const existing =
         snapshot?.nodes.filter((node) => node.board === instanceBoard && node.type === "factory")
           .length ?? 0;
-      const x = Math.max(
-        16,
-        Math.min(60 + (existing % 2) * 40, Math.max(16, (board?.w ?? 1160) - 1080)),
-      );
-      const y = 112 + existing * 40;
+      const { x, y } = factoryInstancePlacement(board, existing);
       await useWorkspace.getState().createNode({
         kind: "factory",
         board: instanceBoard,
