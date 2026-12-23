@@ -49,6 +49,7 @@ import {
 const EDGE_TYPES = EDGE_TYPES_MAP as unknown as EdgeTypes;
 const NODE_TYPES = NODE_TYPES_MAP as unknown as NodeTypes;
 const RELATION_FILTER_ORDER = REL_ORDER;
+const CANVAS_EXTENT = 100_000;
 
 const REL_HEX: Record<RelationType, string> = {
   context: "#7051a3",
@@ -684,24 +685,17 @@ function BoardCanvasInner() {
         if (change.type !== "position" || !change.position) return change;
         const orig = lookup[change.id];
         if (!orig) return change;
-        let minX: number;
-        let minY: number;
-        let maxX: number;
-        let maxY: number;
-        if (orig.board === "phase") {
-          minX = 8;
-          minY = 8;
-          maxX = Math.max(8, 1120 - orig.w - 8);
-          maxY = Math.max(8, 650 - orig.h - 8);
-        } else {
-          const b = snapshot.boards[orig.board];
-          const bx = b?.x ?? 0;
-          const by = b?.y ?? 0;
-          minX = bx + 8;
-          minY = by + 96;
-          maxX = bx + Math.max(8, (b?.w ?? 1160) - orig.w - 8);
-          maxY = by + Math.max(100, (b?.h ?? 720) - orig.h - 8);
-        }
+        const origin =
+          orig.board === "phase"
+            ? { x: 0, y: 0 }
+            : {
+                x: snapshot.boards[orig.board]?.x ?? 0,
+                y: snapshot.boards[orig.board]?.y ?? 0,
+              };
+        const minX = origin.x - CANVAS_EXTENT;
+        const minY = origin.y - CANVAS_EXTENT;
+        const maxX = Math.max(minX, origin.x + CANVAS_EXTENT - orig.w);
+        const maxY = Math.max(minY, origin.y + CANVAS_EXTENT - orig.h);
         return {
           ...change,
           position: {
@@ -723,20 +717,12 @@ function BoardCanvasInner() {
           const orig = lookup[n.id];
           if (!orig) return null;
           const origin = nodeOrigin(orig);
-          let x = n.position.x - origin.ox;
-          let y = n.position.y - origin.oy;
-          if (orig.board === "phase") {
-            const maxX = Math.max(8, 1120 - (orig.w ?? 200) - 8);
-            const maxY = Math.max(8, 650 - (orig.h ?? 180) - 8);
-            x = Math.min(Math.max(8, n.position.x), maxX);
-            y = Math.min(Math.max(8, n.position.y), maxY);
-          } else {
-            const b = snapshot.boards[orig.board];
-            const maxX = Math.max(0, (b?.w ?? 1160) - (orig.w ?? 200) - 8);
-            const maxY = Math.max(100, (b?.h ?? 720) - (orig.h ?? 180) - 8);
-            x = Math.min(Math.max(8, x), maxX);
-            y = Math.min(Math.max(96, y), maxY);
-          }
+          const rawX = n.position.x - origin.ox;
+          const rawY = n.position.y - origin.oy;
+          const maxX = Math.max(-CANVAS_EXTENT, CANVAS_EXTENT - (orig.w ?? 200));
+          const maxY = Math.max(-CANVAS_EXTENT, CANVAS_EXTENT - (orig.h ?? 180));
+          const x = Math.min(Math.max(-CANVAS_EXTENT, rawX), maxX);
+          const y = Math.min(Math.max(-CANVAS_EXTENT, rawY), maxY);
           return { id: n.id, x: Math.round(x), y: Math.round(y) };
         })
         .filter((m): m is { id: string; x: number; y: number } => Boolean(m));
@@ -748,7 +734,7 @@ function BoardCanvasInner() {
         }
       }
     },
-    [lookup, nodeOrigin, snapshot.boards, moveNodes, showToast],
+    [lookup, nodeOrigin, moveNodes, showToast],
   );
 
   const createAtCenter = useCallback(
@@ -767,20 +753,15 @@ function BoardCanvasInner() {
           kanban: { title: t("ui.novo-quadro-kanban"), w: 560, h: 380 },
         };
         const def = defaults[kind];
-        let x: number;
-        let y: number;
-        if (activePhase) {
-          x = Math.max(24, Math.round((1120 - def.w) / 2));
-          y = Math.max(120, Math.round((650 - def.h) / 2));
-        } else {
-          const rect = document.querySelector(`.${styles.canvasArea}`)?.getBoundingClientRect();
-          const world = screenToFlowPosition({
-            x: (rect?.left ?? 400) + (rect?.width ?? 800) / 2,
-            y: (rect?.top ?? 200) + (rect?.height ?? 500) / 2,
-          });
-          x = Math.round(world.x - targetBoard.x - def.w / 2);
-          y = Math.round(world.y - targetBoard.y - def.h / 2);
-        }
+        const rect = document.querySelector(`.${styles.canvasArea}`)?.getBoundingClientRect();
+        const world = screenToFlowPosition({
+          x: (rect?.left ?? 400) + (rect?.width ?? 800) / 2,
+          y: (rect?.top ?? 200) + (rect?.height ?? 500) / 2,
+        });
+        const originX = activePhase ? 0 : targetBoard.x;
+        const originY = activePhase ? 0 : targetBoard.y;
+        const x = Math.round(world.x - originX - def.w / 2);
+        const y = Math.round(world.y - originY - def.h / 2);
         const scope = activePhase ? activePhase.id : targetBoard.id;
         const siblings = snapshot.nodes.filter((n) =>
           scope === activePhase?.id
@@ -796,26 +777,33 @@ function BoardCanvasInner() {
               py + def.h + margin <= n.y ||
               n.y + n.h + margin <= py,
           );
-        const bounds = activePhase
-          ? { minX: 16, minY: 32, maxX: 1120 - def.w - 16, maxY: 650 - def.h - 16 }
-          : {
-              minX: 16,
-              minY: 112,
-              maxX: targetBoard.w - def.w - 16,
-              maxY: targetBoard.h - def.h - 16,
-            };
-        const clampX = (value: number) =>
-          Math.min(Math.max(bounds.minX, value), Math.max(bounds.minX, bounds.maxX));
-        const clampY = (value: number) =>
-          Math.min(Math.max(bounds.minY, value), Math.max(bounds.minY, bounds.maxY));
+        const minX = -CANVAS_EXTENT;
+        const minY = -CANVAS_EXTENT;
+        const maxX = Math.max(minX, CANVAS_EXTENT - def.w);
+        const maxY = Math.max(minY, CANVAS_EXTENT - def.h);
+        const clampX = (value: number) => Math.min(Math.max(minX, value), maxX);
+        const clampY = (value: number) => Math.min(Math.max(minY, value), maxY);
         let fx = Math.round(clampX(x));
         let fy = Math.round(clampY(y));
         if (!fits(fx, fy)) {
           const step = 16;
+          const maxRadius = 1024;
+          const baseX = fx;
+          const baseY = fy;
           let best: [number, number] | null = null;
           let bestDistance = Number.POSITIVE_INFINITY;
-          for (let px = bounds.minX; px <= bounds.maxX; px += step) {
-            for (let py = bounds.minY; py <= bounds.maxY; py += step) {
+          for (let radius = step; radius <= maxRadius && !best; radius += step) {
+            const candidates: [number, number][] = [];
+            for (let offset = -radius; offset <= radius; offset += step) {
+              candidates.push([baseX + offset, baseY - radius]);
+              candidates.push([baseX + offset, baseY + radius]);
+              if (Math.abs(offset) < radius) {
+                candidates.push([baseX - radius, baseY + offset]);
+                candidates.push([baseX + radius, baseY + offset]);
+              }
+            }
+            for (const [px, py] of candidates) {
+              if (px < minX || px > maxX || py < minY || py > maxY) continue;
               if (!fits(px, py)) continue;
               const distance = (px - x) ** 2 + (py - y) ** 2;
               if (distance < bestDistance) {
@@ -827,27 +815,6 @@ function BoardCanvasInner() {
           if (best) {
             fx = best[0];
             fy = best[1];
-          } else {
-            let leastOverlap: [number, number] | null = null;
-            let leastArea = Number.POSITIVE_INFINITY;
-            for (let px = bounds.minX; px <= bounds.maxX; px += step) {
-              for (let py = bounds.minY; py <= bounds.maxY; py += step) {
-                let area = 0;
-                for (const n of siblings) {
-                  const ox = Math.min(px + def.w, n.x + n.w) - Math.max(px, n.x);
-                  const oy = Math.min(py + def.h, n.y + n.h) - Math.max(py, n.y);
-                  if (ox > 0 && oy > 0) area += ox * oy;
-                }
-                if (area < leastArea) {
-                  leastArea = area;
-                  leastOverlap = [px, py];
-                }
-              }
-            }
-            if (leastOverlap) {
-              fx = leastOverlap[0];
-              fy = leastOverlap[1];
-            }
           }
         }
         const nodeId = await createNode({
@@ -954,12 +921,18 @@ function BoardCanvasInner() {
 
   useEffect(() => {
     function canPanWithSpace(target: EventTarget | null): boolean {
-      const el = target as HTMLElement | null;
-      if (!el?.closest) return true;
-      if (el.closest('[role="dialog"]')) return false;
-      return !el.closest(
-        'input, textarea, select, button, a, [contenteditable="true"], [role="textbox"], [role="menuitem"], [role="option"]',
-      );
+      const el = target instanceof HTMLElement ? target : null;
+      if (!el) return true;
+      if (el.closest('[role="dialog"], [role="menu"], [data-radix-popper-content-wrapper]')) {
+        return false;
+      }
+      if (el.closest('input, textarea, select, [contenteditable="true"], [role="textbox"]')) {
+        return false;
+      }
+      if (el.closest('button, a, [role="menuitem"], [role="option"]')) {
+        return Boolean(el.closest(".react-flow"));
+      }
+      return true;
     }
     function onKeyDown(e: KeyboardEvent) {
       if ((e.code !== "Space" && e.key !== " ") || e.repeat) return;
@@ -997,16 +970,52 @@ function BoardCanvasInner() {
     }
     let bounds: { x: number; y: number; w: number; h: number } | null = null;
     if (activeBoard) {
-      bounds = { x: activeBoard.x, y: activeBoard.y, w: activeBoard.w, h: activeBoard.h };
+      const bx = activeBoard.x;
+      const by = activeBoard.y;
+      let minX = bx;
+      let minY = by;
+      let maxX = bx + activeBoard.w;
+      let maxY = by + activeBoard.h;
+      if (activeBoard.layout !== "roadmap") {
+        for (const n of snapshot.nodes) {
+          if (n.board !== activeBoard.id) continue;
+          minX = Math.min(minX, bx + n.x);
+          minY = Math.min(minY, by + n.y);
+          maxX = Math.max(maxX, bx + n.x + n.w);
+          maxY = Math.max(maxY, by + n.y + n.h);
+        }
+      }
+      bounds = {
+        x: minX,
+        y: minY,
+        w: Math.max(1, maxX - minX),
+        h: Math.max(1, maxY - minY),
+      };
     } else if (activePhase) {
-      bounds = { x: 0, y: 0, w: 1120, h: 650 };
+      let minX = 0;
+      let minY = 0;
+      let maxX = 1120;
+      let maxY = 650;
+      for (const n of snapshot.nodes) {
+        if (n.board !== "phase" || n.phase !== activePhase.id) continue;
+        minX = Math.min(minX, n.x);
+        minY = Math.min(minY, n.y);
+        maxX = Math.max(maxX, n.x + n.w);
+        maxY = Math.max(maxY, n.y + n.h);
+      }
+      bounds = {
+        x: minX,
+        y: minY,
+        w: Math.max(1, maxX - minX),
+        h: Math.max(1, maxY - minY),
+      };
     }
     if (!bounds) return;
     const padX = isGlobal ? 28 : 40;
     const padTop = isGlobal ? 32 : 24;
     const padBottom = isGlobal ? 32 : 88;
     let z = Math.max(
-      0.18,
+      0.15,
       Math.min(
         1.28,
         Math.min((width - padX * 2) / bounds.w, (height - padTop - padBottom) / bounds.h),
@@ -1026,7 +1035,7 @@ function BoardCanvasInner() {
       y = padTop + Math.max(0, (height - padTop - padBottom - bounds.h * z) / 2) - bounds.y * z;
     }
     void setViewport({ x, y, zoom: z }, { duration: 0 });
-  }, [activeBoard, activePhase, fitView, isGlobal, setViewport]);
+  }, [activeBoard, activePhase, fitView, isGlobal, setViewport, snapshot.nodes]);
 
   const fitKey = `${view}:${boards.length}:${activeBoard?.x ?? ""}:${activeBoard?.y ?? ""}:${activeBoard?.w ?? ""}:${activeBoard?.h ?? ""}:${phaseId ?? ""}`;
 

@@ -166,3 +166,55 @@ test("S3 canvas cursor follows tool and Space temporarily enables hand panning",
   await expect(hand).toHaveAttribute("aria-pressed", "false");
   await expect.poll(cursor).toBe("default");
 });
+
+test("S3 Space hand panning works after closing a focus dialog", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Abrir board Checkout", exact: true }).click();
+  await page.locator('.polvNode[data-node-id="note-research"] .polvExpandBtn').click();
+  await expect(page.getByRole("dialog", { name: "Pesquisa de checkout" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+
+  const pane = page.locator(".react-flow__pane");
+  const hand = page.getByRole("button", { name: "Mão" });
+  const viewport = page.locator(".react-flow__viewport");
+  const cursor = () => pane.evaluate((el) => getComputedStyle(el).cursor);
+  const before = await viewport.evaluate((el) => (el as HTMLElement).style.transform);
+
+  await page.keyboard.down("Space");
+  await expect(hand).toHaveAttribute("aria-pressed", "true");
+  await expect.poll(cursor).toBe("grab");
+  await page.mouse.move(1340, 260);
+  await page.mouse.down();
+  await page.mouse.move(1280, 210, { steps: 6 });
+  await page.mouse.up();
+  await page.keyboard.up("Space");
+  const after = await viewport.evaluate((el) => (el as HTMLElement).style.transform);
+  expect(after).not.toBe(before);
+  await expect(hand).toHaveAttribute("aria-pressed", "false");
+});
+
+test("S3 node drag is not limited to the invisible board rectangle", async ({ page, request }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Abrir board Checkout", exact: true }).click();
+  const node = page.locator('.polvNode[data-node-id="note-research"]');
+  const box = await node.boundingBox();
+  expect(box).not.toBeNull();
+  if (box) {
+    const startY = box.y + box.height / 2;
+    const endY = Math.max(2, startY - 230);
+    await page.mouse.move(box.x + box.width / 2, startY);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2, endY, { steps: 10 });
+    await page.mouse.up();
+  }
+  await expect
+    .poll(async () => {
+      const res = await request.post("http://127.0.0.1:4174/__ipc/workspace_load", { data: {} });
+      const n = (await res.json()).data.nodes.find(
+        (item: { id: string }) => item.id === "note-research",
+      );
+      return n.y as number;
+    })
+    .toBeLessThan(0);
+});

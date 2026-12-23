@@ -238,25 +238,19 @@ pub fn estimate_tokens(node: &Node) -> i64 {
     ((chars + 3) / 4).max(1)
 }
 
-fn position_bounds(boards: &BTreeMap<String, Board>, node: &Node) -> (f64, f64, f64, f64) {
-    let (width, height) = if node.board == "phase" {
-        (1120.0, 650.0)
-    } else {
-        let board = boards.get(&node.board);
-        (
-            board.map(|b| b.w).unwrap_or(1160.0),
-            board.map(|b| b.h).unwrap_or(720.0),
-        )
-    };
-    let min_x = 8.0;
-    let min_y = 8.0;
-    let max_x = (width - node.w - 8.0).max(min_x);
-    let max_y = (height - node.h - 8.0).max(min_y);
+/// Limite amplo do canvas (posições relativas ao board/fase).
+pub const CANVAS_EXTENT: f64 = 100_000.0;
+
+fn position_bounds(node: &Node) -> (f64, f64, f64, f64) {
+    let min_x = -CANVAS_EXTENT;
+    let min_y = -CANVAS_EXTENT;
+    let max_x = (CANVAS_EXTENT - node.w).max(min_x);
+    let max_y = (CANVAS_EXTENT - node.h).max(min_y);
     (min_x, min_y, max_x, max_y)
 }
 
-fn clamp_position(boards: &BTreeMap<String, Board>, node: &Node, x: f64, y: f64) -> (f64, f64) {
-    let (min_x, min_y, max_x, max_y) = position_bounds(boards, node);
+fn clamp_position(node: &Node, x: f64, y: f64) -> (f64, f64) {
+    let (min_x, min_y, max_x, max_y) = position_bounds(node);
     (x.clamp(min_x, max_x), y.clamp(min_y, max_y))
 }
 
@@ -1003,7 +997,7 @@ pub fn move_nodes(
             let node = snapshot
                 .node(id)
                 .ok_or_else(|| CoreError::NotFound(format!("node {id}")))?;
-            clamp_position(&snapshot.boards, node, *x, *y)
+            clamp_position(node, *x, *y)
         };
         let node = snapshot
             .node_mut(id)
@@ -1101,7 +1095,7 @@ pub fn update_node(
         || obj.contains_key("w")
         || obj.contains_key("h")
     {
-        let (cx, cy) = clamp_position(&snapshot.boards, &node, node.x, node.y);
+        let (cx, cy) = clamp_position(&node, node.x, node.y);
         node.x = cx;
         node.y = cy;
     }
@@ -1551,11 +1545,12 @@ mod tests {
     }
 
     #[test]
-    fn phase_and_board_nodes_are_clamped_to_bounds() {
+    fn nodes_move_beyond_board_bounds_with_broad_canvas_limit() {
         let mut s = example_snapshot();
         move_nodes(&mut s, &[("rm-contracts".to_string(), -500.0, -500.0)]).unwrap();
         let phase_task = s.node("rm-contracts").unwrap();
-        assert_eq!((phase_task.x, phase_task.y), (8.0, 8.0));
+        assert_eq!((phase_task.x, phase_task.y), (-500.0, -500.0));
+
         update_node(
             &mut s,
             "rm-contracts",
@@ -1564,19 +1559,26 @@ mod tests {
         )
         .unwrap();
         let phase_task = s.node("rm-contracts").unwrap();
-        assert_eq!((phase_task.x, phase_task.y), (8.0, 8.0));
+        assert_eq!((phase_task.x, phase_task.y), (-5000.0, -5000.0));
 
         update_node(
             &mut s,
             "note-research",
-            &json!({"x": -5000, "y": -5000}),
+            &json!({"x": 5000, "y": 5000}),
             false,
         )
         .unwrap();
         let note = s.node("note-research").unwrap();
-        assert!(note.x >= 8.0 && note.y >= 8.0);
-        assert!(note.x + note.w <= 1160.0 - 8.0);
-        assert!(note.y + note.h <= 720.0 - 8.0);
+        assert_eq!((note.x, note.y), (5000.0, 5000.0));
+
+        move_nodes(
+            &mut s,
+            &[("note-research".to_string(), -500_000.0, 500_000.0)],
+        )
+        .unwrap();
+        let note = s.node("note-research").unwrap();
+        assert_eq!(note.x, -CANVAS_EXTENT);
+        assert_eq!(note.y, CANVAS_EXTENT - note.h);
     }
 
     #[test]
