@@ -571,18 +571,31 @@ fn migrate(conn: &Connection) -> StoreResult<()> {
     }
     let version: i64 = conn.query_row("PRAGMA user_version", [], |r| r.get(0))?;
     if version < 3 {
-        conn.execute_batch(
-            "BEGIN;
-             ALTER TABLE factory_runs ADD COLUMN config_hash TEXT;
-             ALTER TABLE factory_runs ADD COLUMN config_snapshot_json TEXT;
-             ALTER TABLE factory_runs ADD COLUMN instance_node_id TEXT;
-             ALTER TABLE factory_runs ADD COLUMN board_id TEXT;
-             ALTER TABLE factory_runs ADD COLUMN task_node_id TEXT;
-             ALTER TABLE factory_runs ADD COLUMN context_json TEXT;
-             ALTER TABLE factory_stage_runs ADD COLUMN scope_path TEXT NOT NULL DEFAULT 'root';
-             ALTER TABLE factory_stage_runs ADD COLUMN visit INTEGER NOT NULL DEFAULT 1;
-             ALTER TABLE factory_stage_runs ADD COLUMN entry_kind TEXT NOT NULL DEFAULT 'transition';
-             CREATE TABLE IF NOT EXISTS factory_decisions (
+        conn.execute_batch("BEGIN;")?;
+        let result = (|| -> StoreResult<()> {
+            for (table, column, definition) in [
+                ("factory_runs", "config_hash", "TEXT"),
+                ("factory_runs", "config_snapshot_json", "TEXT"),
+                ("factory_runs", "instance_node_id", "TEXT"),
+                ("factory_runs", "board_id", "TEXT"),
+                ("factory_runs", "task_node_id", "TEXT"),
+                ("factory_runs", "context_json", "TEXT"),
+                (
+                    "factory_stage_runs",
+                    "scope_path",
+                    "TEXT NOT NULL DEFAULT 'root'",
+                ),
+                ("factory_stage_runs", "visit", "INTEGER NOT NULL DEFAULT 1"),
+                (
+                    "factory_stage_runs",
+                    "entry_kind",
+                    "TEXT NOT NULL DEFAULT 'transition'",
+                ),
+            ] {
+                add_column_if_missing(conn, table, column, definition)?;
+            }
+            conn.execute_batch(
+            "CREATE TABLE IF NOT EXISTS factory_decisions (
                id TEXT PRIMARY KEY,
                run_id TEXT NOT NULL,
                scope_path TEXT NOT NULL DEFAULT 'root',
@@ -631,9 +644,36 @@ fn migrate(conn: &Connection) -> StoreResult<()> {
                finished_at INTEGER
              );
              CREATE INDEX IF NOT EXISTS idx_factory_scopes_run ON factory_scopes(run_id, created_at);
-             PRAGMA user_version=3;
-             COMMIT;",
-        )?;
+             PRAGMA user_version=3;",
+            )?;
+            Ok(())
+        })();
+        match result {
+            Ok(()) => conn.execute_batch("COMMIT")?,
+            Err(err) => {
+                let _ = conn.execute_batch("ROLLBACK");
+                return Err(err);
+            }
+        }
+    }
+    Ok(())
+}
+
+fn add_column_if_missing(
+    conn: &Connection,
+    table: &str,
+    column: &str,
+    definition: &str,
+) -> StoreResult<()> {
+    let exists: i64 = conn.query_row(
+        &format!("SELECT COUNT(*) FROM pragma_table_info('{table}') WHERE name = ?1"),
+        params![column],
+        |row| row.get(0),
+    )?;
+    if exists == 0 {
+        conn.execute_batch(&format!(
+            "ALTER TABLE {table} ADD COLUMN {column} {definition};"
+        ))?;
     }
     Ok(())
 }
@@ -1285,6 +1325,43 @@ mod tests {
         delete_factory(&conn, "factory-1").unwrap();
         assert!(list_factories(&conn).unwrap().is_empty());
         assert!(list_factory_runs(&conn, None, 10).unwrap().is_empty());
+    }
+
+    #[test]
+    fn migration_v3_is_idempotent_for_partially_migrated_database() {
+        let dir = tempdir().unwrap();
+        let path = dir.path().join("partial.sqlite");
+        {
+            let conn = Connection::open(&path).unwrap();
+            conn.execute_batch(
+                "CREATE TABLE factory_runs (id TEXT PRIMARY KEY, factory_id TEXT NOT NULL,
+                   line_id TEXT NOT NULL, line_path TEXT NOT NULL, trigger TEXT NOT NULL,
+                   prompt TEXT NOT NULL, status TEXT NOT NULL, error TEXT,
+                   state_json TEXT NOT NULL, created_at INTEGER NOT NULL,
+                   started_at INTEGER, finished_at INTEGER, updated_at INTEGER NOT NULL);
+                 CREATE TABLE factory_stage_runs (id TEXT PRIMARY KEY, run_id TEXT NOT NULL,
+                   stage TEXT NOT NULL, worker TEXT NOT NULL, ordinal INTEGER NOT NULL,
+                   status TEXT NOT NULL, output TEXT, error TEXT,
+                   created_at INTEGER NOT NULL, started_at INTEGER, finished_at INTEGER);
+                 ALTER TABLE factory_runs ADD COLUMN config_hash TEXT;
+                 ALTER TABLE factory_stage_runs ADD COLUMN scope_path TEXT NOT NULL DEFAULT 'root';
+                 PRAGMA user_version=2;",
+            )
+            .unwrap();
+        }
+        let conn = open(&path).unwrap();
+        let version: i64 = conn
+            .query_row("PRAGMA user_version", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(version, SCHEMA_VERSION);
+        let columns: i64 = conn
+            .query_row(
+                "SELECT COUNT(*) FROM pragma_table_info('factory_runs') WHERE name = 'config_hash'",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(columns, 1);
     }
 }
 
