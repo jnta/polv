@@ -150,6 +150,7 @@ function BoardCanvasInner() {
   const setPendingFocusNode = useWorkspace((s) => s.setPendingFocusNode);
 
   const [rfNodes, setRfNodes] = useState<FlowNode[]>([]);
+  const [syncedFlowNodes, setSyncedFlowNodes] = useState<FlowNode[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [relationOpen, setRelationOpen] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -442,11 +443,12 @@ function BoardCanvasInner() {
   }, [selectedNodes, activePhase, activeBoard, createContextFromSelection, showToast]);
 
   const baseFlowNodes = useMemo(() => {
+    if (isGlobal) return [] as FlowNode[];
     const flow: FlowNode[] = [];
     const makeNodeData = (node: PolvNode): PolvNodeData => ({
       node,
       lookup,
-      inGlobal: isGlobal,
+      inGlobal: false,
       onOpen: handleOpenNode,
       onOpenNode: handleOpenNodeById,
       onResize: handleResizeNode,
@@ -457,75 +459,7 @@ function BoardCanvasInner() {
       return { x: (b?.x ?? 0) + n.x, y: (b?.y ?? 0) + n.y };
     };
 
-    if (isGlobal) {
-      for (const board of boards) {
-        if (board.layout === "roadmap") {
-          const data: RoadmapNodeData = {
-            board,
-            nodes: lookup,
-            visibleIds: filteredIds,
-            inBoardView: false,
-            onOpenBoard: handleOpenBoard,
-            onDeleteBoard: handleDeleteBoard,
-            onOpenPhase: handleOpenPhase,
-            onAddDeliverable: (pid) => void handleAddDeliverable(pid),
-            onMoveDeliverable: (nid, pid) => void handleMoveDeliverable(nid, pid),
-          };
-          flow.push({
-            id: `board-${board.id}`,
-            type: "roadmapBoard",
-            position: { x: board.x, y: board.y },
-            width: board.w,
-            height: board.h,
-            data: data as unknown as Record<string, unknown>,
-            draggable: false,
-            selectable: false,
-            zIndex: -1,
-          });
-        } else {
-          const bnodes = snapshot.nodes.filter((n) => n.board === board.id);
-          const bedges = snapshot.edges.filter((e) => e.scope === board.id);
-          const data: BoardNodeData = {
-            board,
-            boardIndex: boards.findIndex((b) => b.id === board.id) + 1,
-            nodeCount: bnodes.length,
-            edgeCount: bedges.length,
-            impedimentCount: bnodes.filter((n) => n.impediment).length,
-            liveSessionCount: bnodes.filter((n) => n.type === "session" && n.status === "active")
-              .length,
-            inBoardView: false,
-            onOpenBoard: handleOpenBoard,
-            onDeleteBoard: handleDeleteBoard,
-          };
-          flow.push({
-            id: `board-${board.id}`,
-            type: "board",
-            position: { x: board.x, y: board.y },
-            width: board.w,
-            height: board.h,
-            data: data as unknown as Record<string, unknown>,
-            draggable: false,
-            selectable: false,
-            zIndex: -1,
-          });
-        }
-      }
-      for (const n of filteredNodes) {
-        if (n.board === "phase") continue;
-        const pos = positionOf(n);
-        flow.push({
-          id: n.id,
-          type: "polvNode",
-          position: pos,
-          width: n.w,
-          height: n.h,
-          data: makeNodeData(n) as unknown as Record<string, unknown>,
-          selected: selected.includes(n.id),
-          draggable: tool === "select",
-          zIndex: 2,
-        });
-      }
-    } else if (activeBoard) {
+    if (activeBoard) {
       if (activeBoard.layout === "roadmap") {
         const data: RoadmapNodeData = {
           board: activeBoard,
@@ -620,7 +554,6 @@ function BoardCanvasInner() {
   }, [
     boards,
     snapshot.boards,
-    snapshot.nodes,
     snapshot.edges,
     lookup,
     filteredNodes,
@@ -642,9 +575,10 @@ function BoardCanvasInner() {
     handleMoveDeliverable,
   ]);
 
-  useEffect(() => {
+  if (baseFlowNodes !== syncedFlowNodes) {
+    setSyncedFlowNodes(baseFlowNodes);
     setRfNodes(baseFlowNodes);
-  }, [baseFlowNodes]);
+  }
 
   const flowEdges = useMemo(() => {
     const visibleIds = new Set(rfNodes.filter((n) => n.type === "polvNode").map((n) => n.id));
@@ -1196,7 +1130,6 @@ function BoardCanvasInner() {
         data-view={view}
       >
         <ReactFlow
-          key={`${view}-${boards.length}`}
           nodes={rfNodes}
           edges={flowEdges}
           nodeTypes={NODE_TYPES}

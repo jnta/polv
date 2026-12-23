@@ -30,6 +30,7 @@ export default function App() {
   );
   const [windowFocused, setWindowFocused] = useState(true);
   const pageActive = documentVisible && windowFocused;
+  const isFactoryView = view === "factory" || view.startsWith("factory:");
   const hasActiveFactoryWork = useWorkspace(
     (s) =>
       s.factoryRuns.some((run) => run.run.status === "queued" || run.run.status === "running") ||
@@ -118,10 +119,14 @@ export default function App() {
   }, [setOffline, setLocalError]);
 
   useEffect(() => {
+    let lastRefreshAt = 0;
     const refreshFromDisk = () => {
       if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
       const state = useWorkspace.getState();
       if (!state.snapshot?.onboarded || state.loading) return;
+      const now = Date.now();
+      if (now - lastRefreshAt < 1000) return;
+      lastRefreshAt = now;
       void state.refresh();
     };
     const onFocus = () => refreshFromDisk();
@@ -188,11 +193,7 @@ export default function App() {
       }
     };
     void tick();
-    const pollMs = hasActiveFactoryWork
-      ? 1500
-      : view === "factory" || view.startsWith("factory:")
-        ? 5000
-        : 15_000;
+    const pollMs = hasActiveFactoryWork ? 1500 : isFactoryView ? 5000 : 15_000;
     const timer = window.setInterval(() => void tick(), pollMs);
     return () => {
       cancelled = true;
@@ -204,7 +205,7 @@ export default function App() {
     hasFactoryNodes,
     hasRegisteredFactories,
     hasActiveFactoryWork,
-    view,
+    isFactoryView,
     pollFactory,
     pageActive,
   ]);

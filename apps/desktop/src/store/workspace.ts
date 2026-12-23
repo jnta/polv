@@ -411,6 +411,8 @@ export const useWorkspace = create<WorkspaceStore>((set, get) => ({
   refresh: async () => {
     try {
       const snapshot = await invoke<WorkspaceSnapshot>("workspace_load");
+      const current = get().snapshot;
+      if (current && JSON.stringify(current) === JSON.stringify(snapshot)) return;
       set({ snapshot });
     } catch {
       // Mantém o snapshot atual se a leitura local falhar temporariamente.
