@@ -16,9 +16,9 @@ test("S2 shell, global view and board views render example workspace", async ({ 
   await expect(page.getByText("6 pedem sua atenção")).toBeVisible();
   await expect(page.getByRole("button", { name: "Abrir board", exact: true })).toHaveCount(3);
   await expect(page.getByRole("button", { name: "Expandir menu lateral" })).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: "Abrir board Checkout", exact: true }),
-  ).toHaveCount(1);
+  await expect(page.getByRole("button", { name: "Abrir board Checkout", exact: true })).toHaveCount(
+    1,
+  );
 
   await page.getByRole("button", { name: "Abrir board Checkout", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Checkout" })).toBeVisible();
@@ -145,7 +145,8 @@ test("S2 new board from the rail opens a contextual dialog and creates the board
   await expect(dialog.getByRole("button", { name: "Cancelar" })).toBeVisible();
   await nameInput.fill("Board extra");
   await expect(dialog.getByRole("radio", { name: "Kanban" })).not.toBeChecked();
-  await dialog.getByRole("radio", { name: "Kanban" }).check();
+  await dialog.getByText("Kanban", { exact: true }).click();
+  await expect(dialog.getByRole("radio", { name: "Kanban" })).toBeChecked();
   await dialog.getByRole("button", { name: "Criar board" }).click();
   await expect(page.getByText("Board “Board extra” criado com um quadro Kanban.")).toBeVisible();
   await expect(

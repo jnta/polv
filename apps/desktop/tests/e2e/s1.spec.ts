@@ -14,7 +14,6 @@ test("S1 onboarding, first board, first note and persistence", async ({ page }) 
   await expect(
     page.getByRole("heading", { name: "Comece pelo seu próximo objetivo." }),
   ).toBeVisible();
-  await expect(page.getByText("Seu workspace local", { exact: true })).toBeVisible();
   const primary = page.getByRole("button", { name: "Criar meu primeiro board" }).first();
   await expect(primary).toBeFocused();
 

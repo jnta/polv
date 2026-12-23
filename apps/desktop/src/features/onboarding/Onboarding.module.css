@@ -432,15 +432,18 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: var(--lq-space-4);
+  gap: var(--lq-space-8);
   border: 1px solid var(--lq-border);
   border-radius: var(--lq-radius-12);
   padding: var(--lq-space-12);
   cursor: pointer;
   background: var(--lq-surface);
-  min-height: 112px;
+  min-height: 132px;
   font-weight: 400;
   color: var(--lq-text);
+  transition:
+    border-color var(--lq-duration-fast) var(--lq-ease),
+    background-color var(--lq-duration-fast) var(--lq-ease);
 }
 
 .templateCard:hover {
@@ -453,6 +456,11 @@
   background: var(--lq-info-bg);
 }
 
+.templateCard:has(input:focus-visible) {
+  outline: 2px solid var(--lq-focus);
+  outline-offset: 2px;
+}
+
 .templateRadioRow {
   display: flex;
   align-items: center;
@@ -460,9 +468,38 @@
   width: 100%;
 }
 
-.templateCard input {
+.templateCard input.templateInput {
+  appearance: none;
+  -webkit-appearance: none;
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  min-height: 0;
   margin: 0;
-  accent-color: var(--lq-focus);
+  padding: 0;
+  border: 1.5px solid var(--lq-border-control);
+  border-radius: 50%;
+  background: var(--lq-surface);
+  flex: none;
+  cursor: pointer;
+}
+
+.templateCard input.templateInput:checked {
+  border-color: var(--lq-focus);
+  background: var(--lq-focus);
+  box-shadow: inset 0 0 0 3px var(--lq-surface);
+}
+
+.templateCard input.templateInput:focus-visible {
+  outline: 2px solid var(--lq-focus);
+  outline-offset: 2px;
+}
+
+.templateText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 
 .templateIcon {
@@ -483,7 +520,7 @@
 
 .templateTitle {
   display: block;
-  font-size: var(--lq-font-caption);
+  font-size: var(--lq-font-ui);
   font-weight: 600;
   line-height: 1.3;
 }
@@ -491,7 +528,7 @@
 .templateHint {
   display: block;
   margin-top: 2px;
-  font-size: var(--lq-min-xs);
+  font-size: var(--lq-font-caption);
   line-height: 1.4;
   color: var(--lq-text-muted);
 }
@@ -590,5 +627,173 @@
 @media (max-width: 390px) {
   .namePill span {
     max-width: 120px;
+  }
+}
+
+/* v33 priority-first — ação de começar domina; prévia é apoio */
+.onboarding .grid {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 430px);
+  max-width: 1160px;
+  gap: clamp(28px, 4vw, 56px);
+}
+
+.onboarding .left {
+  gap: 14px;
+}
+
+.onboarding .eyebrow {
+  display: none;
+}
+
+.onboarding .title {
+  font-size: clamp(2rem, 3.6vw, 2.9rem);
+  line-height: 1.08;
+  max-width: 18ch;
+}
+
+.onboarding .body {
+  font-size: 15px;
+  line-height: 1.55;
+  max-width: 46ch;
+}
+
+.onboarding .actions {
+  gap: 8px;
+}
+
+.onboarding .primaryBtn {
+  min-height: 52px;
+  padding: 0 24px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.onboarding .secondaryBtn {
+  min-height: 44px;
+  padding: 0 18px;
+  font-size: 14px;
+}
+
+.onboarding .illustration {
+  max-width: 430px;
+  opacity: 0.92;
+}
+
+.firstBoardDialog .templateCard {
+  position: relative;
+  min-height: 132px;
+  gap: var(--lq-space-4);
+}
+
+.firstBoardDialog .templateInput {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  min-height: 0;
+  margin: 0;
+  pointer-events: none;
+}
+
+.firstBoardDialog .templateIcon {
+  width: 32px;
+  height: 32px;
+  background: var(--lq-neutral-bg);
+  color: var(--lq-text);
+}
+
+.firstBoardDialog .templateCard:has(.templateInput:checked) .templateIcon {
+  background: var(--lq-surface);
+  color: var(--lq-info-text);
+}
+
+.firstBoardDialog .templateCard:has(.templateInput:focus-visible) {
+  outline: 2px solid var(--lq-focus);
+  outline-offset: 2px;
+}
+
+.firstBoardDialog .templateName {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  width: 100%;
+  font-weight: 600;
+  font-size: var(--lq-font-caption);
+  line-height: 1.3;
+}
+
+.firstBoardDialog .templateTitle {
+  display: inline;
+  font-size: var(--lq-font-caption);
+  font-weight: 600;
+}
+
+.firstBoardDialog .templateCheck {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 1px solid var(--lq-border-control);
+  display: grid;
+  place-items: center;
+  flex: none;
+  color: transparent;
+  background: var(--lq-surface);
+}
+
+.firstBoardDialog .templateCard:has(.templateInput:checked) .templateCheck {
+  background: var(--lq-primary-bg);
+  border-color: var(--lq-primary-bg);
+  color: var(--lq-primary-fg);
+}
+
+.firstBoardDialog .templateHint {
+  font-size: var(--lq-font-caption);
+  line-height: 1.4;
+  color: var(--lq-text-muted);
+}
+
+@media (max-width: 900px) {
+  .onboarding .grid {
+    grid-template-columns: 1fr;
+    gap: 22px;
+  }
+  .onboarding .illustration {
+    max-width: 360px;
+    margin: 0 auto;
+  }
+}
+
+@media (max-width: 560px) {
+  .onboarding .title {
+    font-size: 1.55rem;
+  }
+  .onboarding .actions {
+    align-items: stretch;
+  }
+  .onboarding .primaryBtn,
+  .onboarding .secondaryBtn {
+    width: 100%;
+  }
+  .onboarding .illustration {
+    display: none;
+  }
+  .firstBoardDialog .templateGrid {
+    grid-template-columns: 1fr;
+  }
+  .firstBoardDialog .templateCard {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    min-height: 0;
+  }
+  .firstBoardDialog .templateName {
+    flex: 1;
+    min-width: 0;
+    width: auto;
+  }
+  .firstBoardDialog .templateHint {
+    flex-basis: 100%;
+    padding-left: 40px;
   }
 }

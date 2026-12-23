@@ -1,5 +1,5 @@
 import * as Dialog from "@radix-ui/react-dialog";
-import { useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import styles from "../features/onboarding/Onboarding.module.css";
 import { t } from "../i18n/ptBR";
 import { useWorkspace } from "../store/workspace";
@@ -36,17 +36,39 @@ export function FirstBoardDialog({
 }) {
   const createBoard = useWorkspace((s) => s.createBoard);
   const showToast = useWorkspace((s) => s.showToast);
-  const [boardName, setBoardName] = useState(t("ui.meu-primeiro-board"));
+  const boards = useWorkspace((s) => s.snapshot?.boards);
+  const hasBoards = Object.keys(boards ?? {}).length > 0;
+  const suggestedName = useMemo(() => {
+    if (!hasBoards) return t("ui.meu-primeiro-board");
+    const base = t("onboarding.boardNameDefaultNew");
+    const taken = new Set(Object.values(boards ?? {}).map((b) => b.name.trim().toLowerCase()));
+    let candidate = base;
+    let index = 2;
+    while (taken.has(candidate.trim().toLowerCase())) {
+      candidate = `${base} ${index}`;
+      index += 1;
+    }
+    return candidate;
+  }, [boards, hasBoards]);
+  const [boardName, setBoardName] = useState(suggestedName);
   const [template, setTemplate] = useState<string>("blank");
   const [nameError, setNameError] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const nameInputRef = useRef<HTMLInputElement>(null);
 
   function reset() {
-    setBoardName(t("ui.meu-primeiro-board"));
+    setBoardName(suggestedName);
     setTemplate("blank");
     setNameError(false);
   }
+
+  useEffect(() => {
+    if (open) {
+      setBoardName(suggestedName);
+      setTemplate("blank");
+      setNameError(false);
+    }
+  }, [open, suggestedName]);
 
   async function submitBoard(event: React.FormEvent) {
     event.preventDefault();
@@ -101,10 +123,12 @@ export function FirstBoardDialog({
               </span>
               <div>
                 <Dialog.Title id="firstBoardTitle" asChild>
-                  <h2>{t("onboarding.dialogTitle")}</h2>
+                  <h2>
+                    {hasBoards ? t("onboarding.dialogTitleNew") : t("onboarding.dialogTitle")}
+                  </h2>
                 </Dialog.Title>
                 <Dialog.Description id="firstBoardDesc">
-                  {t("onboarding.dialogBody")}
+                  {hasBoards ? t("onboarding.dialogBodyNew") : t("onboarding.dialogBody")}
                 </Dialog.Description>
               </div>
             </div>
@@ -161,23 +185,25 @@ export function FirstBoardDialog({
               <div className={styles.templateGrid}>
                 {TEMPLATES.map((item) => (
                   <label key={item.value} className={styles.templateCard}>
-                    <span className={styles.templateRadioRow}>
-                      <span className={styles.templateIcon} aria-hidden="true">
-                        <Icon name={item.icon} size={15} />
-                      </span>
-                      <input
-                        type="radio"
-                        name="template"
-                        value={item.value}
-                        aria-label={item.title}
-                        checked={template === item.value}
-                        onChange={() => setTemplate(item.value)}
-                      />
+                    <input
+                      type="radio"
+                      name="template"
+                      value={item.value}
+                      aria-label={item.title}
+                      className={styles.templateInput}
+                      checked={template === item.value}
+                      onChange={() => setTemplate(item.value)}
+                    />
+                    <span className={styles.templateIcon} aria-hidden="true">
+                      <Icon name={item.icon} size={18} />
                     </span>
-                    <span>
+                    <span className={styles.templateName}>
                       <span className={styles.templateTitle}>{item.title}</span>
-                      <span className={styles.templateHint}>{item.hint}</span>
+                      <span className={styles.templateCheck} aria-hidden="true">
+                        <Icon name="check" size={12} />
+                      </span>
                     </span>
+                    <small className={styles.templateHint}>{item.hint}</small>
                   </label>
                 ))}
               </div>
@@ -186,7 +212,7 @@ export function FirstBoardDialog({
             <div className="formActions">
               <Dialog.Close asChild>
                 <button type="button" className="btn secondary">
-                  {t("common.back")}
+                  {hasBoards ? t("common.cancel") : t("common.back")}
                 </button>
               </Dialog.Close>
               <button type="submit" className="btn primary" disabled={submitting}>
