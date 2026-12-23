@@ -256,6 +256,53 @@ fn start_opencode_service(binary: &std::path::Path, state_file: &std::path::Path
     }
 }
 
+fn systemd_unit_configured(unit: &str) -> bool {
+    if env_value("POLV_OPENCODE_SYSTEMD_UNIT").is_some() {
+        return true;
+    }
+    let config_base = std::env::var("XDG_CONFIG_HOME")
+        .ok()
+        .filter(|s| !s.trim().is_empty())
+        .map(PathBuf::from)
+        .unwrap_or_else(|| {
+            let home = std::env::var("HOME").unwrap_or_else(|_| ".".into());
+            PathBuf::from(home).join(".config")
+        });
+    config_base.join("systemd/user").join(unit).is_file()
+}
+
+#[cfg(target_os = "linux")]
+fn start_systemd_opencode_service(unit: &str, state_file: &std::path::Path) -> bool {
+    use std::process::{Command, Stdio};
+    let Ok(status) = Command::new("systemctl")
+        .args(["--user", "start", "--no-block", unit])
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status()
+    else {
+        return false;
+    };
+    if !status.success() {
+        return false;
+    }
+    let deadline = std::time::Instant::now() + Duration::from_secs(5);
+    while std::time::Instant::now() < deadline {
+        if let Some(cfg) = read_service_file(state_file) {
+            if request(&cfg, "GET", "/api/info", None, 1).is_ok() {
+                return true;
+            }
+        }
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    false
+}
+
+#[cfg(not(target_os = "linux"))]
+fn start_systemd_opencode_service(_unit: &str, _state_file: &std::path::Path) -> bool {
+    false
+}
+
 pub fn discover_config() -> Option<OpenCodeConfig> {
     let url_env = env_value("POLV_OPENCODE_URL");
     let pwd_env = env_value("POLV_OPENCODE_PASSWORD");
@@ -285,6 +332,20 @@ pub fn discover_config() -> Option<OpenCodeConfig> {
         })
         .unwrap_or(false);
     if service_override.is_none() && url_env.is_none() && pwd_env.is_none() && !autostart_disabled {
+        let unit =
+            env_value("POLV_OPENCODE_SYSTEMD_UNIT").unwrap_or_else(|| "opencode.service".into());
+        let systemd_disabled = matches!(
+            unit.to_ascii_lowercase().as_str(),
+            "0" | "false" | "off" | "no"
+        );
+        if !systemd_disabled
+            && systemd_unit_configured(&unit)
+            && start_systemd_opencode_service(&unit, &state_file)
+        {
+            if let Some(file_cfg) = read_service_file(&state_file) {
+                return Some(file_cfg);
+            }
+        }
         if let Some(binary) = find_opencode_binary() {
             if start_opencode_service(&binary, &state_file) {
                 if let Some(file_cfg) = read_service_file(&state_file) {
