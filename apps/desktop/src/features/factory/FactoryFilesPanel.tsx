@@ -123,7 +123,6 @@ export function FactoryFilesPanel({
   const drafts = useWorkspace((s) => s.factoryFileDrafts);
   const ensureDraft = useWorkspace((s) => s.ensureFactoryFileDraft);
   const editDraft = useWorkspace((s) => s.editFactoryFileDraft);
-  const discardDraft = useWorkspace((s) => s.discardFactoryFileDraft);
   const rebaseDraft = useWorkspace((s) => s.rebaseFactoryFileDraft);
   const reloadDraft = useWorkspace((s) => s.reloadFactoryFileDraft);
 
@@ -356,11 +355,25 @@ export function FactoryFilesPanel({
     }
   }
 
-  function handleDiscard() {
+  async function handleDiscard() {
     if (savingRef.current || !selectedPath || !draft) return;
-    discardDraft(factoryId, selectedPath);
+    const path = selectedPath;
+    savingRef.current = true;
+    setSaving(true);
     setError(null);
-    setConflict(false);
+    try {
+      const fresh = await invoke<FactoryFileRead>("factory_file_read", {
+        factoryId,
+        path,
+      });
+      reloadDraft(factoryId, path, fresh.content, fresh.version);
+      setConflict(false);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t("factory.fileLoadError"));
+    } finally {
+      savingRef.current = false;
+      setSaving(false);
+    }
   }
 
   function requestReloadFromDisk() {
@@ -485,7 +498,7 @@ export function FactoryFilesPanel({
             className={styles.filesDiscardBtn}
             aria-label={t("factory.fileDiscardAria")}
             disabled={!dirty || saving}
-            onClick={handleDiscard}
+            onClick={() => void handleDiscard()}
           >
             <Icon name="close" size={13} />
             <span className={styles.filesDiscardText}>{t("factory.fileDiscard")}</span>

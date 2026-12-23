@@ -2499,3 +2499,21 @@
     font-size: 11px;
   }
 }
+
+
+/* Fix pass: cabeçalho compacto e respiro acima da barra fixa */
+@media (max-width: 640px) {
+  .fullBtn {
+    display: none;
+  }
+
+  .dossierScroll {
+    padding-bottom: 34px;
+  }
+}
+
+@media (max-width: 360px) {
+  .btnLabel {
+    display: none;
+  }
+}

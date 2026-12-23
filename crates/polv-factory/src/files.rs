@@ -170,15 +170,22 @@ fn validate_root(root: &Path) -> Result<PathBuf, FileError> {
 }
 
 fn check_components_no_symlink(root: &Path, rel: &str) -> Result<(), FileError> {
+    match check_components_no_symlink_optional(root, rel)? {
+        true => Ok(()),
+        false => Err(FileError::NotFound(rel.to_string())),
+    }
+}
+
+/// Returns Ok(true) when every component exists and none is a symlink,
+/// Ok(false) when a component is missing, and Err(PathNotAllowed) on symlinks.
+fn check_components_no_symlink_optional(root: &Path, rel: &str) -> Result<bool, FileError> {
     let segments = safe_segments(rel).ok_or_else(|| FileError::PathNotAllowed(rel.to_string()))?;
     let mut current = root.to_path_buf();
     for segment in segments {
         current.push(segment);
         let meta = match fs::symlink_metadata(&current) {
             Ok(meta) => meta,
-            Err(err) if err.kind() == std::io::ErrorKind::NotFound => {
-                return Err(FileError::NotFound(rel.to_string()));
-            }
+            Err(err) if err.kind() == std::io::ErrorKind::NotFound => return Ok(false),
             Err(err) => return Err(FileError::Io(err)),
         };
         if meta.file_type().is_symlink() {
@@ -187,7 +194,7 @@ fn check_components_no_symlink(root: &Path, rel: &str) -> Result<(), FileError> 
             )));
         }
     }
-    Ok(())
+    Ok(true)
 }
 
 pub fn validate_factory_root(root: &Path) -> Result<PathBuf, FileError> {
@@ -210,8 +217,10 @@ pub fn validate_factory_root(root: &Path) -> Result<PathBuf, FileError> {
                     "a raiz da linha não pode ser um link simbólico".into(),
                 ));
             }
-        } else {
-            check_components_no_symlink(&canonical, &spec.path)?;
+        } else if !check_components_no_symlink_optional(&canonical, &spec.path)? {
+            // Linha ausente é diagnóstico do manifesto: o manifesto e os arquivos-raiz
+            // continuam editáveis para permitir corrigir o caminho.
+            continue;
         }
         let line_root = if spec.path == "." {
             canonical.clone()
@@ -1360,6 +1369,53 @@ mod tests {
             read_factory_file(&root, &worker.path),
             Err(FileError::TooLarge(_))
         ));
+        let _ = fs::remove_dir_all(base);
+    }
+
+    #[test]
+    fn diretorio_de_linha_ausente_nao_bloqueia_manifesto_nem_arquivos_raiz() {
+        let base = temp_root("missing-line");
+        let root = base.join("fabrica");
+        fs::create_dir_all(root.join("linhas").join("a")).unwrap();
+        fs::write(
+            root.join("polv-factory.yaml"),
+            "schemaVersion: 1\nname: Fab\nlines:\n  - id: a\n    name: A\n    path: linhas/a\n",
+        )
+        .unwrap();
+        fs::write(
+            root.join("linhas/a/factory.yaml"),
+            "schemaVersion: \"0.2.0\"\nname: A\n",
+        )
+        .unwrap();
+        let read = read_factory_file(&root, "polv-factory.yaml").unwrap();
+        let changed = read
+            .content
+            .replace("path: linhas/a", "path: linhas/ausente");
+        let written =
+            write_factory_file(&root, "polv-factory.yaml", &changed, &read.version).unwrap();
+        assert!(written.view.lines.iter().any(|line| line
+            .diagnostics
+            .iter()
+            .any(|issue| issue.severity == "error")));
+        let listed = list_factory_files(&root).unwrap();
+        assert!(listed.iter().any(|entry| entry.path == "polv-factory.yaml"));
+        let manifest = read_factory_file(&root, "polv-factory.yaml").unwrap();
+        assert_eq!(manifest.content, changed);
+        let fixed = read_factory_file(&root, "polv-factory.yaml").unwrap();
+        let repaired = write_factory_file(
+            &root,
+            "polv-factory.yaml",
+            &fixed
+                .content
+                .replace("path: linhas/ausente", "path: linhas/a"),
+            &fixed.version,
+        )
+        .unwrap();
+        assert_eq!(repaired.view.lines.len(), 1);
+        assert!(!repaired.view.lines[0]
+            .diagnostics
+            .iter()
+            .any(|issue| issue.message.contains("diretório da linha não encontrado")));
         let _ = fs::remove_dir_all(base);
     }
 }

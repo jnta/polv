@@ -384,6 +384,19 @@ function TaskRoomDialog({ task, snapshot }: { task: PolvNode; snapshot: Workspac
 
   const [full, setFull] = useState(false);
   const [sending, setSending] = useState(false);
+  const [compactHeader, setCompactHeader] = useState(() =>
+    typeof window !== "undefined" && typeof window.matchMedia === "function"
+      ? window.matchMedia("(max-width: 360px)").matches
+      : false,
+  );
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
+    const media = window.matchMedia("(max-width: 360px)");
+    const update = () => setCompactHeader(media.matches);
+    update();
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
   const [chatOpen, setChatOpen] = useState(false);
   const [editingTask, setEditingTask] = useState(false);
   const [docId, setDocId] = useState<string | null>(null);
@@ -1000,6 +1013,9 @@ function TaskRoomDialog({ task, snapshot }: { task: PolvNode; snapshot: Workspac
                 className={`btn secondary sm ${styles.chatToggle}`}
                 aria-expanded={chatOpen}
                 aria-controls="roomChatDrawer"
+                aria-label={
+                  compactHeader ? (totalChats ? String(totalChats) : t("ui.conversas")) : undefined
+                }
                 title={t("ui.abrir-conversas-vinculadas")}
                 onClick={() => setChatOpen((open) => !open)}
               >
@@ -1015,7 +1031,7 @@ function TaskRoomDialog({ task, snapshot }: { task: PolvNode; snapshot: Workspac
               <button
                 type="button"
                 className={`btn ghost sm ${styles.editToggle}`}
-                aria-label={t("ui.editar")}
+                aria-label={compactHeader ? t("ui.editar-task") : undefined}
                 title={t("ui.editar-task")}
                 onClick={() => {
                   setEditingTask(true);
@@ -1343,7 +1359,7 @@ function TaskRoomDialog({ task, snapshot }: { task: PolvNode; snapshot: Workspac
                                   <span className={styles.evTxt}>
                                     <strong>{node.title}</strong>
                                     <small>
-                                      {t("ui.artefato")} · {node.meta || t("ui.previa")}
+                                      {t("ui.artefato")} {node.meta || t("ui.previa")}
                                     </small>
                                   </span>
                                 </button>

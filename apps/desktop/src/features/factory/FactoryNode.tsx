@@ -4,6 +4,7 @@ import { t } from "../../i18n/ptBR";
 import type { FactoryLineView, FactoryRunDetail, PolvNode } from "../../lib/types";
 import { useWorkspace } from "../../store/workspace";
 import styles from "./FactoryNode.module.css";
+import { orderedStages, stageDisplayName } from "./lineGraph";
 import "./factoryNodeGlobal.css";
 
 export function useIsNarrow(breakpoint = 640): boolean {
@@ -174,7 +175,7 @@ function OrderCard({
 }
 
 function Track({ line }: { line: FactoryLineView }) {
-  const stages = line.graph.stages;
+  const stages = orderedStages(line);
   return (
     <div className={styles.track} aria-hidden="true">
       <span className={styles.trackPillStart}>{t("factory.start")}</span>
@@ -233,7 +234,7 @@ function StationsBoard({
   const terminal = runs.filter(
     (detail) => detail.run.status === "succeeded" || detail.run.status === "cancelled",
   );
-  const stages = line.graph.stages;
+  const stages = orderedStages(line);
   const columns = stages.map((stage) => {
     const orders = runs
       .filter((detail) => {
@@ -529,7 +530,7 @@ export function TaskFactoryBacklink({ node }: { node: PolvNode }) {
       <span>
         {t("factory.taskBacklink", {
           line: line?.name ?? detail.run.lineId,
-          stage: stage ?? "—",
+          stage: stage ? stageDisplayName(line, stage) : "—",
         })}
         {gateOpen ? ` · ${t("factory.taskBacklinkGate")}` : ""}
         {linked.length > 1 ? ` · ${t("factory.taskBacklinkMore", { count: linked.length })}` : ""}

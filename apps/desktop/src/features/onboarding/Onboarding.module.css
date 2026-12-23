@@ -797,3 +797,14 @@
     padding-left: 40px;
   }
 }
+
+
+/* Fix pass: ações do diálogo do primeiro board lado a lado no mobile */
+.firstBoardDialog :global(.formActions) {
+  flex-direction: row;
+}
+
+.firstBoardDialog :global(.formActions .btn) {
+  width: auto;
+  flex: 1 1 0;
+}

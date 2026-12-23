@@ -221,6 +221,8 @@ test("S5 definição OFS canvas-first, recursos, métricas reais e ações sem e
   await expect(
     newDialog.getByText("A pasta fica em ~/.local/share/polv/factories/."),
   ).toBeVisible();
+  await expect(newDialog.getByLabel("Nome da fábrica")).toHaveValue("Nova fábrica");
+  await newDialog.getByLabel("Nome da fábrica").fill("");
   await newDialog.getByRole("button", { name: "Criar fábrica" }).click();
   await expect(newDialog.getByRole("alert")).toHaveText(
     "Informe o nome da fábrica para continuar.",
@@ -1186,6 +1188,15 @@ test("S7 rascunho durante save em voo, conflito externo, reload e overwrite", as
     await expect(area).toHaveValue(external2);
     await expect(page.getByText("Sem alterações").first()).toBeVisible();
     await expect(page.getByText("O arquivo mudou no disco")).toHaveCount(0);
+
+    // Descartar relê o conteúdo atual do disco (não restaura base antiga).
+    const external3 = `${external2}# externo 3\n`;
+    fs.writeFileSync(join(root, "lines", "a", "factory.yaml"), external3);
+    await area.fill(`${external2}# rascunho local 3\n`);
+    await page.getByRole("button", { name: "Descartar alterações" }).click();
+    await expect(area).toHaveValue(external3);
+    await expect(page.getByText("Sem alterações").first()).toBeVisible();
+    await expect(page.getByRole("button", { name: "Salvar arquivo" })).toBeDisabled();
   } finally {
     await page.unroute("**/__ipc/factory_file_write").catch(() => {});
     await rm(root, { recursive: true, force: true });
@@ -1377,6 +1388,58 @@ test("S7 IPC de arquivos: allowlist, conflito concorrente, 413, 404, symlink, pa
     expect(linkedRegister.status()).toBe(400);
     expect((await linkedRegister.json()).code).toBe("path_not_allowed");
     fs.unlinkSync(linkRoot);
+
+    // Manifesto apontando para linha inexistente não bloqueia a fábrica nem a correção.
+    const manifestRead = await request.post("http://127.0.0.1:4174/__ipc/factory_file_read", {
+      data: { factoryId, path: "polv-factory.yaml" },
+    });
+    const manifest = (await manifestRead.json()).data as { content: string; version: string };
+    const missingLineManifest = manifest.content.replace("path: lines/a", "path: lines/missing");
+    const brokenManifest = await request.post("http://127.0.0.1:4174/__ipc/factory_file_write", {
+      data: {
+        factoryId,
+        path: "polv-factory.yaml",
+        content: missingLineManifest,
+        expectedVersion: manifest.version,
+      },
+    });
+    expect(brokenManifest.status()).toBe(200);
+    const brokenBody = (await brokenManifest.json()).data as {
+      version: string;
+      detail: { view: { lines: Array<{ diagnostics: Array<{ message: string }> }> } };
+    };
+    expect(
+      brokenBody.detail.view.lines.some((line) =>
+        line.diagnostics.some((issue) =>
+          issue.message.includes("diretório da linha não encontrado"),
+        ),
+      ),
+    ).toBe(true);
+    const detailMissing = await request.post("http://127.0.0.1:4174/__ipc/factory_detail", {
+      data: { factoryId },
+    });
+    expect(detailMissing.status()).toBe(200);
+    const listMissing = await request.post("http://127.0.0.1:4174/__ipc/factory_files_list", {
+      data: { factoryId },
+    });
+    expect(listMissing.status()).toBe(200);
+    const manifestMissing = await request.post("http://127.0.0.1:4174/__ipc/factory_file_read", {
+      data: { factoryId, path: "polv-factory.yaml" },
+    });
+    expect(manifestMissing.status()).toBe(200);
+    const currentManifest = (await manifestMissing.json()).data as {
+      content: string;
+      version: string;
+    };
+    const repaired = await request.post("http://127.0.0.1:4174/__ipc/factory_file_write", {
+      data: {
+        factoryId,
+        path: "polv-factory.yaml",
+        content: currentManifest.content.replace("path: lines/missing", "path: lines/a"),
+        expectedVersion: currentManifest.version,
+      },
+    });
+    expect(repaired.status()).toBe(200);
 
     // Abrir pasta: não registrada e ausente dão 404; registrada retorna o caminho canônico.
     const unregistered = await request.post("http://127.0.0.1:4174/__ipc/factory_open_folder", {

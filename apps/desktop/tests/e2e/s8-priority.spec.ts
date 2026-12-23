@@ -52,13 +52,13 @@ test("S8 memória com cabeçalho compacto, abas reais, filtros e mobile", async 
   await tabs.getByRole("tab", { name: /Sessões/ }).click();
   await expect(contexts).toHaveCount(0);
   await expect(sessions).toBeVisible();
-  await expect(main.getByText("2 itens")).toBeVisible();
+  await expect(main.getByText("3 itens")).toBeVisible();
   await expect(tabs.getByRole("tab", { name: /Sessões/ })).toHaveAttribute("aria-selected", "true");
 
   await tabs.getByRole("tab", { name: /Contextos/ }).click();
   await expect(contexts).toBeVisible();
   await expect(sessions).toHaveCount(0);
-  await expect(main.getByText("1 item")).toBeVisible();
+  await expect(main.getByText("3 itens")).toBeVisible();
   await expect(main.getByRole("button", { name: "Nova sessão com contexto" })).toBeVisible();
 
   await filters.getByRole("checkbox", { name: "Só sessões com snapshot" }).check();

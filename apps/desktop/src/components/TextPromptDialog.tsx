@@ -14,6 +14,7 @@ export function TextPromptDialog({
   hint,
   placeholder,
   requiredMessage,
+  submitIcon,
   onSubmit,
 }: {
   open: boolean;
@@ -26,6 +27,7 @@ export function TextPromptDialog({
   hint?: string;
   placeholder?: string;
   requiredMessage?: string;
+  submitIcon?: string;
   onSubmit: (value: string) => void | Promise<void>;
 }) {
   const [value, setValue] = useState(initialValue);
@@ -125,6 +127,7 @@ export function TextPromptDialog({
                 </button>
               </Dialog.Close>
               <button type="submit" className="btn primary" disabled={busy}>
+                {submitIcon ? <Icon name={submitIcon} size={14} /> : null}
                 {submitLabel ?? t("common.save")}
               </button>
             </div>

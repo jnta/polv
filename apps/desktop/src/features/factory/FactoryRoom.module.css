@@ -1086,3 +1086,24 @@
     justify-content: center;
   }
 }
+
+/* Fix pass: todas as colunas visíveis na Sala a 1440 sem cortar Encerradas */
+.columns {
+  gap: 6px;
+  padding: 8px;
+}
+
+.tray {
+  flex: 0 0 160px;
+  width: 160px;
+}
+
+.col {
+  flex: 1 0 146px;
+  min-width: 146px;
+}
+
+.terminal {
+  flex: 0 0 124px;
+  width: 124px;
+}

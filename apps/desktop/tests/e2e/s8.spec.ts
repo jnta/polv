@@ -67,7 +67,7 @@ test("S8 task room dossier, conversations drawer, fullscreen and focus restore",
   const mobileRoom = page.getByRole("dialog", { name: "Checkout em uma etapa" });
   await expect(mobileRoom).toBeVisible();
   await expect(mobileRoom.getByRole("region", { name: "Critérios de aceite" })).toBeVisible();
-  await mobileRoom.getByRole("button", { name: /^Conversas/ }).click();
+  await mobileRoom.getByRole("button", { name: "1", exact: true }).click();
   await expect(mobileRoom.getByRole("region", { name: "Conversas da task" })).toBeVisible();
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth > window.innerWidth,

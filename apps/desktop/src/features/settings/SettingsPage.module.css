@@ -788,3 +788,18 @@
     justify-content: center;
   }
 }
+
+
+/* Fix pass: marca/status alinhados ao cabeçalho do harness */
+.harness {
+  align-items: start;
+}
+
+.harness > .mark {
+  margin-top: 0;
+}
+
+.harness > .stateOk,
+.harness > .stateMuted {
+  margin-top: 2px;
+}

@@ -33,6 +33,7 @@ import type {
 import { useWorkspace } from "../../store/workspace";
 import { FactoryFilesPanel, type PendingFactoryFile } from "./FactoryFilesPanel";
 import styles from "./FactoryPage.module.css";
+import { orderedStages, stageDisplayName } from "./lineGraph";
 
 type DetailTab = "blueprint" | "files" | "resources" | "metrics";
 type StageNodeData = {
@@ -101,36 +102,14 @@ function buildFlow(
   selectedStage: string | null,
   onSelectStage: (stage: string) => void,
 ): { nodes: FlowNode[]; edges: FlowEdge[] } {
-  const stages = line.graph.stages;
-  const levels = new Map<string, number>();
-  for (const stage of stages) levels.set(stage.name, 1);
-  for (let i = 0; i < stages.length + 1; i += 1) {
-    for (const edge of line.graph.edges) {
-      if (edge.from === "start" || edge.to === "end" || edge.to === "start") continue;
-      if (!levels.has(edge.from) || !levels.has(edge.to)) continue;
-      const fromLevel = levels.get(edge.from) ?? 1;
-      const toLevel = levels.get(edge.to) ?? 1;
-      if (toLevel <= fromLevel) {
-        if (edge.from === edge.to) continue;
-        levels.set(edge.to, fromLevel + 1);
-      }
-    }
-  }
-  let maxLevel = 1;
-  for (const level of levels.values()) maxLevel = Math.max(maxLevel, level);
-  const endLevel = maxLevel + 1;
-  const byLevel = new Map<number, FactoryStageInfo[]>();
-  for (const stage of stages) {
-    const level = levels.get(stage.name) ?? 1;
-    const list = byLevel.get(level) ?? [];
-    list.push(stage);
-    byLevel.set(level, list);
-  }
+  const stages = orderedStages(line);
+  const step = 216;
+  const startX = 72;
   const nodes: FlowNode[] = [
     {
       id: "__start",
       type: "factoryTerminal",
-      position: { x: 0, y: 24 },
+      position: { x: 0, y: 36 },
       data: { label: t("factory.start"), kind: "start" },
       draggable: false,
       selectable: false,
@@ -139,31 +118,28 @@ function buildFlow(
     {
       id: "__end",
       type: "factoryTerminal",
-      position: { x: endLevel * 260, y: 24 },
+      position: { x: startX + stages.length * step, y: 36 },
       data: { label: t("factory.end"), kind: "end" },
       draggable: false,
       selectable: false,
       connectable: false,
     },
   ];
-  for (let level = 1; level <= maxLevel; level += 1) {
-    const stageList = byLevel.get(level) ?? [];
-    stageList.forEach((stage, index) => {
-      nodes.push({
-        id: stage.name,
-        type: "factoryStage",
-        position: { x: level * 260, y: 12 + index * 150 },
-        data: {
-          stage,
-          selected: selectedStage === stage.name,
-          onSelect: () => onSelectStage(stage.name),
-        },
-        draggable: false,
-        selectable: false,
-        connectable: false,
-      });
+  stages.forEach((stage, index) => {
+    nodes.push({
+      id: stage.name,
+      type: "factoryStage",
+      position: { x: startX + index * step, y: 12 },
+      data: {
+        stage,
+        selected: selectedStage === stage.name,
+        onSelect: () => onSelectStage(stage.name),
+      },
+      draggable: false,
+      selectable: false,
+      connectable: false,
     });
-  }
+  });
   const edges: FlowEdge[] = line.graph.edges.map((edge, index) => {
     const source = edge.from === "start" ? "__start" : edge.from;
     const target = edge.to === "end" ? "__end" : edge.to;
@@ -197,13 +173,23 @@ function FactoryGraphInner({
   );
   const wrapRef = useRef<HTMLFieldSetElement>(null);
   const rafRef = useRef(0);
-  const { fitView } = useReactFlow();
+  const { setViewport } = useReactFlow();
+  const stageCount = line.graph.stages.length;
   const refit = useCallback(() => {
     cancelAnimationFrame(rafRef.current);
     rafRef.current = requestAnimationFrame(() => {
-      void fitView({ padding: 0.2, maxZoom: 1, duration: 0 });
+      const element = wrapRef.current;
+      if (!element) return;
+      const width = element.clientWidth;
+      const height = element.clientHeight;
+      if (!width || !height) return;
+      const contentWidth = 72 + stageCount * 216 + 64;
+      const zoom = Math.min(1, Math.max(0.65, (width - 16) / contentWidth));
+      const contentHeight = 150;
+      const y = Math.max(12, (height - contentHeight * zoom) / 2);
+      void setViewport({ x: 8, y, zoom }, { duration: 0 });
     });
-  }, [fitView]);
+  }, [setViewport, stageCount]);
   useEffect(() => {
     const element = wrapRef.current;
     if (!element) return;
@@ -232,9 +218,7 @@ function FactoryGraphInner({
         nodesDraggable={false}
         nodesConnectable={false}
         elementsSelectable={false}
-        fitView
-        fitViewOptions={{ padding: 0.2, maxZoom: 1 }}
-        minZoom={0.2}
+        minZoom={0.5}
         maxZoom={1.2}
         proOptions={{ hideAttribution: true }}
         onNodeClick={(_event, node) => {
@@ -301,8 +285,9 @@ function StageInspector({
   stageName: string | null;
   openFile: (pending: NonNullable<PendingFactoryFile>) => void;
 }) {
+  const orderedLineStages = orderedStages(line);
   const stage =
-    line.graph.stages.find((item) => item.name === stageName) ?? line.graph.stages[0] ?? null;
+    orderedLineStages.find((item) => item.name === stageName) ?? orderedLineStages[0] ?? null;
   if (!stage) {
     return (
       <aside className={styles.v33Inspector} aria-label={`${t("factory.stageDetailsLabel")} —`}>
@@ -376,7 +361,7 @@ function StageInspector({
           <ul className={styles.inspectorList}>
             {stage.transitions.map((transition) => (
               <li key={`${stage.name}-${transition.to}-${transition.when ?? "always"}`}>
-                → <b>{transition.to}</b>{" "}
+                → <b>{stageDisplayName(line, transition.to, t("factory.end"))}</b>{" "}
                 {transition.when
                   ? t("factory.transitionWhen", { when: transition.when })
                   : t("factory.transitionAlways")}
@@ -586,6 +571,26 @@ function formatMetricsRange(throughput: FactoryMetrics["throughput"]): string | 
   return `${start}–${end}`;
 }
 
+function isoDate(date: Date): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function defaultMetricsRange(): { from: string; to: string } {
+  const now = new Date();
+  return { from: isoDate(new Date(now.getFullYear(), now.getMonth(), 1)), to: isoDate(now) };
+}
+
+function formatMetricDay(raw: string): string {
+  const parts = raw.split("-").map((part) => Number(part));
+  if (parts.length === 3 && parts.every((part) => Number.isFinite(part))) {
+    return `${String(parts[2]).padStart(2, "0")}/${String(parts[1]).padStart(2, "0")}`;
+  }
+  return raw;
+}
+
 function MetricsPanel({
   factoryId,
   lineId,
@@ -601,8 +606,9 @@ function MetricsPanel({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [metricsLine, setMetricsLine] = useState(lineId);
-  const [from, setFrom] = useState("");
-  const [to, setTo] = useState("");
+  const initialRange = useMemo(() => defaultMetricsRange(), []);
+  const [from, setFrom] = useState(initialRange.from);
+  const [to, setTo] = useState(initialRange.to);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -736,7 +742,7 @@ function MetricsPanel({
                   <tbody>
                     {metrics.throughput.map((day) => (
                       <tr key={day.date}>
-                        <td>{day.date}</td>
+                        <td>{formatMetricDay(day.date)}</td>
                         <td>{day.total}</td>
                         <td>{day.succeeded}</td>
                         <td>{day.failed}</td>
@@ -769,7 +775,14 @@ function MetricsPanel({
                   <tbody>
                     {metrics.stages.map((stage) => (
                       <tr key={stage.stage}>
-                        <td>{stage.stage}</td>
+                        <td>
+                          {stageDisplayName(
+                            metricsLine
+                              ? (lines.find((line) => line.id === metricsLine) ?? lines[0] ?? null)
+                              : (lines[0] ?? null),
+                            stage.stage,
+                          )}
+                        </td>
                         <td>{stage.runs}</td>
                         <td>{stage.succeeded}</td>
                         <td>{stage.failed}</td>
@@ -930,8 +943,9 @@ export function FactoryPage() {
       setSelectedStage(null);
       return;
     }
-    const gated = activeLine.graph.stages.find((stage) => stage.gates.length > 0);
-    setSelectedStage(gated?.name ?? activeLine.graph.stages[0]?.name ?? null);
+    const ordered = orderedStages(activeLine);
+    const gated = ordered.find((stage) => stage.gates.length > 0);
+    setSelectedStage(gated?.name ?? ordered[0]?.name ?? null);
   }, [lineId, selectedId]);
 
   const boards = useMemo(
@@ -1608,7 +1622,9 @@ export function FactoryPage() {
         description={t("factory.newDialogDesc")}
         label={t("factory.nameLabel")}
         hint={t("factory.newHint")}
+        initialValue={t("factory.newDefaultName")}
         requiredMessage={t("factory.nameRequired")}
+        submitIcon="plus"
         submitLabel={t("factory.createSubmit")}
         onSubmit={handleDialogSubmit}
       />

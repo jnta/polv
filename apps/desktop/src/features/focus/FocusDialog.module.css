@@ -2356,3 +2356,39 @@
     padding: 16px;
   }
 }
+
+
+/* Fix pass: linhas vinculadas em flex (4 filhos) e mock preenchendo o herói */
+.dialog[data-focus-type="list"] .containerFocus :global(.polvListRow) {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.dialog[data-focus-type="list"] .containerFocus :global(.polvListRow .polvListRowMain) {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.dialog[data-focus-type="list"] .containerFocus :global(.polvListRow .polvListIcon) {
+  flex: none;
+}
+
+.dialog[data-focus-type="list"] .containerFocus :global(.polvListRow .kIconBtn) {
+  flex: none;
+  margin-left: auto;
+}
+
+.dialog[data-focus-type="artifact"] .artifactBig {
+  display: flex;
+  align-items: stretch;
+  justify-content: stretch;
+  min-width: 0;
+}
+
+.dialog[data-focus-type="artifact"] .artifactMock {
+  flex: 1 1 100%;
+  width: 100%;
+  min-width: 0;
+  align-self: stretch;
+}

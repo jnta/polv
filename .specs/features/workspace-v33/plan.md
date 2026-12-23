@@ -2,8 +2,8 @@
 
 **Approved**: 2026-12-22 - user: "aprovado, pode implementar"
 **Settled mid-build:** none
-**Review:** not started
-**Fix pass:** not started
+**Review:** sent at 40815ab
+**Fix pass:** done - corrigidos os dois probes (linha ausente no manifesto não bloqueia a fábrica; Descartar relê o disco atual) e as diferenças de captura (grafo e transições do Blueprint, ordem/colunas da Sala e backlink, grid da Lista, prévia do Artefato, alinhamento em Configurações, métricas com período e nomes, barra/artefato/320 da Sala, ações do diálogo mobile, Nova fábrica pré-preenchida com ícone, cópia dos menus e contorno/contagem da Memória), com testes de regressão; bash scripts/check.sh passou
 **Break the plan:** round 1 - critical: 2 - high: 4 - lock SQLite `BEGIN IMMEDIATE` e travessia `openat`/`renameat`/`O_NOFOLLOW` fecham saves concorrentes e troca de pai por symlink (critérios 43, 45, 46; doors 1–2); `inspect_factory`/runtime rejeitam symlink em raiz de linha e diretórios conhecidos (45); escrita usa path factory-relativo estável (40, 45, 46); revisão de rascunho impede limpar texto digitado durante save (42, 43); dev-server valida Host/Origin/JSON e devolve 403 (47)
 
 ## Problem

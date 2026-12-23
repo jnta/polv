@@ -6,6 +6,7 @@ import { invoke } from "../../lib/ipc";
 import type { FactoryLineView, FactoryRunDetail, FactoryStageRun, PolvNode } from "../../lib/types";
 import { useWorkspace } from "../../store/workspace";
 import styles from "./FactoryRoom.module.css";
+import { orderedStages } from "./lineGraph";
 
 function formatDuration(ms: number | null | undefined): string {
   if (ms === null || ms === undefined) return "—";
@@ -226,7 +227,7 @@ export function FactoryRoom() {
     ["queued", "running", "waiting_gate"].includes(item.run.status),
   );
   const currentHash = line?.factory.configHash ?? "";
-  const stages = line?.graph.stages ?? [];
+  const stages = line ? orderedStages(line) : [];
   const queue = instanceRuns.filter((item) => item.position.kind === "queued");
   const terminal = instanceRuns.filter((item) =>
     ["succeeded", "cancelled"].includes(item.run.status),

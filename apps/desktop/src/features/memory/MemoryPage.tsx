@@ -127,12 +127,13 @@ export function MemoryPage() {
   );
   const contextsShown = tab === "sessions" ? [] : visibleContexts;
   const sessionsShown = tab === "contexts" ? [] : visibleSessions;
-  const itemCount =
-    tab === "contexts"
-      ? visibleContexts.length
-      : tab === "sessions"
-        ? visibleSessions.length
-        : visibleContexts.length + visibleSessions.length;
+  const itemCount = visibleContexts.length + visibleSessions.length;
+  const tabHasItems =
+    tab === "all"
+      ? itemCount > 0
+      : tab === "contexts"
+        ? visibleContexts.length > 0
+        : visibleSessions.length > 0;
 
   function openNode(node: PolvNode) {
     setFocusId(node.id);
@@ -270,22 +271,18 @@ export function MemoryPage() {
               </button>
             </div>
           </div>
-        ) : visibleContexts.length === 0 &&
-          visibleSessions.length === 0 &&
-          (tab === "all" ||
-            (tab === "contexts" && visibleContexts.length === 0) ||
-            (tab === "sessions" && visibleSessions.length === 0)) ? (
+        ) : !tabHasItems ? (
           <div className={styles.empty}>
             <span className={styles.emptyIcon}>
               <Icon name="search" size={22} />
             </span>
             <h2>
-              {onlySnapshot && query.trim() === "" && board === "all"
+              {onlySnapshot && query.trim() === "" && board === "all" && tab !== "contexts"
                 ? t("ui.nenhuma-sessao-com-snapshot-ainda")
                 : t("ui.nenhum-resultado-com-estes-filtros")}
             </h2>
             <p>
-              {onlySnapshot && query.trim() === "" && board === "all"
+              {onlySnapshot && query.trim() === "" && board === "all" && tab !== "contexts"
                 ? t("ui.envie-uma-mensagem-em-uma-sessao-para-fi")
                 : t("ui.ajuste-a-busca-ou-o-board-para-encontrar")}
             </p>
@@ -297,19 +294,6 @@ export function MemoryPage() {
               ) : null}
               <button type="button" className="btn primary" onClick={() => setView("global")}>
                 <Icon name="layers" size={15} /> {t("shell.skipToCanvas")}
-              </button>
-            </div>
-          </div>
-        ) : itemCount === 0 ? (
-          <div className={styles.empty}>
-            <span className={styles.emptyIcon}>
-              <Icon name="search" size={22} />
-            </span>
-            <h2>{t("ui.nenhum-resultado-com-estes-filtros")}</h2>
-            <p>{t("ui.ajuste-a-busca-ou-o-board-para-encontrar")}</p>
-            <div className={styles.emptyActions}>
-              <button type="button" className="btn secondary" onClick={clearFilters}>
-                {t("ui.limpar-filtros")}
               </button>
             </div>
           </div>
