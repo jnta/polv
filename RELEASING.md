@@ -16,7 +16,7 @@ Processo para publicar uma versão do app desktop, da CLI e dos pacotes Linux.
 
 ## 2. Versão e validação
 
-- [ ] Conferir a versão `0.2.0` (ou a próxima versão) em todos os lugares:
+- [ ] Conferir a versão `0.3.0` (ou a próxima versão) em todos os lugares:
   - `Cargo.toml` (`workspace.package.version`)
   - `apps/desktop/src-tauri/tauri.conf.json` (`version`)
   - `package.json` e `apps/desktop/package.json` (`version`)
@@ -40,16 +40,16 @@ npm --prefix apps/desktop run tauri -- build
 
 Conferir os artefatos:
 
-- `target/release/bundle/deb/Polv_0.2.0_amd64.deb`
-- `target/release/bundle/appimage/Polv_0.2.0_amd64.AppImage`
+- `target/release/bundle/deb/Polv_0.3.0_amd64.deb`
+- `target/release/bundle/appimage/Polv_0.3.0_amd64.AppImage`
 - `target/release/polv` (CLI incluída nos pacotes)
 
 Verificações mínimas:
 
 ```bash
 target/release/polv --version
-ls -lh target/release/bundle/deb/Polv_0.2.0_amd64.deb \
-       target/release/bundle/appimage/Polv_0.2.0_amd64.AppImage
+ls -lh target/release/bundle/deb/Polv_0.3.0_amd64.deb \
+       target/release/bundle/appimage/Polv_0.3.0_amd64.AppImage
 ```
 
 Gerar checksums com os nomes dos anexos (sem prefixo de pasta), para que
@@ -58,8 +58,8 @@ Gerar checksums com os nomes dos anexos (sem prefixo de pasta), para que
 ```bash
 cd /home/jnta/Code/polv
 (
-  cd target/release/bundle/deb && sha256sum Polv_0.2.0_amd64.deb
-  cd ../appimage && sha256sum Polv_0.2.0_amd64.AppImage
+  cd target/release/bundle/deb && sha256sum Polv_0.3.0_amd64.deb
+  cd ../appimage && sha256sum Polv_0.3.0_amd64.AppImage
 ) > target/release/bundle/SHA256SUMS
 ```
 
@@ -69,14 +69,14 @@ cd /home/jnta/Code/polv
 - [ ] Criar a tag anotada:
 
   ```bash
-  git tag -a v0.2.0 -m "Polv 0.2.0"
+  git tag -a v0.3.0 -m "Polv 0.3.0"
   ```
 
 - [ ] Enviar branch e tag:
 
   ```bash
   git push origin HEAD:main
-  git push origin v0.2.0
+  git push origin v0.3.0
   ```
 
 ## 5. Criar o GitHub Release
@@ -85,16 +85,16 @@ Com a tag já enviada e os pacotes gerados:
 
 ```bash
 cd /home/jnta/Code/polv
-gh release create v0.2.0 \
-  target/release/bundle/deb/Polv_0.2.0_amd64.deb \
-  target/release/bundle/appimage/Polv_0.2.0_amd64.AppImage \
+gh release create v0.3.0 \
+  target/release/bundle/deb/Polv_0.3.0_amd64.deb \
+  target/release/bundle/appimage/Polv_0.3.0_amd64.AppImage \
   target/release/bundle/SHA256SUMS \
-  --title "Polv 0.2.0" \
+  --title "Polv 0.3.0" \
   --notes-file CHANGELOG.md \
   --latest
 ```
 
-- [ ] Conferir a página do release com `gh release view v0.2.0`.
+- [ ] Conferir a página do release com `gh release view v0.3.0`.
 - [ ] Confirmar que o README aponta para a página correta de releases.
 
 ## 6. Verificação pós-publicação

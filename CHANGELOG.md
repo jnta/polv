@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.3.0 — 2026-12-24
+
+### Boards
+- 12 novos ícones temáticos além dos 12 existentes (24 no total): PET (pata), Saúde, Comércio,
+  Tecnologia, Produto, Negócios, Casa, Alimentação, Fitness, Educação, Conteúdo e
+  Sustentabilidade.
+- Nova opção **Sem ícone** na criação e edição: o board passa a exibir a primeira letra do nome
+  em todos os lugares (rail, canvas, cards e pendências). Boards antigos sem ícone também usam
+  a inicial.
+- CLI aceita `--icon none` (ou vazio) para remover o ícone.
+
+### CLI e agentes
+- Novo crate `polv-service` compartilhado pelo app Tauri e pela CLI, sem duplicação de regra.
+- CLI completa para o fluxo real: `workspace`, `board`, `node`, `edge`, `task`, `approval`,
+  `artifact`, `session`, `factory`, `context` vinculado a `POLV_TASK`/`POLV_SESSION`,
+  `events`, `watch`, `status`, `doctor` e `schema`.
+- Sessões reais: criar, contextualizar, enviar, retomar, cancelar, reconciliar, responder
+  permissões/formulários.
+- Fábrica: registro, arquivos OFS versionados, execuções, gates, métricas e eventos.
+- Operação segura para agentes: saída JSON estável e erros estruturados, `--db`, `--actor`,
+  `--pretty`, `--scope`/`POLV_SCOPE`, `--read-only`, `--yes`, `--dry-run`,
+  `--expected-version`, auditoria em `audit_events` (`user_version=4`) e lotes
+  `apply --ops` com idempotência e validação prévia.
+- Integrações para agentes: `polv mcp` (JSON-RPC via stdio) e `polv serve` (HTTP loopback com
+  token opcional/obrigatório fora do loopback).
+- Comandos legados do POC preservados como compatibilidade oculta.
+
 ## 0.2.0 — 2026-12-23
 
 ### Boards

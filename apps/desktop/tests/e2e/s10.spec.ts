@@ -102,7 +102,7 @@ test("S10 settings page opens from rail, navigates tabs with focus, shows about 
   await expect(tabs.getByRole("tab", { name: "Sobre" })).toHaveAttribute("aria-selected", "true");
   await expect(tabs.locator('[role="tab"][aria-selected="true"]')).toHaveCount(1);
   await expect(main.getByText("Polv · Workspace espacial")).toBeVisible();
-  await expect(main.getByText("0.2.0", { exact: true })).toBeVisible();
+  await expect(main.getByText("0.3.0", { exact: true })).toBeVisible();
   await expect(main.getByText("Design System Polv v0.5", { exact: true })).toBeVisible();
   await expect(main.getByText(/local first/)).toBeVisible();
   await expect(main.getByText(/v0\.4|tema escuro/i)).toHaveCount(0);
