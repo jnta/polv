@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.2.0 — 2026-12-23
+
+### Boards
+- A criação de board não oferece mais ponto de partida/templates: todo board novo nasce como
+  canvas livre, pronto para receber notas, contexto, sessões, tasks e containers.
+- Boards agora têm identidade visual personalizável: 7 cores acessíveis e 12 ícones do Design
+  System, com seleção no momento da criação e edição posterior pelo cabeçalho do board ou
+  pelos cards da visão global.
+- A identidade visual do board aparece no rail, no canvas, nos cards da visão global, na lista
+  “Precisa de você” e na Sala da task. Boards antigos sem ícone continuam exibindo a inicial.
+- Novo comando `workspace_update_board` para atualizar nome, cor e ícone; criação valida cor e
+  ícone no núcleo Rust.
+
 ## 0.1.0 — 2026-12-23
 
 Primeira versão pública do MVP desktop da Polv para Linux x86-64.

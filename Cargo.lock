@@ -2329,7 +2329,7 @@ dependencies = [
 
 [[package]]
 name = "polv-agents"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "base64 0.22.1",
  "serde",
@@ -2340,7 +2340,7 @@ dependencies = [
 
 [[package]]
 name = "polv-cli"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "clap",
  "polv-core",
@@ -2351,7 +2351,7 @@ dependencies = [
 
 [[package]]
 name = "polv-core"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "chrono",
  "serde",
@@ -2361,7 +2361,7 @@ dependencies = [
 
 [[package]]
 name = "polv-desktop"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "chrono",
  "polv-agents",
@@ -2376,7 +2376,7 @@ dependencies = [
 
 [[package]]
 name = "polv-factory"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "chrono",
  "libc",
@@ -2390,7 +2390,7 @@ dependencies = [
 
 [[package]]
 name = "polv-store"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "polv-core",
  "rusqlite",
