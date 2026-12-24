@@ -25,6 +25,18 @@ export const BOARD_ICONS = [
   { id: "kanban", labelKey: "board.icon.kanban" },
   { id: "listCheck", labelKey: "board.icon.listCheck" },
   { id: "shield", labelKey: "board.icon.shield" },
+  { id: "paw", labelKey: "board.icon.paw" },
+  { id: "heart", labelKey: "board.icon.heart" },
+  { id: "cart", labelKey: "board.icon.cart" },
+  { id: "code", labelKey: "board.icon.code" },
+  { id: "rocket", labelKey: "board.icon.rocket" },
+  { id: "briefcase", labelKey: "board.icon.briefcase" },
+  { id: "home", labelKey: "board.icon.home" },
+  { id: "utensils", labelKey: "board.icon.utensils" },
+  { id: "dumbbell", labelKey: "board.icon.dumbbell" },
+  { id: "graduationCap", labelKey: "board.icon.graduationCap" },
+  { id: "camera", labelKey: "board.icon.camera" },
+  { id: "leaf", labelKey: "board.icon.leaf" },
 ] as const satisfies ReadonlyArray<{ id: string; labelKey: MessageKey }>;
 
 export type BoardIcon = (typeof BOARD_ICONS)[number]["id"];

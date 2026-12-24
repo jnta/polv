@@ -49,7 +49,7 @@ export function FirstBoardDialog({
   }, [boards, hasBoards]);
   const [boardName, setBoardName] = useState(suggestedName);
   const [color, setColor] = useState<BoardColor>(DEFAULT_BOARD_COLOR);
-  const [icon, setIcon] = useState<BoardIcon>(DEFAULT_BOARD_ICON);
+  const [icon, setIcon] = useState<BoardIcon | "">(DEFAULT_BOARD_ICON);
   const [nameError, setNameError] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const nameInputRef = useRef<HTMLInputElement>(null);
@@ -59,7 +59,7 @@ export function FirstBoardDialog({
     if (board) {
       setBoardName(board.name);
       setColor(normalizeBoardColor(board.color));
-      setIcon(normalizeBoardIcon(board.icon) ?? DEFAULT_BOARD_ICON);
+      setIcon(board.icon ? (normalizeBoardIcon(board.icon) ?? "") : "");
     } else {
       setBoardName(suggestedName);
       setColor(nextBoardColor(boardCount));
@@ -94,7 +94,7 @@ export function FirstBoardDialog({
   }
 
   const pinColor = normalizeBoardColor(color);
-  const pinIcon = normalizeBoardIcon(icon) ?? DEFAULT_BOARD_ICON;
+  const pinIcon = normalizeBoardIcon(icon);
   const displayName = boardName.trim() || t("board.previewNameFallback");
   const colorLabel = t(
     BOARD_COLORS.find((item) => item.id === pinColor)?.labelKey ?? "board.color.mauve",
@@ -122,7 +122,7 @@ export function FirstBoardDialog({
           <div className="dialogHead">
             <div className={styles.dialogHeadRow}>
               <span className={styles.dialogIcon} aria-hidden="true">
-                <Icon name={editing ? "pencil" : pinIcon} size={17} />
+                <Icon name={editing ? "pencil" : (pinIcon ?? "layers")} size={17} />
               </span>
               <div>
                 <Dialog.Title id="firstBoardTitle" asChild>
@@ -195,7 +195,7 @@ export function FirstBoardDialog({
               <BoardBadge
                 board={{
                   color: pinColor,
-                  icon: pinIcon,
+                  icon: pinIcon ?? "",
                   letter: (displayName.charAt(0) || "B").toUpperCase(),
                   name: displayName,
                 }}
@@ -228,6 +228,27 @@ export function FirstBoardDialog({
                     </label>
                   ))}
                 </div>
+                <label className={styles.iconNone} title={t("board.iconNone")}>
+                  <input
+                    type="radio"
+                    name="board-icon"
+                    value=""
+                    aria-label={t("board.iconNone")}
+                    checked={icon === ""}
+                    onChange={() => setIcon("")}
+                    className={styles.optionInput}
+                  />
+                  <span className={styles.iconNoneBadge} aria-hidden="true">
+                    {(displayName.charAt(0) || "B").toUpperCase()}
+                  </span>
+                  <span className={styles.iconNoneText}>
+                    <strong>{t("board.iconNone")}</strong>
+                    <small>{t("board.iconNoneHint")}</small>
+                  </span>
+                  <span className={styles.iconNoneCheck} aria-hidden="true">
+                    <Icon name="check" size={12} />
+                  </span>
+                </label>
               </fieldset>
               <fieldset className={styles.appearanceFieldset}>
                 <legend>{t("board.colorLabel")}</legend>

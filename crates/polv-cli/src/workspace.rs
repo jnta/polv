@@ -56,6 +56,7 @@ pub enum BoardAction {
         name: String,
         #[arg(long)]
         color: Option<String>,
+        /// Ícone do DS, "none" ou vazio para usar a inicial do nome
         #[arg(long)]
         icon: Option<String>,
     },
@@ -65,6 +66,7 @@ pub enum BoardAction {
         name: Option<String>,
         #[arg(long)]
         color: Option<String>,
+        /// Ícone do DS, "none" ou vazio para usar a inicial do nome
         #[arg(long)]
         icon: Option<String>,
     },
@@ -237,6 +239,19 @@ pub fn split_csv(raw: &str) -> Vec<String> {
         .map(|s| s.trim().to_string())
         .filter(|s| !s.is_empty())
         .collect()
+}
+
+pub fn normalize_cli_icon(raw: &str) -> String {
+    let trimmed = raw.trim();
+    if trimmed.is_empty()
+        || trimmed.eq_ignore_ascii_case("none")
+        || trimmed.eq_ignore_ascii_case("sem-icone")
+        || trimmed.eq_ignore_ascii_case("sem ícone")
+    {
+        String::new()
+    } else {
+        trimmed.to_string()
+    }
 }
 
 pub fn parse_object(raw: &str, label: &str) -> CliResult<Map<String, Value>> {
@@ -818,7 +833,7 @@ pub fn run_board(ctx: &Ctx, action: BoardAction) -> CliResult<Value> {
                 args.insert("color".into(), json!(color));
             }
             if let Some(icon) = icon {
-                args.insert("icon".into(), json!(icon));
+                args.insert("icon".into(), json!(normalize_cli_icon(&icon)));
             }
             let result = ctx.dispatch_mut("workspace_create_board", Value::Object(args), None)?;
             if ctx.dry_run {
@@ -854,7 +869,7 @@ pub fn run_board(ctx: &Ctx, action: BoardAction) -> CliResult<Value> {
                 patch.insert("color".into(), json!(color));
             }
             if let Some(icon) = icon {
-                patch.insert("icon".into(), json!(icon));
+                patch.insert("icon".into(), json!(normalize_cli_icon(&icon)));
             }
             if patch.is_empty() {
                 return Err(CliError::invalid(

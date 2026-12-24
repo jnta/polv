@@ -867,7 +867,7 @@
 
 .iconGrid {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(8, minmax(0, 1fr));
   gap: var(--lq-space-8);
 }
 
@@ -915,6 +915,88 @@
   min-height: 0;
   margin: 0;
   pointer-events: none;
+}
+
+.iconNone {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--lq-space-12);
+  margin-top: var(--lq-space-8);
+  padding: var(--lq-space-8) var(--lq-space-12);
+  border: 1px solid var(--lq-border);
+  border-radius: var(--lq-radius-8);
+  background: var(--lq-surface);
+  color: var(--lq-text);
+  cursor: pointer;
+  transition:
+    border-color var(--lq-duration-fast) var(--lq-ease),
+    background-color var(--lq-duration-fast) var(--lq-ease);
+}
+
+.iconNone:hover {
+  border-color: var(--lq-border-control);
+}
+
+.iconNone:has(input:checked) {
+  border-color: var(--lq-focus);
+  background: var(--lq-info-bg);
+  box-shadow: 0 0 0 1px var(--lq-focus);
+}
+
+.iconNone:has(input:focus-visible) {
+  outline: 2px solid var(--lq-focus);
+  outline-offset: 2px;
+}
+
+.iconNoneBadge {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--lq-radius-8);
+  display: grid;
+  place-items: center;
+  flex: none;
+  background: var(--lq-surface);
+  border: 1px solid var(--lq-border);
+  font: 600 var(--lq-font-caption) / 1 var(--lq-font-sans);
+  color: var(--lq-text);
+}
+
+.iconNoneText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.iconNoneText strong {
+  font-size: var(--lq-font-ui);
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.iconNoneText small {
+  font-size: var(--lq-font-caption);
+  color: var(--lq-text-muted);
+}
+
+.iconNoneCheck {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 1px solid var(--lq-border-control);
+  display: grid;
+  place-items: center;
+  flex: none;
+  color: transparent;
+  background: var(--lq-surface);
+}
+
+.iconNone:has(input:checked) .iconNoneCheck {
+  background: var(--lq-primary-bg);
+  border-color: var(--lq-primary-bg);
+  color: var(--lq-primary-fg);
 }
 
 .colorRow {

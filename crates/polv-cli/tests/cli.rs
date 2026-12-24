@@ -284,6 +284,23 @@ fn cli_workspace_board_node_edge_scope_and_audit_flow() {
     assert_eq!(board["color"], "forest");
     assert_eq!(board["icon"], "shield");
 
+    let no_icon = run_cli(
+        &db,
+        None,
+        &["board", "update", &board_id, "--icon", "none"],
+        "",
+    );
+    assert!(no_icon.status.success(), "{no_icon:?}");
+    assert_eq!(json_stdout(&no_icon)["icon"], "");
+    let pet = run_cli(
+        &db,
+        None,
+        &["board", "update", &board_id, "--icon", "paw"],
+        "",
+    );
+    assert!(pet.status.success(), "{pet:?}");
+    assert_eq!(json_stdout(&pet)["icon"], "paw");
+
     let updated = run_cli(
         &db,
         None,

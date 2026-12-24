@@ -97,7 +97,6 @@ pub fn dispatch_raw(db_path: &Path, command: &str, args: Value) -> Result<Value,
             let icon = args
                 .get("icon")
                 .and_then(|v| v.as_str())
-                .filter(|v| !v.is_empty())
                 .unwrap_or("layers");
             let mut created = String::new();
             let snap = update_snapshot(db_path, |s| {

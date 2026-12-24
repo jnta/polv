@@ -62,7 +62,9 @@ test("S5 board creation is always canvas and appearance can be edited", async ({
   await page.getByRole("button", { name: "Novo board" }).click();
   const dialog = page.getByRole("dialog", { name: "Novo board" });
   await dialog.getByLabel("Nome do board").fill("Meu board");
-  await dialog.locator('label[title="Kanban"]').click();
+  await expect(dialog.getByRole("radio", { name: "PET" })).toBeVisible();
+  await expect(dialog.getByRole("radio", { name: "Sem ícone" })).toBeVisible();
+  await dialog.locator('label[title="PET"]').click();
   await dialog.locator('label[title="Verde"]').click();
   await dialog.getByRole("button", { name: "Criar board" }).click();
   await expect(page.getByText("Board “Meu board” criado.")).toBeVisible();
@@ -83,7 +85,11 @@ test("S5 board creation is always canvas and appearance can be edited", async ({
   };
   expect(board.layout).toBe("canvas");
   expect(board.color).toBe("forest");
-  expect(board.icon).toBe("kanban");
+  expect(board.icon).toBe("paw");
+  await expect(page.locator(".polvBoardHead .polvBoardIcon")).toHaveAttribute(
+    "data-board-icon",
+    "paw",
+  );
   expect(data.nodes.filter((n: { board: string }) => n.board === board.id)).toHaveLength(0);
 
   await page.getByRole("button", { name: "Editar board Meu board" }).click();
@@ -117,4 +123,14 @@ test("S5 board creation is always canvas and appearance can be edited", async ({
   await expect(
     page.getByRole("button", { name: "Abrir board Meu board editado", exact: true }),
   ).toBeVisible();
+
+  // Editar pela visão global e deixar sem ícone: usa a inicial do nome.
+  await page.getByRole("button", { name: "Editar board Meu board editado" }).click();
+  const editFromCard = page.getByRole("dialog", { name: "Editar board" });
+  await editFromCard.locator('label[title="Sem ícone"]').click();
+  await editFromCard.getByRole("button", { name: "Salvar alterações" }).click();
+  await expect(card.locator(".boardBadge")).toHaveAttribute("data-board-icon", "letter");
+  await expect(card.locator(".boardBadge")).toHaveText("M");
+  data = await loadData(request);
+  expect(data.boards[board.id].icon).toBe("");
 });

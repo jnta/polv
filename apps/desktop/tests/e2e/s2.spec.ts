@@ -145,6 +145,8 @@ test("S2 new board from the rail opens a contextual dialog and creates the board
   await expect(dialog.getByRole("button", { name: "Cancelar" })).toBeVisible();
   await expect(dialog.getByText("Ponto de partida")).toHaveCount(0);
   await expect(dialog.getByRole("radio", { name: "Camadas" })).toBeChecked();
+  await expect(dialog.getByRole("radio", { name: "PET" })).toBeVisible();
+  await expect(dialog.getByRole("radio", { name: "Sem ícone" })).toBeVisible();
   await expect(dialog.getByRole("radio", { name: "Ameixa" })).toBeChecked();
   await nameInput.fill("Board extra");
   await dialog.locator('label[title="Pasta"]').click();

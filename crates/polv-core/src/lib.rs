@@ -19,7 +19,7 @@ pub const REL_TYPES: [&str; 6] = [
 pub const BOARD_COLORS: [&str; 7] = [
     "mauve", "lavender", "orange", "plum", "forest", "berry", "sand",
 ];
-pub const BOARD_ICONS: [&str; 12] = [
+pub const BOARD_ICONS: [&str; 24] = [
     "layers",
     "folder",
     "book",
@@ -32,6 +32,18 @@ pub const BOARD_ICONS: [&str; 12] = [
     "kanban",
     "listCheck",
     "shield",
+    "paw",
+    "heart",
+    "cart",
+    "code",
+    "rocket",
+    "briefcase",
+    "home",
+    "utensils",
+    "dumbbell",
+    "graduationCap",
+    "camera",
+    "leaf",
 ];
 
 static ID_COUNTER: AtomicU64 = AtomicU64::new(0);
@@ -429,7 +441,7 @@ pub fn validate_board_color(color: &str) -> CoreResult<()> {
 }
 
 pub fn validate_board_icon(icon: &str) -> CoreResult<()> {
-    if BOARD_ICONS.contains(&icon) {
+    if icon.is_empty() || BOARD_ICONS.contains(&icon) {
         Ok(())
     } else {
         Err(CoreError::Invalid("Ícone de board inválido.".into()))
@@ -1381,6 +1393,10 @@ mod tests {
         assert_eq!(board.name, "Novo nome");
         assert_eq!(board.color, "berry");
         assert_eq!(board.icon, "sparkle");
+        update_board(&mut s, &id, &json!({"icon": ""})).unwrap();
+        assert_eq!(s.boards[&id].icon, "");
+        update_board(&mut s, &id, &json!({"icon": "paw"})).unwrap();
+        assert_eq!(s.boards[&id].icon, "paw");
         assert!(update_board(&mut s, &id, &json!({"color":"nope"})).is_err());
         assert!(update_board(&mut s, "missing", &json!({"name":"x"})).is_err());
     }
