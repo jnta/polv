@@ -3,6 +3,7 @@ use polv_core::{
 };
 pub use rusqlite::Connection;
 use rusqlite::{params, OptionalExtension};
+use serde_json::Value;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
@@ -10,7 +11,7 @@ use std::time::Duration;
 pub mod factory;
 pub use factory::*;
 
-pub const SCHEMA_VERSION: i64 = 3;
+pub const SCHEMA_VERSION: i64 = 4;
 
 #[derive(Debug, thiserror::Error)]
 pub enum StoreError {
@@ -656,6 +657,29 @@ fn migrate(conn: &Connection) -> StoreResult<()> {
             }
         }
     }
+    let version: i64 = conn.query_row("PRAGMA user_version", [], |r| r.get(0))?;
+    if version < 4 {
+        conn.execute_batch(
+            "BEGIN;
+             CREATE TABLE IF NOT EXISTS audit_events (
+               id INTEGER PRIMARY KEY AUTOINCREMENT,
+               ts INTEGER NOT NULL,
+               actor TEXT NOT NULL,
+               command TEXT NOT NULL,
+               target TEXT,
+               status TEXT NOT NULL DEFAULT 'ok',
+               detail_json TEXT NOT NULL DEFAULT '{}'
+             );
+             CREATE INDEX IF NOT EXISTS idx_audit_events_ts ON audit_events(ts);
+             CREATE TABLE IF NOT EXISTS idempotency_keys (
+               key TEXT PRIMARY KEY,
+               result_json TEXT NOT NULL,
+               created_at INTEGER NOT NULL
+             );
+             PRAGMA user_version=4;
+             COMMIT;",
+        )?;
+    }
     Ok(())
 }
 
@@ -902,6 +926,110 @@ pub fn find_node_by_title(conn: &Connection, title: &str) -> StoreResult<Option<
     let mut stmt = conn.prepare("SELECT id FROM nodes WHERE title = ?1 LIMIT 1")?;
     let id = stmt.query_row(params![title], |r| r.get(0)).optional()?;
     Ok(id)
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct AuditEvent {
+    pub id: i64,
+    pub ts: i64,
+    pub actor: String,
+    pub command: String,
+    pub target: Option<String>,
+    pub status: String,
+    pub detail: Value,
+}
+
+pub fn append_audit_event(
+    path: &Path,
+    actor: &str,
+    command: &str,
+    target: Option<&str>,
+    status: &str,
+    detail: &Value,
+) -> StoreResult<i64> {
+    let conn = open(path)?;
+    let ts = current_time_ms();
+    let detail_json = serde_json::to_string(detail)?;
+    conn.execute(
+        "INSERT INTO audit_events (ts, actor, command, target, status, detail_json)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+        params![ts, actor, command, target, status, detail_json],
+    )?;
+    Ok(conn.last_insert_rowid())
+}
+
+pub fn list_audit_events(
+    conn: &Connection,
+    since_id: i64,
+    limit: i64,
+) -> StoreResult<Vec<AuditEvent>> {
+    let mut stmt = conn.prepare(
+        "SELECT id, ts, actor, command, target, status, detail_json
+         FROM audit_events
+         WHERE id > ?1
+         ORDER BY id ASC
+         LIMIT ?2",
+    )?;
+    let rows = stmt.query_map(params![since_id, limit], |r| {
+        let detail_json: String = r.get(6)?;
+        Ok(AuditEvent {
+            id: r.get(0)?,
+            ts: r.get(1)?,
+            actor: r.get(2)?,
+            command: r.get(3)?,
+            target: r.get(4)?,
+            status: r.get(5)?,
+            detail: serde_json::from_str(&detail_json).unwrap_or(Value::Null),
+        })
+    })?;
+    let mut out = Vec::new();
+    for row in rows {
+        out.push(row?);
+    }
+    Ok(out)
+}
+
+pub fn latest_audit_id(conn: &Connection) -> StoreResult<i64> {
+    let id: Option<i64> = conn
+        .query_row("SELECT MAX(id) FROM audit_events", [], |r| {
+            r.get::<_, Option<i64>>(0)
+        })
+        .optional()?
+        .flatten();
+    Ok(id.unwrap_or(0))
+}
+
+pub fn get_idempotent_result(path: &Path, key: &str) -> StoreResult<Option<Value>> {
+    if key.is_empty() {
+        return Ok(None);
+    }
+    let conn = open(path)?;
+    let raw: Option<String> = conn
+        .query_row(
+            "SELECT result_json FROM idempotency_keys WHERE key = ?1",
+            params![key],
+            |r| r.get(0),
+        )
+        .optional()?;
+    match raw {
+        Some(text) => Ok(Some(serde_json::from_str(&text)?)),
+        None => Ok(None),
+    }
+}
+
+pub fn save_idempotent_result(path: &Path, key: &str, result: &Value) -> StoreResult<()> {
+    if key.is_empty() {
+        return Ok(());
+    }
+    let conn = open(path)?;
+    let result_json = serde_json::to_string(result)?;
+    conn.execute(
+        "INSERT OR REPLACE INTO idempotency_keys (key, result_json, created_at)
+         VALUES (?1, ?2, ?3)",
+        params![key, result_json, current_time_ms()],
+    )?;
+    Ok(())
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]

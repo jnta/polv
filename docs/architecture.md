@@ -27,19 +27,27 @@ local e em arquivos sob o diretório de dados do usuário.
       │ section schema    │           │ e cli_*           │           └───────────────────┘
       └───────────────────┘           └─────────▲─────────┘
                                               │
-                                    ┌─────────┴─────────┐
-                                    │ polv-cli (polv)   │
-                                    │ context/apply/    │
-                                    │ attach/evidence/  │
-                                    │ export/templates  │
-                                    └───────────────────┘
+                     ┌─────────────────┴─────────────────┐
+                     │ polv-service                      │
+                     │ dispatch de aplicação, sessões,   │
+                     │ Fábrica, validação e comandos     │
+                     └───────┬───────────────────┬───────┘
+                             │                   │
+                  ┌──────────▼────────┐  ┌───────▼──────────┐
+                  │ polv-cli (polv)   │  │ MCP/HTTP (polv)  │
+                  │ workspace/task/   │  │ mesmas operações │
+                  │ session/factory   │  └──────────────────┘
+                  └───────────────────┘
 ```
 
 ## Dependências
 
 - `React (views/componentes)` → `store` → `invoke` (IPC tipado) → `Tauri dispatch`.
-- `polv-desktop` → `polv-core` + `polv-store` + `polv-agents`.
-- `polv-cli` → `polv-core` + `polv-store` (mesmo banco via `POLV_DB` ou padrão).
+- `polv-desktop` → `polv-service` (que reúne `polv-core` + `polv-store` + `polv-agents` +
+  `polv-factory`).
+- `polv-cli` → `polv-service` (mesmo banco via `POLV_DB` ou padrão, mesmas operações do app).
+- `polv-cli` também expõe MCP (JSON-RPC stdio) e HTTP local sobre o mesmo `dispatch_raw` e
+  registro de auditoria.
 - `polv-core` não conhece React/Tauri/SQLite; concentra invariantes, validações (título, tags,
   criação de node/board/sessão, export/import `polv-workspace` v1, templates, seções de
   contexto da CLI).
@@ -51,11 +59,14 @@ local e em arquivos sob o diretório de dados do usuário.
 
 - Arquivo padrão: `XDG_DATA_HOME/polv/polv.sqlite` (ou `$HOME/.local/share/polv/polv.sqlite`).
   `POLV_DB` sobrescreve tanto no app quanto na CLI.
-- `PRAGMA user_version=1`, WAL, `foreign_keys=ON`, `busy_timeout`.
+- `PRAGMA user_version=4`, WAL, `foreign_keys=ON`, `busy_timeout`.
 - Tabelas principais: `meta` (nome/onboarded/preferências), `boards`, `nodes`, `edges`,
   `nodes_fts` (FTS5 `unicode61 remove_diacritics 2`), `cli_tasks`, `cli_bindings`,
   `cli_sections`, `cli_evidence`, `agent_remote_sessions`, `agent_runs`,
-  `agent_remote_messages`, `agent_pending_asks`.
+  `agent_remote_messages`, `agent_pending_asks`, `audit_events` e `idempotency_keys`.
+- `audit_events` registra mutações com ator, comando, alvo, status e detalhe; alimenta
+  `polv events`/`polv watch` e a revisão do workspace. `idempotency_keys` guarda resultados
+  de lotes `polv apply --ops --idempotency-key`.
 - Export/import: `{format:"polv-workspace", version:1, exportedAt, workspaceName, boards,
   nodes, edges}`; import valida antes de substituir em transação e ignora `theme` legado.
   Reset limpa workspace, FTS, preferências, tabelas de agentes e reabre o onboarding.
@@ -89,17 +100,33 @@ local e em arquivos sob o diretório de dados do usuário.
 
 ## CLI `polv`
 
-- Binário `polv` (`crates/polv-cli`) instalado pelo pacote Linux junto ao app.
-- `POLV_DB` opcional (padrão: banco do app); `POLV_SESSION` identifica a tarefa vinculada.
-- Comandos: `context`, `apply` (lote JSON no stdin, atômico, até 100 seções, conflito = exit 1
-  sem gravar nada), `attach <seção> <arquivo>` (arquivo regular ≤16 MiB), `evidence`,
-  `export` (tarefa + seções, sem anexos), `templates list|show` (catálogo de `polv-core`),
-  `demo` (workspace de exemplo + tarefa vinculada em caminho novo).
-- Exit codes: 0 sucesso; 1 erro de domínio/validação/conflito/IO; 2 uso inválido (clap).
-- O schema de contexto preserva o POC (`task {id, project, title, goal}`, seções
-  `{id,title,checks,note?}`, evidência binária com bytes/source). Alterações externas no
-  SQLite aparecem no app na próxima leitura/foco (`window focus`/`visibilitychange` recarrega
-  o snapshot).
+- Binário `polv` (`crates/polv-cli`) instalado pelo pacote Linux junto ao app; compartilha
+  `polv-service` com o adaptador Tauri, sem regra duplicada.
+- Entrada: `POLV_DB`/`--db`, `POLV_ACTOR`/`--actor`, `POLV_SCOPE`/`--scope`,
+  `POLV_READ_ONLY`/`--read-only`, `--yes`, `--dry-run`, `--pretty`.
+- Comandos nativos: `status`, `doctor`, `schema`, `events`, `watch`, `workspace`
+  (`info/export/import/reset/search/preference/revision`), `board`
+  (`list/show/create/update/delete`), `node` (`list/show/create/update/delete/move`), `edge`,
+  `task` (`show/update/criteria/impede/resolve-impediment/accept/link-doc/link-chat`),
+  `approval` (`list/show/create/decide`), `artifact` (`list/show/add/link/unlink`), `session`
+  (`list/show/create/context/set-context/add-context/remove-context/send/messages/cancel/retry/
+  reconcile/queue/reply-permission/reply-form`), `factory` (`list/show/register/create/
+  unregister/files/run/gate/metrics/events`), `context` real via `POLV_TASK`/`POLV_SESSION`,
+  `apply --ops` (lote JSON em ordem, com dry-run validado em cópia e idempotência; para no primeiro erro), `mcp` (stdio) e
+  `serve` (HTTP loopback com token opcional/obrigatório fora do loopback).
+- Segurança operacional: `--read-only` bloqueia escritas; `--scope` limita leitura/escrita a
+  um board (`out_of_scope`); comandos sensíveis exigem `--yes`; mutações registram ator e
+  comando em `audit_events`; updates de node aceitam `--expected-version`
+  (`version_conflict`); arquivos OFS usam `expectedVersion` SHA-256.
+- Saída: JSON no stdout; erros estruturados `{error:{code,message,details?}}` no stderr;
+  exit 0 sucesso, 1 domínio/validação/conflito/IO, 2 uso inválido (clap).
+- Compatibilidade: comandos legados do POC (`context` sem entidade real, `apply` de seções,
+  `attach`, `evidence`, `export`, `templates`, `demo`) permanecem ocultos na ajuda e operam
+  sobre as tabelas `cli_*`; o schema legado de seções/evidências é preservado. O `context`
+  prioriza a task/sessão real do app quando `POLV_TASK`/`POLV_SESSION` corresponde a um node.
+- Alterações externas no SQLite aparecem no app na próxima leitura/foco
+  (`window focus`/`visibilitychange` recarrega o snapshot); `polv events`/`watch` expõem o
+  log de auditoria para agentes acompanharem mudanças.
 
 ## Frontend
 

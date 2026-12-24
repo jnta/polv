@@ -6,6 +6,7 @@ members = [
   "crates/polv-store",
   "crates/polv-agents",
   "crates/polv-cli",
+  "crates/polv-service",
   "apps/desktop/src-tauri",
 ]
 

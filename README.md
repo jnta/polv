@@ -111,25 +111,53 @@ sha256sum -c SHA256SUMS
 
 ### CLI `polv`
 
-Os pacotes Linux incluem o binário `polv`, que compartilha o mesmo SQLite do app e serve de
-superfície para agentes e skills.
+Os pacotes Linux incluem o binário `polv`, que compartilha o mesmo SQLite e o mesmo serviço
+de aplicação do app (`polv-service`). Ela cobre o fluxo completo do workspace, tasks, sessões
+de agente e Fábrica, com saída JSON estável e erros estruturados para agentes e skills.
 
 ```bash
 polv --help
-polv context
-polv apply
-polv attach <seção> <arquivo>
-polv evidence
-polv export
-polv templates list
-polv templates show <id>
-polv demo
+polv status
+polv schema --pretty
+polv workspace info
+polv workspace search "idempotência" --type task
+polv board create --name "Checkout" --color forest --icon flag
+polv node create --board <id> --type task --title "Entregar" --goal "Resultado"
+polv task criteria add <task> "Critério de aceite"
+polv task criteria check <task> 1
+polv task accept <task> --yes
+polv session create --board <id> --title "Sessão" --task <task> --context <node>
+polv session send <session> "Mensagem" --task <task> --wait
+polv approval decide <approval> --decision approved --yes
+polv artifact add --task <task> --title "Relatório" --file ./relatorio.pdf
+polv factory list
+polv factory files write <factory> factory.yaml --expected-version <sha> --file factory.yaml
+polv factory run start <factory> --prompt "Executar" --wait
+polv factory gate answer <gate> --answer "Aprovado" --yes
+polv events --since 0
+polv mcp       # servidor MCP (JSON-RPC stdio)
+polv serve     # API HTTP local em 127.0.0.1:7457
 ```
 
-Variáveis úteis:
+Comandos principais: `workspace`, `board`, `node`, `edge`, `task`, `approval`, `artifact`,
+`session`, `factory`, `context`, `events`, `watch`, `apply --ops` (lote JSON em ordem, com
+`--dry-run` validado em cópia e `--idempotency-key`), `status`, `doctor` e `schema`. Os comandos legados do POC
+(`context` com `POLV_SESSION` antigo, `apply` de seções, `attach`, `evidence`, `export`,
+`templates`, `demo`) continuam aceitos por compatibilidade.
 
-- `POLV_DB`: caminho alternativo para o banco SQLite.
-- `POLV_SESSION`: sessão/tarefa vinculada para comandos de contexto.
+Variáveis e flags úteis:
+
+- `POLV_DB` ou `--db <path>`: caminho alternativo para o banco SQLite.
+- `POLV_ACTOR` ou `--actor <nome>`: ator registrado no log de eventos/auditoria.
+- `POLV_SCOPE` ou `--scope <board-id>`: limita leitura/escrita ao board autorizado
+  (`out_of_scope` fora dele).
+- `POLV_READ_ONLY` ou `--read-only`: bloqueia qualquer escrita.
+- `--yes`: confirma operações sensíveis/destrutivas (aceite de task, aprovação, gates,
+  exclusões, reset/import).
+- `--dry-run`: simula escritas; em `apply --ops` valida o lote em uma cópia temporária.
+- `POLV_TASK` e `POLV_SESSION`: apontam para a task/sessão real do app no comando `context`.
+- `polv mcp` e `polv serve` expõem as mesmas operações para agentes via MCP (stdio) e HTTP
+  local (loopback; `--token` obrigatório fora do loopback).
 
 ## Dados e privacidade
 
@@ -195,7 +223,8 @@ crates/polv-core/        Domínio, validações, templates e export/import
 crates/polv-store/       Persistência SQLite/FTS5 e migrações
 crates/polv-agents/      Adaptador OpenCode local
 crates/polv-factory/     OFS v0.2.0: parsing, validação, arquivos e plano de execução
-crates/polv-cli/         CLI `polv`
+crates/polv-service/     Aplicação compartilhada: dispatch, sessões e runtime da Fábrica
+crates/polv-cli/         CLI `polv` (workspace, tasks, sessões, Fábrica, MCP e HTTP local)
 docs/architecture.md     Arquitetura e contratos
 .specs/                  Planos, decisões (ADRs) e estado do projeto
 scripts/check.sh         Verificação completa local

@@ -11,6 +11,7 @@ path = "src/main.rs"
 [dependencies]
 polv-core = { path = "../polv-core" }
 polv-store = { path = "../polv-store" }
+polv-service = { path = "../polv-service" }
 serde.workspace = true
 serde_json.workspace = true
 clap.workspace = true
