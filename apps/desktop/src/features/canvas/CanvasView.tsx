@@ -22,6 +22,7 @@ import { Icon } from "../../components/Icon";
 import { RelationDialog } from "../../components/RelationDialog";
 import { Select } from "../../components/Select";
 import { t } from "../../i18n/ptBR";
+import { DELETE_COPY } from "../../lib/nodeDelete";
 import {
   type FactoryDetail,
   NODE_LABEL,
@@ -102,6 +103,7 @@ function BoardCanvasInner() {
   const moveDeliverable = useWorkspace((s) => s.moveDeliverable);
   const openNewSession = useWorkspace((s) => s.openNewSession);
   const deleteBoard = useWorkspace((s) => s.deleteBoard);
+  const deleteNode = useWorkspace((s) => s.deleteNode);
   const openConfirm = useWorkspace((s) => s.openConfirm);
   const focusId = useWorkspace((s) => s.focusId);
   const roomTaskId = useWorkspace((s) => s.roomTaskId);
@@ -116,6 +118,8 @@ function BoardCanvasInner() {
   const [relationOpen, setRelationOpen] = useState(false);
   const [instantiateOpen, setInstantiateOpen] = useState(false);
   const [editBoardId, setEditBoardId] = useState<string | null>(null);
+  const [nodeMenu, setNodeMenu] = useState<{ x: number; y: number; id: string } | null>(null);
+  const nodeMenuRef = useRef<HTMLDivElement>(null);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [legendOpen, setLegendOpen] = useState(false);
   const [fitReady, setFitReady] = useState(0);
@@ -327,7 +331,107 @@ function BoardCanvasInner() {
     [snapshot.boards, snapshot.nodes, openConfirm, deleteBoard],
   );
 
+  const requestDeleteNodes = useCallback(
+    (ids: string[]) => {
+      const state = useWorkspace.getState();
+      const nodes = state.snapshot?.nodes ?? [];
+      const existing = ids.filter((id) => nodes.some((n) => n.id === id));
+      if (!existing.length) return;
+      if (existing.length === 1) {
+        const node = nodes.find((n) => n.id === existing[0]);
+        if (!node) return;
+        const copy = DELETE_COPY[node.type] ?? DELETE_COPY.note;
+        openConfirm({
+          title: t("ui.excluir-v0-v1", { v0: copy.art, v1: node.title }),
+          desc: copy.desc,
+          detail: t("settings.reset.irreversible"),
+          cancelLabel: t("ui.manter-v0", { v0: copy.label }),
+          confirmLabel: t("ui.excluir-v0", { v0: copy.label }),
+          onConfirm: async () => {
+            await deleteNode(node.id);
+            showToast(copy.noun);
+            requestAnimationFrame(() => document.getElementById("stage")?.focus());
+          },
+        });
+        return;
+      }
+      openConfirm({
+        title: t("ui.excluir-nodes-title", { count: existing.length }),
+        desc: t("ui.nodes-selected-delete-desc"),
+        detail: t("settings.reset.irreversible"),
+        cancelLabel: t("ui.manter-nodes"),
+        confirmLabel: t("ui.excluir-nodes-confirm", { count: existing.length }),
+        onConfirm: async () => {
+          let deleted = 0;
+          for (const id of existing) {
+            await deleteNode(id);
+            deleted += 1;
+          }
+          showToast(t("ui.nodes-excluidos", { count: deleted }));
+          requestAnimationFrame(() => document.getElementById("stage")?.focus());
+        },
+      });
+    },
+    [deleteNode, openConfirm, showToast],
+  );
+
   const handleOpenPhase = useCallback((pid: string) => setView(`phase:${pid}`), [setView]);
+
+  const handleNodeContextMenu = useCallback(
+    (event: React.MouseEvent, flowNode: FlowNode) => {
+      if (flowNode.type !== "polvNode") return;
+      const targetId = (flowNode.data as unknown as PolvNodeData).node?.id;
+      if (!targetId) return;
+      event.preventDefault();
+      selectNodes([targetId]);
+      const width = 200;
+      const height = 92;
+      setNodeMenu({
+        x: Math.max(8, Math.min(event.clientX, window.innerWidth - width - 8)),
+        y: Math.max(8, Math.min(event.clientY, window.innerHeight - height - 8)),
+        id: targetId,
+      });
+    },
+    [selectNodes],
+  );
+
+  useEffect(() => {
+    if (!nodeMenu) return;
+    const menu = nodeMenuRef.current;
+    requestAnimationFrame(() => {
+      menu?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
+    });
+    function onPointerDown(event: PointerEvent) {
+      if (menu && !menu.contains(event.target as Node)) setNodeMenu(null);
+    }
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setNodeMenu(null);
+        document.getElementById("stage")?.focus();
+      }
+    }
+    function close() {
+      setNodeMenu(null);
+    }
+    window.addEventListener("pointerdown", onPointerDown, true);
+    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("blur", close);
+    window.addEventListener("resize", close);
+    window.addEventListener("wheel", close, true);
+    return () => {
+      window.removeEventListener("pointerdown", onPointerDown, true);
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("blur", close);
+      window.removeEventListener("resize", close);
+      window.removeEventListener("wheel", close, true);
+    };
+  }, [nodeMenu]);
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: fecha o menu ao trocar de view
+  useEffect(() => {
+    setNodeMenu(null);
+  }, [view]);
 
   const handleInstantiateFactory = useCallback(async () => {
     const hasUsable = (registry: Record<string, FactoryDetail>) =>
@@ -813,6 +917,14 @@ function BoardCanvasInner() {
       }
       if (document.querySelector('[role="dialog"]')) return;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key === "Delete" || e.key === "Backspace") {
+        const current = useWorkspace.getState();
+        if (current.selected.length) {
+          e.preventDefault();
+          requestDeleteNodes(current.selected);
+          return;
+        }
+      }
       if (e.key === "v" || e.key === "V") {
         setTool("select");
       } else if (e.key === "h" || e.key === "H") {
@@ -833,7 +945,7 @@ function BoardCanvasInner() {
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [setTool, zoomIn, zoomOut, zoomTo, clearSelection, createAtCenter]);
+  }, [setTool, zoomIn, zoomOut, zoomTo, clearSelection, createAtCenter, requestDeleteNodes]);
 
   const applyCanvasFit = useCallback(() => {
     const el = canvasAreaRef.current;
@@ -1124,7 +1236,11 @@ function BoardCanvasInner() {
           edgeTypes={EDGE_TYPES}
           onNodesChange={onNodesChange}
           onNodeDragStop={onNodeDragStop}
-          onPaneClick={() => clearSelection()}
+          onNodeContextMenu={handleNodeContextMenu}
+          onPaneClick={() => {
+            clearSelection();
+            setNodeMenu(null);
+          }}
           nodesConnectable={false}
           elementsSelectable={false}
           nodesDraggable={tool === "select"}
@@ -1217,8 +1333,73 @@ function BoardCanvasInner() {
               <Icon name="link" size={13} />
               {t("selection.relate")}
             </button>
+            <button
+              type="button"
+              className={`btn ghost sm ${styles.selectionDelete}`}
+              title={t("selection.deleteHint")}
+              onClick={() => requestDeleteNodes(selected)}
+            >
+              <Icon name="trash" size={13} />
+              {t("selection.delete")}
+            </button>
             <button type="button" className="btn ghost sm" onClick={() => clearSelection()}>
               {t("selection.clear")}
+            </button>
+          </div>
+        ) : null}
+
+        {nodeMenu ? (
+          <div
+            ref={nodeMenuRef}
+            className={styles.nodeMenu}
+            role="menu"
+            aria-label={t("canvas.nodeMenu")}
+            style={{ left: nodeMenu.x, top: nodeMenu.y }}
+            onKeyDown={(event) => {
+              const items = Array.from(
+                nodeMenuRef.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]') ?? [],
+              );
+              const index = items.indexOf(document.activeElement as HTMLButtonElement);
+              if (event.key === "ArrowDown") {
+                event.preventDefault();
+                items[(index + 1) % items.length]?.focus();
+              } else if (event.key === "ArrowUp") {
+                event.preventDefault();
+                items[(index - 1 + items.length) % items.length]?.focus();
+              } else if (event.key === "Home") {
+                event.preventDefault();
+                items[0]?.focus();
+              } else if (event.key === "End") {
+                event.preventDefault();
+                items[items.length - 1]?.focus();
+              }
+            }}
+          >
+            <button
+              type="button"
+              role="menuitem"
+              className={styles.nodeMenuItem}
+              onClick={() => {
+                const id = nodeMenu.id;
+                setNodeMenu(null);
+                handleOpenNodeById(id);
+              }}
+            >
+              <Icon name="arrowUpRight" size={14} />
+              {t("canvas.openNode")}
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              className={`${styles.nodeMenuItem} ${styles.nodeMenuItemDanger}`}
+              onClick={() => {
+                const id = nodeMenu.id;
+                setNodeMenu(null);
+                requestDeleteNodes([id]);
+              }}
+            >
+              <Icon name="trash" size={14} />
+              {t("canvas.deleteNode")}
             </button>
           </div>
         ) : null}

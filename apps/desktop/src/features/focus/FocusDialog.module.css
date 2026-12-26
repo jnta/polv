@@ -1300,9 +1300,33 @@
   color: var(--lq-text);
 }
 
+.focusDeleteBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--lq-space-4);
+  min-height: 32px;
+  padding: 0 var(--lq-space-8);
+  border: 0;
+  background: transparent;
+  color: var(--lq-text-muted);
+  font-size: var(--lq-font-caption);
+  font-weight: 600;
+}
+
 .focusDeleteBtn:hover {
   background: var(--lq-danger-bg) !important;
   color: var(--lq-danger-text) !important;
+}
+
+@media (max-width: 420px) {
+  .focusDeleteBtn {
+    width: 32px;
+    padding: 0;
+    justify-content: center;
+  }
+  .focusDelLabel {
+    display: none;
+  }
 }
 
 .body {

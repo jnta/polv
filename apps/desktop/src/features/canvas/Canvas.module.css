@@ -522,6 +522,59 @@
   white-space: nowrap;
 }
 
+.selectionDelete {
+  color: var(--lq-danger-text) !important;
+}
+
+.selectionDelete:hover {
+  background: var(--lq-danger-bg) !important;
+  color: var(--lq-danger-text) !important;
+}
+
+.nodeMenu {
+  position: fixed;
+  z-index: 30;
+  min-width: 11rem;
+  display: grid;
+  gap: 2px;
+  padding: 6px;
+  border: 1px solid var(--lq-border);
+  border-radius: var(--lq-radius-12);
+  background: var(--lq-surface);
+  box-shadow: var(--lq-shadow-popover);
+}
+
+.nodeMenuItem {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--lq-radius-8);
+  background: transparent;
+  color: var(--lq-text);
+  font: 500 var(--lq-font-caption) / 1 var(--lq-font-sans);
+  text-align: left;
+  cursor: pointer;
+}
+
+.nodeMenuItem:hover,
+.nodeMenuItem:focus-visible {
+  background: var(--lq-surface-subtle);
+  outline: none;
+}
+
+.nodeMenuItemDanger {
+  color: var(--lq-danger-text);
+}
+
+.nodeMenuItemDanger:hover,
+.nodeMenuItemDanger:focus-visible {
+  background: var(--lq-danger-bg);
+}
+
 @media (max-width: 560px) {
   .selectionBar {
     left: 8px;

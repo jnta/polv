@@ -512,6 +512,21 @@ function TaskRoomDialog({ task, snapshot }: { task: PolvNode; snapshot: Workspac
     });
   }
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: requestDelete usa a task atual deste render
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      if (event.key !== "Delete" && event.key !== "Backspace") return;
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      const target = event.target as HTMLElement | null;
+      if (target?.closest("input,textarea,select,[contenteditable='true']")) return;
+      if (useWorkspace.getState().confirm) return;
+      event.preventDefault();
+      requestDelete();
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [task.id, task.title]);
+
   async function patchTask(patch: Record<string, unknown>, bump = true): Promise<boolean> {
     try {
       await updateNode(task.id, patch, bump);
@@ -1056,12 +1071,13 @@ function TaskRoomDialog({ task, snapshot }: { task: PolvNode; snapshot: Workspac
               </button>
               <button
                 type="button"
-                className={`iconBtn ${styles.deleteBtn}`}
+                className={`btn ghost sm ${styles.deleteBtn} ${styles.deleteAction}`}
                 aria-label={t("ui.excluir-task-v0", { v0: task.title })}
                 title={t("ui.excluir-task")}
                 onClick={requestDelete}
               >
                 <Icon name="trash" size={15} />
+                <span className={styles.btnLabel}>{t("common.delete")}</span>
               </button>
               <button
                 type="button"

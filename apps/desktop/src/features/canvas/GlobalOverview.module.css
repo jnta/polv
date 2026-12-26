@@ -253,6 +253,19 @@
   background: var(--lq-info-bg);
 }
 
+.cardDeleteBtn {
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--lq-border);
+  background: var(--lq-surface);
+  color: var(--lq-text-muted);
+}
+
+.cardDeleteBtn:hover:not(:disabled) {
+  color: var(--lq-danger-text);
+  background: var(--lq-danger-bg);
+}
+
 .cardTitle {
   flex: 1;
   min-width: 0;

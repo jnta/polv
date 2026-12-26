@@ -20,6 +20,7 @@ const SHORTCUTS: { keys: string[]; label: string }[] = [
   { keys: ["H"], label: t("settings.shortcut.handTool") },
   { keys: ["N"], label: t("settings.shortcut.newNote") },
   { keys: ["T"], label: t("settings.shortcut.newTask") },
+  { keys: ["Delete"], label: t("settings.shortcut.deleteSelected") },
   { keys: ["+", "−"], label: t("settings.shortcut.zoom") },
   { keys: ["0"], label: t("settings.shortcut.fit") },
   { keys: [t("ui.tab")], label: t("settings.shortcut.tab") },

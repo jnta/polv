@@ -26,9 +26,11 @@ function boardForNode(node: PolvNode, snapshot: WorkspaceSnapshot) {
 function SummaryCard({
   summary,
   onEditBoard,
+  onDeleteBoard,
 }: {
   summary: OverviewBoardSummary;
   onEditBoard: (id: string) => void;
+  onDeleteBoard: (id: string) => void;
 }) {
   const setView = useWorkspace((state) => state.setView);
   const { board, tasks, done, blocked, needs, live, progressPct, countText } = summary;
@@ -53,6 +55,15 @@ function SummaryCard({
             onClick={() => onEditBoard(board.id)}
           >
             <Icon name="pencil" size={15} />
+          </button>
+          <button
+            type="button"
+            className={`iconBtn ${styles.cardDeleteBtn}`}
+            aria-label={`${t("board.delete")} ${board.name}`}
+            title={t("board.delete")}
+            onClick={() => onDeleteBoard(board.id)}
+          >
+            <Icon name="trash" size={15} />
           </button>
         </div>
       </div>
@@ -108,6 +119,9 @@ export function GlobalOverview() {
   const setFocusId = useWorkspace((state) => state.setFocusId);
   const setRoomTaskId = useWorkspace((state) => state.setRoomTaskId);
   const openFactoryRoom = useWorkspace((state) => state.openFactoryRoom);
+  const deleteBoard = useWorkspace((state) => state.deleteBoard);
+  const openConfirm = useWorkspace((state) => state.openConfirm);
+  const showToast = useWorkspace((state) => state.showToast);
   const [editBoardId, setEditBoardId] = useState<string | null>(null);
 
   const model = useMemo(() => (snapshot ? buildGlobalOverview(snapshot) : null), [snapshot]);
@@ -124,6 +138,31 @@ export function GlobalOverview() {
             nodes: snapshot.nodes.length,
             needs: model.totalAttention,
           });
+
+  function requestDeleteBoard(boardId: string) {
+    const snap = snapshot;
+    if (!snap) return;
+    const board = snap.boards[boardId];
+    if (!board) return;
+    const count = snap.nodes.filter((n) => {
+      if (n.board === boardId) return true;
+      return n.board === "phase" && (board.phases ?? []).some((p) => p.id === n.phase);
+    }).length;
+    openConfirm({
+      title: t("ui.excluir-o-board-v0", { v0: board.name }),
+      desc: t("ui.o-board-v0-v1-e-as-relacoes-deste-board-", {
+        v0: count,
+        v1: count === 1 ? "node" : "nodes",
+      }),
+      detail: t("settings.reset.irreversible"),
+      cancelLabel: t("ui.manter-board"),
+      confirmLabel: t("board.delete"),
+      onConfirm: async () => {
+        await deleteBoard(boardId);
+        showToast(t("ui.board-excluido"));
+      },
+    });
+  }
 
   function openNode(node: PolvNode) {
     selectNodes([node.id]);
@@ -199,7 +238,12 @@ export function GlobalOverview() {
         </div>
         <div className={styles.grid}>
           {model.boards.map((summary) => (
-            <SummaryCard key={summary.board.id} summary={summary} onEditBoard={setEditBoardId} />
+            <SummaryCard
+              key={summary.board.id}
+              summary={summary}
+              onEditBoard={setEditBoardId}
+              onDeleteBoard={requestDeleteBoard}
+            />
           ))}
         </div>
       </div>
