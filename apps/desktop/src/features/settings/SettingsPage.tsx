@@ -524,7 +524,7 @@ export function SettingsPage({ onBack }: { onBack: () => void }) {
               <dl className={styles.aboutList}>
                 <div>
                   <dt>{t("ui.versao.60a850")}</dt>
-                  <dd>0.3.0</dd>
+                  <dd>0.3.1</dd>
                 </div>
                 <div>
                   <dt>{t("ui.design-system")}</dt>

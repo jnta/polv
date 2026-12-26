@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.3.1 — 2026-12-26
+
+### Exclusão e acessibilidade
+- Exclusão de nodes não depende mais de um único ícone no cabeçalho.
+- Barra de seleção do canvas ganhou **Excluir** para um ou vários nodes selecionados, com
+  confirmação e feedback de contagem.
+- Menu de contexto no node (clique direito) com **Abrir** e **Excluir**.
+- Atalho **Delete/Backspace** no canvas, na Sala da Task e no Foco expandido, sempre com
+  diálogo de confirmação.
+- Ações **Excluir** rotuladas na Sala da Task e no Foco expandido (ícone em telas estreitas).
+- Cards da visão global ganharam exclusão de board com confirmação.
+- Atalho `Delete` documentado em Configurações › Atalhos.
+
 ## 0.3.0 — 2026-12-24
 
 ### Boards

@@ -43,7 +43,7 @@ test("S9 nenhuma tela renderiza dados demo do protótipo e estados reais permane
   await assertNoDemo();
   await main.getByRole("tab", { name: "Sobre" }).click();
   await expect(main.getByText("Design System Polv v0.5")).toBeVisible();
-  await expect(main.getByText("0.3.0", { exact: true })).toBeVisible();
+  await expect(main.getByText("0.3.1", { exact: true })).toBeVisible();
   await assertNoDemo();
 
   // Workspace sem boards mostra estado vazio real, sem dados fabricados.

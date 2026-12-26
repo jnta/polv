@@ -7,7 +7,7 @@ containers em um canvas espacial. O trabalho vive em um SQLite local, sem conta,
 sem servidor remoto. A **Fábrica** integrada permite definir, versionar e executar linhas de
 produção baseadas em **OFS (Open Factory Spec)** com ordens, gates humanos e métricas reais.
 
-> **Versão atual:** `0.3.0` (MVP desktop para **Linux x86-64**).
+> **Versão atual:** `0.3.1` (MVP desktop para **Linux x86-64**).
 
 ## Download e instalação
 
@@ -18,8 +18,8 @@ Cada release publica:
 
 | Arquivo | Uso |
 | --- | --- |
-| `Polv_0.3.0_amd64.deb` | Instalação em distribuições Debian/Ubuntu e derivadas; instala também a CLI `polv` em `/usr/bin/polv` |
-| `Polv_0.3.0_amd64.AppImage` | Execução direta em Linux x86-64 sem instalação; inclui o app e a CLI `polv` |
+| `Polv_0.3.1_amd64.deb` | Instalação em distribuições Debian/Ubuntu e derivadas; instala também a CLI `polv` em `/usr/bin/polv` |
+| `Polv_0.3.1_amd64.AppImage` | Execução direta em Linux x86-64 sem instalação; inclui o app e a CLI `polv` |
 | `SHA256SUMS` | Checksums para conferir a integridade dos arquivos baixados |
 
 ### Requisitos
@@ -29,14 +29,14 @@ Cada release publica:
 - **`.deb`:** o pacote declara as dependências `libwebkit2gtk-4.1-0` e `libgtk-3-0`; um
   gerenciador de pacotes compatível com Debian resolve o restante.
 - **AppImage:** requer suporte a FUSE. Sem FUSE, execute com
-  `./Polv_0.3.0_amd64.AppImage --appimage-extract-and-run`.
+  `./Polv_0.3.1_amd64.AppImage --appimage-extract-and-run`.
 - **OpenCode local** é opcional para explorar o workspace, mas necessário para sessões de
   agente reais, recursos da Fábrica em execução e dados de uso em Configurações › Integrações.
 
 ### Instalar via `.deb`
 
 ```bash
-sudo apt install ./Polv_0.3.0_amd64.deb
+sudo apt install ./Polv_0.3.1_amd64.deb
 ```
 
 Depois, abra **Polv** pelo menu de aplicativos ou execute `polv-desktop` no terminal.
@@ -44,8 +44,8 @@ Depois, abra **Polv** pelo menu de aplicativos ou execute `polv-desktop` no term
 ### Executar via AppImage
 
 ```bash
-chmod +x Polv_0.3.0_amd64.AppImage
-./Polv_0.3.0_amd64.AppImage
+chmod +x Polv_0.3.1_amd64.AppImage
+./Polv_0.3.1_amd64.AppImage
 ```
 
 ### Conferir integridade
@@ -92,7 +92,7 @@ sha256sum -c SHA256SUMS
   snapshot de versões e fingerprint de escopo.
 - Execução em sandbox de agente com política restritiva; permissões e formulários pendentes
   aparecem como cartões de decisão humana.
-- No `0.3.0`, **OpenCode** é o adaptador real. **Claude Code** e **Codex** aparecem na lista de
+- No `0.3.1`, **OpenCode** é o adaptador real. **Claude Code** e **Codex** aparecem na lista de
   provedores como não encontrados até existir um adaptador.
 
 ### Fábrica (OFS)

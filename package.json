@@ -1,7 +1,7 @@
 {
   "name": "polv",
   "private": true,
-  "version": "0.3.0",
+  "version": "0.3.1",
   "scripts": {
     "dev": "npm --prefix apps/desktop run dev",
     "dev:server": "cargo run -j 2 -p polv-desktop --bin polv-dev-server",
